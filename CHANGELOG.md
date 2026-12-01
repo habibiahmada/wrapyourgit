@@ -4,6 +4,18 @@ All notable changes to WrapYourGit are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-01
+
+### Changed
+
+- The web pages are near-black with a faint green tint instead of the warm dark set that read brown: page, header, cards, buttons, lines and text, the glass cards, the empty contribution cell, the share image and the browser theme colour. Every text pairing still meets WCAG 2.2 AA (ADR-0036) ([#248](https://github.com/habibiahmada/wrapyourgit/issues/248)).
+- The landing has fewer gradients: sections no longer lay a tone of their own that fades in and out, so they stand on one bare floor; the glass cards are one flat colour; and the light behind the hero's city is a faint green without its blue layer ([#248](https://github.com/habibiahmada/wrapyourgit/issues/248)).
+- Remotion 4.0.545 to 4.0.547 (#241), `@types/react` 19.3.3 (#242), Biome 2.6.9 and `@types/node` (#243) with `biome.json` on the 2.6.9 schema ([#246](https://github.com/habibiahmada/wrapyourgit/issues/246)), and `aws-actions/configure-aws-credentials` 6.3.1 in the backup workflow (#240).
+
+### Fixed
+
+- The web tests pass in any file order: the fakes of the public-recaps and auth modules in two test files lacked the modules' other exports, and Bun keeps a module fake for every file in the run, so the public-recaps and auth tests failed whenever those files ran first ([#244](https://github.com/habibiahmada/wrapyourgit/issues/244)).
+
 ## [1.2.4] - 2026-11-24
 
 ### Fixed
@@ -160,7 +172,8 @@ The first release: the 2026 edition, live at [wrapyourgit.com](https://wrapyourg
 - A signed-in visitor's new public lookups count against their account instead of their address, so one session sent from many addresses no longer gets 20 lookups an hour at each and drains the shared public token (ADR-0032).
 - The last two items of the security review are closed: CI checks on Node that a tampered or truncated token never decrypts, and every session of an account can be ended at once ([#44](https://github.com/habibiahmada/wrapyourgit/issues/44)).
 
-[Unreleased]: https://github.com/habibiahmada/wrapyourgit/compare/v1.2.4...HEAD
+[Unreleased]: https://github.com/habibiahmada/wrapyourgit/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/habibiahmada/wrapyourgit/compare/v1.2.4...v1.3.0
 [1.2.4]: https://github.com/habibiahmada/wrapyourgit/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/habibiahmada/wrapyourgit/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/habibiahmada/wrapyourgit/compare/v1.2.1...v1.2.2
