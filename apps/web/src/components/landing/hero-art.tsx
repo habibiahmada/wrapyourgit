@@ -87,13 +87,14 @@ export function HeroArt({ className }: { className?: string }) {
   return (
     <figure className={className}>
       <div className="relative">
-        {/* Ambient multi-layered light behind the city */}
+        {/* A quiet green light behind the city, without the blue second layer it used to have,
+            so the hero does not read as a gradient. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 -m-8 rounded-full opacity-75 blur-3xl"
+          className="pointer-events-none absolute inset-0 -m-8 rounded-full opacity-60 blur-3xl"
           style={{
             background:
-              "radial-gradient(circle at 52% 45%, rgba(57,211,83,0.22) 0%, rgba(68,147,248,0.10) 45%, transparent 72%)",
+              "radial-gradient(circle at 52% 45%, rgba(57,211,83,0.14) 0%, transparent 60%)",
           }}
         />
 
