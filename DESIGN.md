@@ -50,25 +50,27 @@ Why these colors: the green is the color of the user's own contribution graph, s
 
 ## Web (landing, dashboard, story page)
 
-Decided by the maintainer on 2026-11-04: the web pages should feel like GitHub ("GitHub-able"). The brand fields above (ink, paper, persimmon, cobalt) stay with the story, the video, the letter and the exports; the pages around them use a warm dark set. Dark is the reason here, not a trend: it is the look of the product people are coming from (R-21).
+Decided by the maintainer on 2026-11-04: the web pages should feel like GitHub ("GitHub-able"). The brand fields above (ink, paper, persimmon, cobalt) stay with the story, the video, the letter and the exports; the pages around them use a dark set of their own. Dark is the reason here, not a trend: it is the look of the product people are coming from (R-21).
 
 **Changed on 2026-11-14 ([ADR-0029](docs/architecture/decisions/0029-a-look-of-our-own.md)):** the set was GitHub's own Primer colours, and with GitHub's mark in the header Chrome flagged the site as a deceptive copy of GitHub (#139). The pages keep GitHub's structure (dark, boxes, one green button) in WrapYourGit's own warm ink. No GitHub logo in the site chrome, and "Not affiliated with GitHub" sits beside the main sign-in.
 
+**Changed on 2026-12-01 ([ADR-0036](docs/architecture/decisions/0036-near-black-web-palette.md)):** the warm ink read brown, so the set is now a near-neutral black with a faint green tint. It is still plainly not GitHub's blue-grey.
+
 | Token        | Hex       | Use                                | Contrast                    |
 | ------------ | --------- | ---------------------------------- | --------------------------- |
-| canvas       | `#12110e` | page background                    |                             |
-| head         | `#0b0a08` | header, footer, alternate sections |                             |
-| surface      | `#1b1a16` | boxes and cards                    |                             |
-| overlay      | `#26241f` | buttons, comment headers, hover    |                             |
-| line         | `#3a372f` | hairline borders and dividers      |                             |
-| fg           | `#eeeae0` | text                               | 15.7:1 on canvas            |
-| muted        | `#a29d90` | secondary text                     | 7.0:1 canvas, 6.4:1 surface |
+| canvas       | `#0d0f0e` | page background                    |                             |
+| head         | `#080a09` | header, footer, alternate sections |                             |
+| surface      | `#141716` | boxes and cards                    |                             |
+| overlay      | `#1c201e` | buttons, comment headers, hover    |                             |
+| line         | `#2f3532` | hairline borders and dividers      |                             |
+| fg           | `#e8ecea` | text                               | 16.1:1 on canvas            |
+| muted        | `#9ca4a0` | secondary text                     | 7.5:1 canvas, 7.1:1 surface |
 | green        | `#4cc764` | accent text and checks             | 8.7:1 on canvas             |
 | green-button | `#1d7a3a` | the one primary button, white text | 5.39:1                      |
 | blue         | `#7f93ff` | links and the focus ring           | 6.8:1 on canvas             |
 
 - Type is **Mona Sans** (GitHub's open-source face, `next/font`): headlines 700 with tight tracking, body 400.
-- The contribution greens (`#0e4429 #006d32 #26a641 #39d353`, empty `#1b1a16`) are the one accent, used where they mean activity.
+- The contribution greens (`#0e4429 #006d32 #26a641 #39d353`, empty `#141716`) are the one accent, used where they mean activity.
 - Boxes are GitHub boxes: `surface`, 1px `line` border, 12px radius, dividers between rows. **Glass is for what stands in front of an isometric room** (maintainer's call, 2026-11-12): the archetype cards and the privacy cards, which sit over an `IsoBackdrop`, and the hero's three callouts over its city, are `glass-card` / `glass-pill` (a near-opaque dark base, `backdrop-filter: blur(16px)`, a lit top edge and a soft drop), because there is something to see through them. A card on a plain band stays a solid box: glass over nothing only costs the GPU. The page has two glows and no more: the green under the hero's busiest day and the one behind the closing city.
 - Focus is GitHub's: a 2px blue ring with 2px offset (ink inside the light letter).
 - The page keeps its scrollbar, thin and in the canvas's colours (`#30363d` on `#0d1117`). Only the sample reel hides its sideways bar, since it drifts and is dragged.

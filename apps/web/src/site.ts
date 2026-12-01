@@ -64,7 +64,7 @@ export const SITE = {
     "GitHub stats card",
     "contribution graph snake",
   ],
-  themeColor: "#12110e",
+  themeColor: "#0d0f0e",
 } as const;
 
 /**

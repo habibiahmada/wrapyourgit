@@ -222,12 +222,12 @@ export async function publicCardPng(data: RecapData): Promise<Uint8Array<ArrayBu
   return new Uint8Array(await card.arrayBuffer());
 }
 
-// The landing's warm ink (DESIGN.md "Web") and its floor: a 1 px line every 128 px, as .iso-field.
-const SITE_INK = "#12110e";
-const SITE_FG = "#eeeae0";
-const SITE_MUTED = "#a29d90";
+// The landing's near-black ink (DESIGN.md "Web") and its floor: a 1 px line every 128 px, as .iso-field.
+const SITE_INK = "#0d0f0e";
+const SITE_FG = "#e8ecea";
+const SITE_MUTED = "#9ca4a0";
 const SITE_GREEN = "#4cc764";
-const SITE_LINE = "#2a2823";
+const SITE_LINE = "#222724";
 const FLOOR = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' width='128' height='8'><path d='M0 0V8' stroke='${SITE_LINE}' stroke-width='2'/></svg>`,
 )}")`;

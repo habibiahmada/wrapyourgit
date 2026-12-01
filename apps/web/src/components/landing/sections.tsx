@@ -528,7 +528,7 @@ export function KeepSection() {
                 style={{
                   transform: `translate(-50%, -50%) translateY(${(1 - i) * 3.5}rem) rotateX(55deg) rotateZ(-45deg)`,
                   boxShadow:
-                    "-8px 8px 0 #1b1a16, -9px 9px 0 #3a372f, -18px 22px 30px rgba(1,4,9,0.7)",
+                    "-8px 8px 0 #141716, -9px 9px 0 #2f3532, -18px 22px 30px rgba(1,4,9,0.7)",
                 }}
                 className="absolute top-1/2 left-1/2 w-48 overflow-clip border border-green/40 bg-surface sm:w-64"
               >
