@@ -4,7 +4,14 @@ import { sampleRecap } from "@wyg/video";
 const calls: string[] = [];
 let publicKind = "recap";
 
+// Bun keeps a module mock for every test file in the process, so each fake below keeps its
+// module's real exports: auth.test.ts and public-recaps.test.ts may run after this file and
+// import them (issue #244). Each copy is taken before mocking, since Bun also patches an imported
+// module's exports in place.
+mock.module("server-only", () => ({}));
+const realAuth = { ...(await import("@/server/auth")) };
 mock.module("@/server/auth", () => ({
+  ...realAuth,
   getCurrentUser: async () => ({ id: "user-1", login: "Octo_Cat" }),
 }));
 mock.module("@/server/recaps", () => ({
@@ -20,7 +27,9 @@ mock.module("@/server/card", () => ({
     return new Uint8Array([2]);
   },
 }));
+const realPublicRecaps = { ...(await import("@/server/public-recaps")) };
 mock.module("@/server/public-recaps", () => ({
+  ...realPublicRecaps,
   lookupKey: () => "key",
   loadPublicRecap: async () =>
     publicKind === "recap"
