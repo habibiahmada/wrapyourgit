@@ -6,7 +6,12 @@ let kind = "recap";
 let fails = false;
 
 mock.module("server-only", () => ({}));
+// Bun keeps a module mock for every test file in the process, so the fake keeps the module's
+// real exports: public-recaps.test.ts may run after this file and import it (issue #244). The
+// copy is taken before mocking, since Bun also patches an imported module's exports in place.
+const realPublicRecaps = { ...(await import("./public-recaps")) };
 mock.module("./public-recaps", () => ({
+  ...realPublicRecaps,
   clientKey: () => "client",
   loadPublicRecap: async (login: string, _client: string, human: boolean) => {
     lookups.push({ login, human });
