@@ -11,8 +11,8 @@ import { MiniIsoCluster } from "./iso-backdrop";
 
 /*
  * Landing sections in the GitHub-dark isometric style (DESIGN.md). Under all of them runs one
- * floor (`.iso-field` on <main>: wall lines that never break), and each section lays its own tone
- * and motif over it (`band tone-* motif-*` in globals.css), split from the next by a border. Every
+ * floor (`.iso-field` on <main>: wall lines that never break), and each section lays its own
+ * motif over it (`band motif-*` in globals.css), split from the next by a border. Every
  * fact comes from the product itself: STOP_TITLES, metrics.md, letter.ts, sampleRecap.
  */
 
@@ -111,7 +111,7 @@ export function StorySection() {
     <section
       id="story"
       aria-labelledby="story-title"
-      className="band tone-dark motif-lattice reach-left relative overflow-clip py-24 sm:py-32"
+      className="band motif-lattice reach-left relative overflow-clip py-24 sm:py-32"
     >
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8">
         <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-end">
@@ -164,7 +164,7 @@ export function SampleReelSection() {
   return (
     <section
       aria-labelledby="reel-title"
-      className="band tone-green motif-dots reach-center relative overflow-clip py-16 sm:py-20"
+      className="band motif-dots reach-center relative overflow-clip py-16 sm:py-20"
     >
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8">
         <h2 id="reel-title" className="sr-only">
@@ -204,7 +204,7 @@ export function MetricsTrioSection() {
   return (
     <section
       aria-labelledby="metrics-title"
-      className="band tone-light motif-hatch reach-right relative overflow-clip py-24 sm:py-32"
+      className="band motif-hatch reach-right relative overflow-clip py-24 sm:py-32"
     >
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8">
         <div className="grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end">
@@ -282,7 +282,7 @@ export function ArchetypesSection() {
     <section
       id="archetypes"
       aria-labelledby="archetypes-title"
-      className="band tone-dark motif-dots reach-full relative overflow-clip py-24 sm:py-32"
+      className="band motif-dots reach-full relative overflow-clip py-24 sm:py-32"
     >
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8">
         <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
@@ -321,7 +321,7 @@ export function ArchetypesCommunitySection() {
   return (
     <section
       aria-labelledby="archetypes-community-title"
-      className="band tone-green motif-lattice reach-bottom relative overflow-clip py-24 sm:py-32"
+      className="band motif-lattice reach-bottom relative overflow-clip py-24 sm:py-32"
     >
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8">
         <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
@@ -372,7 +372,7 @@ export function LetterSection() {
   return (
     <section
       aria-labelledby="letter-title"
-      className="band tone-light motif-dots reach-left relative overflow-clip py-24 sm:py-32"
+      className="band motif-dots reach-left relative overflow-clip py-24 sm:py-32"
     >
       <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-8 lg:grid-cols-12">
         <div className="lg:col-span-5">
@@ -435,7 +435,7 @@ export function VideoExportSection() {
     <section
       id="keep"
       aria-labelledby="keep-title"
-      className="band tone-dark motif-hatch reach-right relative overflow-clip py-24 sm:py-32"
+      className="band motif-hatch reach-right relative overflow-clip py-24 sm:py-32"
     >
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
@@ -513,7 +513,7 @@ export function KeepSection() {
   return (
     <section
       aria-labelledby="take-title"
-      className="band tone-green motif-lattice reach-left relative overflow-clip py-24 sm:py-32"
+      className="band motif-lattice reach-left relative overflow-clip py-24 sm:py-32"
     >
       <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-8 lg:grid-cols-12">
         {/*
@@ -608,7 +608,7 @@ export function ReadmeSection() {
     <section
       id="readme"
       aria-labelledby="readme-title"
-      className="band tone-dark motif-hatch reach-right relative overflow-clip py-24 sm:py-32"
+      className="band motif-hatch reach-right relative overflow-clip py-24 sm:py-32"
     >
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8">
         {/* Text beside the README frame, so the frame is only as wide as the images in it. */}
@@ -712,7 +712,7 @@ export function PrivacySection() {
     <section
       id="privacy"
       aria-labelledby="privacy-title"
-      className="band tone-light motif-dots reach-right relative overflow-clip py-24 sm:py-32"
+      className="band motif-dots reach-right relative overflow-clip py-24 sm:py-32"
     >
       <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-8 lg:grid-cols-12">
         <div className="lg:col-span-7">
@@ -787,7 +787,7 @@ export function FaqSection() {
     <section
       id="faq"
       aria-labelledby="faq-title"
-      className="band tone-dark motif-hatch reach-sides relative overflow-clip py-24 sm:py-32"
+      className="band motif-hatch reach-sides relative overflow-clip py-24 sm:py-32"
     >
       {/* One centred column: the heading over the list, nothing beside them. */}
       <div className="relative z-10 mx-auto max-w-3xl px-4 sm:px-8">
@@ -821,7 +821,7 @@ export function ClosingSection({ action }: { action: ReactNode }) {
   return (
     <section
       aria-labelledby="closing-title"
-      className="band tone-green motif-dots reach-center relative overflow-clip py-24 sm:py-32"
+      className="band motif-dots reach-center relative overflow-clip py-24 sm:py-32"
     >
       <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-8 lg:grid-cols-[1fr_1.15fr]">
         <div className="reveal-left">

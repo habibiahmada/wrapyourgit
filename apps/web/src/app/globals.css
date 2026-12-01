@@ -395,7 +395,7 @@ html {
     backdrop-filter: blur(16px);
   }
   .glass-card {
-    background: linear-gradient(145deg, rgba(20, 23, 22, 0.84) 0%, rgba(13, 15, 14, 0.92) 100%);
+    background: rgba(20, 23, 22, 0.88);
     /* A lit top edge and a soft drop: the card stands off the room behind it (R-12). */
     box-shadow:
       0 20px 48px rgba(1, 4, 9, 0.65),
@@ -528,7 +528,7 @@ html {
 /*
  * The landing's floor. Under every section runs one layer that never breaks: wall lines every
  * 128px, the same x on every band, so they read as one place from top to bottom. Each section
- * then lays its own tone and motif over it (`.band`), and a border marks where one ends.
+ * then lays its own motif over it (`.band`), and a border marks where one ends.
  */
 .iso-field {
   background-color: var(--color-canvas);
@@ -540,16 +540,10 @@ html {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='8'%3E%3Cpath d='M0 0V8' stroke='%231c201e' stroke-width='1'/%3E%3C/svg%3E");
 }
 
+/* Every section stands on the same bare floor. Sections used to lay a tone of their own that
+   faded in and out, and twelve of those stacked down the page read as gradients everywhere. */
 .band {
   isolation: isolate;
-  /* The tone fades out at both edges, so neighbouring sections meet on the bare floor. */
-  background-image: linear-gradient(
-    to bottom,
-    transparent,
-    var(--tone, transparent) 18%,
-    var(--tone, transparent) 82%,
-    transparent
-  );
 }
 /*
  * The motif sits on its own layer, cut by a soft mask: a section may show it on one side, in the
@@ -609,15 +603,6 @@ html {
 }
 .reach-bottom {
   --reach: radial-gradient(ellipse 80% 55% at 50% 100%, black, transparent);
-}
-.tone-dark {
-  --tone: rgb(1 4 9 / 0.6);
-}
-.tone-light {
-  --tone: rgb(22 27 34 / 0.55);
-}
-.tone-green {
-  --tone: rgb(35 134 54 / 0.07);
 }
 /* 2:1 isometric diamonds. */
 .motif-lattice {
