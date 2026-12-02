@@ -836,6 +836,50 @@ describe("refreshPublicRecapWith", () => {
     expect(releases).toBe(1);
   });
 
+  test("a rate-limited lookup is busy", async () => {
+    githubError = { lookup: new GitHubApiError("limit", 429) };
+    expect(await refreshPublicRecapWith(spied, who)).toBe("busy");
+    expect(claims).toBe(0);
+  });
+
+  test("a failing lookup is an error, not a thrown one", async () => {
+    githubError = { lookup: new Error("boom") };
+    expect(await refreshPublicRecapWith(spied, who)).toBe("error");
+    expect(claims).toBe(0);
+  });
+
+  test("a failing claim is an error and releases nothing", async () => {
+    const failing: Deps = {
+      ...spied,
+      store: {
+        ...spied.store,
+        claim: async () => {
+          throw new Error("db down");
+        },
+      },
+    };
+    expect(await refreshPublicRecapWith(failing, who)).toBe("error");
+    expect(releases).toBe(0);
+    expect(calls.year).toBe(0);
+  });
+
+  test("a recap saved between the read and the claim is fresh, with no second fetch", async () => {
+    await seed();
+    const current = { ...(row as Row) };
+    // The read sees nothing usable; the claim then returns a row a visitor has just saved.
+    const racing: Deps = {
+      ...spied,
+      store: {
+        ...spied.store,
+        read: async () => null,
+        claim: async () => ({ ...current, fetchingSince: new Date(clock) }),
+      },
+    };
+    expect(await refreshPublicRecapWith(racing, who)).toBe("fresh");
+    expect(calls.year).toBe(0);
+    expect(releases).toBe(1);
+  });
+
   test("it never asks admitLookup", async () => {
     await refreshPublicRecapWith(spied, who);
     expect(admits).toBe(0);

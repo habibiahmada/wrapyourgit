@@ -254,17 +254,33 @@ export async function refreshPublicRecapWith(
   account: { githubId: number; login: string },
 ): Promise<RefreshResult> {
   const { store } = deps;
-  const found = await deps.lookup(account.login);
-  if (found.kind !== "user" || found.id !== account.githubId) return "renamed";
-  if (await store.isHidden(account.githubId)) return "hidden";
+  // No claim is held yet, so a throw here has nothing to release; it is classified like a failed
+  // fetch instead of escaping as a 500 that fails the nightly run.
+  let found: Awaited<ReturnType<PublicDeps["lookup"]>>;
+  let claimed: Awaited<ReturnType<PublicStore["claim"]>>;
+  try {
+    found = await deps.lookup(account.login);
+    if (found.kind !== "user" || found.id !== account.githubId) return "renamed";
+    if (await store.isHidden(account.githubId)) return "hidden";
 
-  const stored = usable(await store.read(account.githubId));
-  if (stored && isCurrent(stored, found.login, deps.now())) return "fresh";
-  if (!canStartRefresh(found.remaining, found.restRemaining)) return "busy";
+    const stored = usable(await store.read(account.githubId));
+    if (stored && isCurrent(stored, found.login, deps.now())) return "fresh";
+    if (!canStartRefresh(found.remaining, found.restRemaining)) return "busy";
 
-  const claimed = await store.claim(account.githubId, found.login);
+    claimed = await store.claim(account.githubId, found.login);
+  } catch (error) {
+    console.warn(`public recap refresh failed: ${errorSummary(error)}`);
+    return isRateLimited(error) ? "busy" : "error";
+  }
   const claimedAt = claimed?.fetchingSince;
   if (!claimed || !claimedAt) return "skipped";
+
+  // A visitor may have saved between the read and the claim: do not fetch twice.
+  const done = usable(claimed);
+  if (done && isCurrent(done, found.login, deps.now())) {
+    await store.release(account.githubId, claimedAt).catch(() => {});
+    return "fresh";
+  }
 
   try {
     const data = await fetchAndBuild(deps, found.login, claimed.previous);
