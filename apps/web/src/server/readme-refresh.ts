@@ -5,8 +5,12 @@ import { markTried, pickRefresh } from "./readme-store";
 
 type Account = { userId: string; githubId: number; login: string };
 
-/** Constant-time, so response timing does not leak how much of the secret a guess got right. */
-export function bearerMatches(header: string | null, secret: string | undefined): boolean {
+/**
+ * Constant-time, so response timing does not leak how much of the secret a guess got right. The
+ * configured secret is trimmed: a value pasted into Vercel can carry a trailing newline (#256).
+ */
+export function bearerMatches(header: string | null, configured: string | undefined): boolean {
+  const secret = configured?.trim();
   if (!secret || !header) return false;
   const match = /^Bearer (.+)$/.exec(header);
   if (!match?.[1]) return false;
