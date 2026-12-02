@@ -31,6 +31,10 @@ export const users = pgTable(
     syncStartedAt: timestamp("sync_started_at", { withTimezone: true }),
     /** Owner's choice for their own story and files; null until asked. Public pages always hide names. */
     showPrivateNames: boolean("show_private_names"),
+    /** Last time GitHub's image proxy fetched one of this account's README images. */
+    readmeSeenAt: timestamp("readme_seen_at", { withTimezone: true }),
+    /** When the nightly refresh last tried this account, whatever came of it. */
+    readmeRefreshTriedAt: timestamp("readme_refresh_tried_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   // /u/<login> must resolve to exactly one person, case-insensitively (see signInWithTokens).

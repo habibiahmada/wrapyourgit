@@ -42,6 +42,25 @@ export function canStartFetch(remaining: number, restRemaining?: number | null):
   return remaining >= QUOTA_FLOOR && (restRemaining == null || restRemaining >= REST_FLOOR);
 }
 
+/** A README image request from GitHub's proxy counts as a sighting at most this often per account. */
+export const SEEN_THROTTLE_MS = 6 * 60 * 60 * 1000;
+/** Only accounts whose README image was seen this recently are refreshed by the nightly run. */
+export const REFRESH_SEEN_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+/** A daily run finds yesterday's refreshes due again, while a recap refreshed this morning is skipped. */
+export const REFRESH_DUE_MS = 20 * 60 * 60 * 1000;
+/** The nightly refresh leaves half of the public token's 5,000 points an hour to visitors. */
+export const REFRESH_FLOOR = 2500;
+
+/** Like canStartFetch, with the refresh's higher floor on both counters. */
+export function canStartRefresh(remaining: number, restRemaining?: number | null): boolean {
+  return remaining >= REFRESH_FLOOR && (restRemaining == null || restRemaining >= REFRESH_FLOOR);
+}
+
+/** GitHub's image proxy (camo) is the only client that tells us a README really shows an image. */
+export function fromGitHubProxy(userAgent: string | null): boolean {
+  return userAgent?.startsWith("github-camo") ?? false;
+}
+
 /** Warn this long before the public token expires: it needs a person to renew it. */
 export const TOKEN_WARNING_MS = 14 * 24 * 60 * 60 * 1000;
 

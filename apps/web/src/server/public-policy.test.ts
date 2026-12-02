@@ -3,8 +3,10 @@ import { GitHubApiError } from "@wyg/github";
 import {
   canServeStale,
   canStartFetch,
+  canStartRefresh,
   claimIsStale,
   firstForwardedAddress,
+  fromGitHubProxy,
   hashClient,
   isFresh,
   isRateLimited,
@@ -170,5 +172,30 @@ describe("isRateLimited", () => {
     expect(isRateLimited(new GitHubApiError("x", 200, [{ type: "NOT_FOUND" }]))).toBe(false);
     expect(isRateLimited(new GitHubApiError("x", 502))).toBe(false);
     expect(isRateLimited(new Error("boom"))).toBe(false);
+  });
+});
+
+describe("canStartRefresh", () => {
+  test("needs half the token's allowance on each counter", () => {
+    expect(canStartRefresh(2500, 2500)).toBe(true);
+    expect(canStartRefresh(2499, 5000)).toBe(false);
+    expect(canStartRefresh(5000, 2499)).toBe(false);
+  });
+
+  test("an unknown REST counter does not block", () => {
+    expect(canStartRefresh(5000, null)).toBe(true);
+    expect(canStartRefresh(5000)).toBe(true);
+  });
+});
+
+describe("fromGitHubProxy", () => {
+  test("recognises GitHub's image proxy by its user agent prefix", () => {
+    expect(fromGitHubProxy("github-camo (7d8e4e)")).toBe(true);
+  });
+
+  test("anything else is not the proxy", () => {
+    expect(fromGitHubProxy(null)).toBe(false);
+    expect(fromGitHubProxy("Mozilla/5.0")).toBe(false);
+    expect(fromGitHubProxy("GitHub-Camo")).toBe(false);
   });
 });
