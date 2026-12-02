@@ -4,6 +4,22 @@ All notable changes to WrapYourGit are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- README images stay fresh: a nightly job (`.github/workflows/refresh-readme.yml`, 03:00 Jakarta) refreshes the public recap of signed-in accounts whose images GitHub showed in the last 30 days, up to 30 a night, oldest first, through a secret-protected endpoint. It leaves half of the shared public token to visitors (ADR-0037) ([#252](https://github.com/habibiahmada/wrapyourgit/issues/252)).
+- The dashboard's README section says when GitHub last showed your image, or how to add it ([#252](https://github.com/habibiahmada/wrapyourgit/issues/252)).
+
+### Changed
+
+- README images (badge, card, snake) carry data only for accounts that signed in, and read the stored public recap by GitHub id, never by login. Any other username gets the neutral image. Images still never ask GitHub (ADR-0037, superseding part of ADR-0035) ([#252](https://github.com/habibiahmada/wrapyourgit/issues/252)).
+
+### Fixed
+
+- A `REFRESH_SECRET` with surrounding whitespace, as pasted into a host's settings, no longer makes every refresh call fail ([#256](https://github.com/habibiahmada/wrapyourgit/issues/256)).
+- The deployment guide's environment table keeps the Turnstile row inside the table ([#254](https://github.com/habibiahmada/wrapyourgit/issues/254)).
+
 ## [1.3.0] - 2026-12-01
 
 ### Changed
@@ -172,7 +188,8 @@ The first release: the 2026 edition, live at [wrapyourgit.com](https://wrapyourg
 - A signed-in visitor's new public lookups count against their account instead of their address, so one session sent from many addresses no longer gets 20 lookups an hour at each and drains the shared public token (ADR-0032).
 - The last two items of the security review are closed: CI checks on Node that a tampered or truncated token never decrypts, and every session of an account can be ended at once ([#44](https://github.com/habibiahmada/wrapyourgit/issues/44)).
 
-[Unreleased]: https://github.com/habibiahmada/wrapyourgit/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/habibiahmada/wrapyourgit/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/habibiahmada/wrapyourgit/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/habibiahmada/wrapyourgit/compare/v1.2.4...v1.3.0
 [1.2.4]: https://github.com/habibiahmada/wrapyourgit/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/habibiahmada/wrapyourgit/compare/v1.2.2...v1.2.3
