@@ -16,6 +16,12 @@ describe("bearerMatches", () => {
     expect(bearerMatches("Bearer abd", "abc")).toBe(false);
     expect(bearerMatches("Bearer abcd", "abc")).toBe(false);
   });
+  test("ignores whitespace around the configured secret, never a blank one", () => {
+    // A value pasted into Vercel can carry a trailing newline (issue #256).
+    expect(bearerMatches("Bearer abc", "abc\n")).toBe(true);
+    expect(bearerMatches("Bearer abc", "  abc ")).toBe(true);
+    expect(bearerMatches("Bearer x", " \n")).toBe(false);
+  });
   test("true for the right token", () => {
     expect(bearerMatches("Bearer abc", "abc")).toBe(true);
   });
