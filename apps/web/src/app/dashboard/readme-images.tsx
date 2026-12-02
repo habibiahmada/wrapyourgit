@@ -8,7 +8,6 @@ import {
   type CardSide,
   MAX_SHOWS,
 } from "@/badge/options";
-import { seenLine } from "@/badge/seen";
 import { imagePath, type ReadmeChoice, readmeSnippet } from "@/badge/snippet";
 import { button } from "@/components/ui";
 
@@ -41,15 +40,15 @@ export function ReadmeImages({
   login,
   year,
   hidden,
-  seenAt,
+  seenLine,
 }: {
   site: string;
   login: string;
   year: number;
   /** The owner hid their public recap: every image is the neutral one until they show it again. */
   hidden: boolean;
-  /** When GitHub last showed one of the owner's images, as an ISO string (a Date can't cross to the client). */
-  seenAt: string | null;
+  /** The finished line about when GitHub last showed an image, formatted on the server. */
+  seenLine: string;
 }) {
   const id = useId();
   const [kind, setKind] = useState<Kind>("badge");
@@ -259,7 +258,6 @@ export function ReadmeImages({
           {snippet.format === "html" &&
             " On phones, GitHub may keep showing the wide card; that part isn't checked on GitHub yet."}
         </p>
-        <p className="text-sm text-muted">{seenLine(seenAt ? new Date(seenAt) : null)}</p>
         <div className="grid gap-2">
           <label htmlFor={`${id}-snippet`} className="text-sm font-semibold">
             {snippet.format === "html" ? "HTML" : "Markdown"} for your README
@@ -287,6 +285,7 @@ export function ReadmeImages({
               {status}
             </p>
           </div>
+          <p className="text-sm text-muted">{seenLine}</p>
         </div>
       </div>
     </div>

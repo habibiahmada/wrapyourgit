@@ -9,8 +9,10 @@ describe("seenLine", () => {
   });
 
   test("names the day GitHub last showed one, without a time", () => {
-    expect(seenLine(new Date("2026-12-02T08:00:00Z"), "en-GB")).toBe(
-      "Shown on GitHub, last on 2 Dec",
-    );
+    expect(seenLine(new Date("2026-12-02T08:00:00Z"))).toBe("Shown on GitHub, last on 2 Dec");
+  });
+
+  test("uses the UTC day, not the machine's time zone", () => {
+    expect(seenLine(new Date("2026-12-02T23:30:00Z"))).toBe("Shown on GitHub, last on 2 Dec");
   });
 });

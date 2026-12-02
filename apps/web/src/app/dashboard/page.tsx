@@ -9,6 +9,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { OWNER_CARD } from "@/app/recap/end-screen";
 import { ExportPanel } from "@/app/recap/export-panel";
+import { seenLine } from "@/badge/seen";
 import { Art } from "@/components/art";
 import { LanguageBadge } from "@/components/language-badge";
 import { LoadingCell } from "@/components/loading-cell";
@@ -151,7 +152,7 @@ async function Dashboard() {
                   login={user.login}
                   year={meta.year}
                   hidden={publicHidden}
-                  seenAt={readmeSeenAt?.toISOString() ?? null}
+                  seenLine={seenLine(readmeSeenAt)}
                 />
               </Panel>
             </div>
