@@ -29,8 +29,7 @@ The template is [`.env.example`](../../.env.example). The web app reads these; s
 | `GITHUB_APP_SLUG`                                  | no       | The app's URL slug; enables the optional install for private repositories (ADR-0008).                                                                                                |
 | `GITHUB_PUBLIC_TOKEN`                              | yes      | Fine-grained PAT on the machine account, **Public repositories (read-only)**. Fetches the public recap at `/<username>`; see [Public token](#public-token).                          |
 | `REFRESH_SECRET`                                   | prod     | Bearer secret for the nightly README refresh, `openssl rand -hex 32`. Production only; the GitHub environment `refresh` holds the same value. See [README refresh](#readme-refresh). |
-
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | no | Cloudflare Turnstile keys for the check before a new public fetch (ADR-0026). Both or neither: with either missing the check is off. See [The human check](#the-human-check). |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`       | no       | Cloudflare Turnstile keys for the check before a new public fetch (ADR-0026). Both or neither: with either missing the check is off. See [The human check](#the-human-check).        |
 
 `GITHUB_TOKEN` in `.env.example` is for local spikes only; don't set it on a server.
 
