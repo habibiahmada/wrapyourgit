@@ -541,3 +541,6 @@ const defaultDeps: PublicDeps = {
   now: () => new Date(),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
+
+/** The database store and row check, for the README image path (readme-images.ts). */
+export { dbStore as publicStore, usable as usableStored };
