@@ -122,7 +122,7 @@ Without an installation the sign-in token has no repository permissions (ADR-000
 
 ## README images
 
-The badge, card and snake (ADR-0035) add no metric. They draw these fields of the stored public recap, with the rules above: `contributions.total`, `contributions.longestStreak.days`, `contributions.activeDays`, `contributions.calendar` (graph and snake, levels from `heatLevels`), `languages.top[0]` and `identity.archetype`. While `meta.isFinal` is false they say "so far". No `metric()` value is drawn, since a badge has no room to say "unavailable" or "estimated".
+The badge, card and snake (ADR-0035) add no metric, and only accounts that signed in get them (ADR-0037); any other username gets the neutral image. They draw these fields of the stored public recap, read by GitHub id, with the rules above: `contributions.total`, `contributions.longestStreak.days`, `contributions.activeDays`, `contributions.calendar` (graph and snake, levels from `heatLevels`), `languages.top[0]` and `identity.archetype`. While `meta.isFinal` is false they say "so far". No `metric()` value is drawn, since a badge has no room to say "unavailable" or "estimated".
 
 ## Archetypes
 

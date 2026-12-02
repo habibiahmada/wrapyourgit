@@ -19,6 +19,7 @@ import {
   CLIENT_WINDOW_MS,
   canServeStale,
   canStartFetch,
+  canStartRefresh,
   claimIsStale,
   firstForwardedAddress,
   hashClient,
@@ -222,6 +223,78 @@ export async function loadPublicRecapWith(
     } catch {
       return { kind: "error", login };
     }
+  }
+}
+
+export type RefreshResult =
+  | "refreshed"
+  | "fresh"
+  | "renamed"
+  | "hidden"
+  | "skipped"
+  | "busy"
+  | "error";
+
+/** Refreshes one signed-in account's stored public recap, for the nightly job. */
+export function refreshPublicRecap(account: {
+  githubId: number;
+  login: string;
+}): Promise<RefreshResult> {
+  return refreshPublicRecapWith(defaultDeps, account);
+}
+
+/**
+ * Not loadPublicRecapWith, on purpose: the account is known by its GitHub id (a login that now
+ * belongs to someone else is "renamed", never fetched), a stored recap never stands in when quota
+ * is low (the job must say "busy" so the account is tried again), it never waits for another
+ * request's fetch ("skipped"), and no client limit applies because no visitor is behind it.
+ */
+export async function refreshPublicRecapWith(
+  deps: PublicDeps,
+  account: { githubId: number; login: string },
+): Promise<RefreshResult> {
+  const { store } = deps;
+  // No claim is held yet, so a throw here has nothing to release; it is classified like a failed
+  // fetch instead of escaping as a 500 that fails the nightly run.
+  let found: Awaited<ReturnType<PublicDeps["lookup"]>>;
+  let claimed: Awaited<ReturnType<PublicStore["claim"]>>;
+  try {
+    found = await deps.lookup(account.login);
+    if (found.kind !== "user" || found.id !== account.githubId) return "renamed";
+    if (await store.isHidden(account.githubId)) return "hidden";
+
+    const stored = usable(await store.read(account.githubId));
+    if (stored && isCurrent(stored, found.login, deps.now())) return "fresh";
+    if (!canStartRefresh(found.remaining, found.restRemaining)) return "busy";
+
+    claimed = await store.claim(account.githubId, found.login);
+  } catch (error) {
+    console.warn(`public recap refresh failed: ${errorSummary(error)}`);
+    return isRateLimited(error) ? "busy" : "error";
+  }
+  const claimedAt = claimed?.fetchingSince;
+  if (!claimed || !claimedAt) return "skipped";
+
+  // A visitor may have saved between the read and the claim: do not fetch twice.
+  const done = usable(claimed);
+  if (done && isCurrent(done, found.login, deps.now())) {
+    await store.release(account.githubId, claimedAt).catch(() => {});
+    return "fresh";
+  }
+
+  try {
+    const data = await fetchAndBuild(deps, found.login, claimed.previous);
+    // The owner may have hidden the recap while it was being fetched: store nothing then.
+    if (await store.isHidden(account.githubId)) {
+      await store.release(account.githubId, claimedAt);
+      return "hidden";
+    }
+    await store.save(account.githubId, claimedAt, { login: found.login, ...data });
+    return "refreshed";
+  } catch (error) {
+    await store.release(account.githubId, claimedAt).catch(() => {});
+    console.warn(`public recap refresh failed: ${errorSummary(error)}`);
+    return isRateLimited(error) ? "busy" : "error";
   }
 }
 
@@ -541,3 +614,6 @@ const defaultDeps: PublicDeps = {
   now: () => new Date(),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
+
+/** The database store and row check, for the README image path (readme-images.ts). */
+export { dbStore as publicStore, usable as usableStored };

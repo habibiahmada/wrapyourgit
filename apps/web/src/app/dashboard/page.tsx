@@ -9,6 +9,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { OWNER_CARD } from "@/app/recap/end-screen";
 import { ExportPanel } from "@/app/recap/export-panel";
+import { seenLine } from "@/badge/seen";
 import { Art } from "@/components/art";
 import { LanguageBadge } from "@/components/language-badge";
 import { LoadingCell } from "@/components/loading-cell";
@@ -23,6 +24,7 @@ import { button } from "@/components/ui";
 import { getCurrentUser } from "@/server/auth";
 import { getPrivateNamesChoice, showFilesReminder, storyData } from "@/server/privacy";
 import { isHidden } from "@/server/public-recaps";
+import { seenAt } from "@/server/readme-store";
 import { getRecap } from "@/server/recaps";
 import { recapPath } from "@/server/routes";
 import { nextSyncAt } from "@/server/sync-policy";
@@ -107,9 +109,10 @@ async function Dashboard() {
   if (!recap) redirect(recapPath(user.login));
   const retryAt = nextSyncAt(recap.syncedAt, new Date());
   // Unanswered counts as hidden: the files never name a private repository before the owner says so.
-  const [choice, publicHidden] = await Promise.all([
+  const [choice, publicHidden, readmeSeenAt] = await Promise.all([
     getPrivateNamesChoice(user.id),
     isHidden(user.githubId),
+    seenAt(user.id),
   ]);
   const showNames = choice ?? false;
   const { data } = recap;
@@ -149,6 +152,7 @@ async function Dashboard() {
                   login={user.login}
                   year={meta.year}
                   hidden={publicHidden}
+                  seenLine={seenLine(readmeSeenAt)}
                 />
               </Panel>
             </div>

@@ -16,6 +16,7 @@ const {
   loadPublicRecapWith,
   lookupLock,
   recentLookups,
+  refreshPublicRecapWith,
   releaseLogin,
   setPublicRecapHidden,
   staleLookups,
@@ -717,5 +718,170 @@ describe("releaseLogin", () => {
       `update "public_recaps" set "login" = '~' || "public_recaps"."github_id"::text where (lower("public_recaps"."login") = $1 and "public_recaps"."github_id" <> $2)`,
     );
     expect(query.params).toEqual(["octo", 42]);
+  });
+});
+
+describe("refreshPublicRecapWith", () => {
+  const who = { githubId: ID, login: "octo" };
+  let claims: number;
+  let saves: number;
+  let releases: number;
+  let admits: number;
+  let sleeps: number;
+  let spied: Deps;
+
+  beforeEach(() => {
+    claims = 0;
+    saves = 0;
+    releases = 0;
+    admits = 0;
+    sleeps = 0;
+    spied = {
+      ...deps,
+      store: {
+        ...store,
+        claim: async (id, login) => {
+          claims++;
+          return store.claim(id, login);
+        },
+        save: async (id, at, saved) => {
+          saves++;
+          return store.save(id, at, saved);
+        },
+        release: async (id, at) => {
+          releases++;
+          return store.release(id, at);
+        },
+        admitLookup: async () => {
+          admits++;
+          return true;
+        },
+      },
+      sleep: async (ms) => {
+        sleeps++;
+        return deps.sleep(ms);
+      },
+    };
+  });
+
+  test("a missing account is renamed, with no claim and no fetch", async () => {
+    account = { kind: "missing", remaining: 5000, resetAt: "" };
+    expect(await refreshPublicRecapWith(spied, who)).toBe("renamed");
+    expect(claims).toBe(0);
+    expect(calls.year).toBe(0);
+  });
+
+  test("a login now held by another id is renamed", async () => {
+    account = { kind: "user", id: 7, login: "Octo", remaining: 5000, resetAt: "" };
+    expect(await refreshPublicRecapWith(spied, who)).toBe("renamed");
+    expect(claims).toBe(0);
+    expect(calls.year).toBe(0);
+  });
+
+  test("a hidden account is hidden", async () => {
+    hidden = true;
+    expect(await refreshPublicRecapWith(spied, who)).toBe("hidden");
+    expect(claims).toBe(0);
+  });
+
+  test("a fresh stored recap is fresh, even with no quota left", async () => {
+    await seed();
+    account = { kind: "user", id: ID, login: "Octo", remaining: 0, resetAt: "" };
+    expect(await refreshPublicRecapWith(spied, who)).toBe("fresh");
+    expect(calls.year).toBe(0);
+  });
+
+  test("below the quota floor it is busy, and the stored recap does not stand in", async () => {
+    await seed();
+    clock += 2 * DAY;
+    account = { kind: "user", id: ID, login: "Octo", remaining: 2499, resetAt: "" };
+    expect(await refreshPublicRecapWith(spied, who)).toBe("busy");
+    expect(calls.year).toBe(0);
+    expect(claims).toBe(0);
+  });
+
+  test("another holder of the claim is skipped, without fetching or waiting", async () => {
+    othersClaim = true;
+    expect(await refreshPublicRecapWith(spied, who)).toBe("skipped");
+    expect(calls.year).toBe(0);
+    expect(sleeps).toBe(0);
+  });
+
+  test("hidden during the fetch stores nothing and releases the claim", async () => {
+    duringFetch = () => {
+      hidden = true;
+    };
+    expect(await refreshPublicRecapWith(spied, who)).toBe("hidden");
+    expect(saves).toBe(0);
+    expect(releases).toBe(1);
+  });
+
+  test("a successful fetch is saved once", async () => {
+    expect(await refreshPublicRecapWith(spied, who)).toBe("refreshed");
+    expect(saves).toBe(1);
+    expect(releases).toBe(0);
+    expect(row?.data?.profile.login).toBe("Octo");
+  });
+
+  test("a failed fetch releases the claim and is an error", async () => {
+    failYear = true;
+    expect(await refreshPublicRecapWith(spied, who)).toBe("error");
+    expect(releases).toBe(1);
+    expect(saves).toBe(0);
+  });
+
+  test("a rate-limited fetch releases the claim and is busy", async () => {
+    githubError = { year: new GitHubApiError("limit", 429) };
+    expect(await refreshPublicRecapWith(spied, who)).toBe("busy");
+    expect(releases).toBe(1);
+  });
+
+  test("a rate-limited lookup is busy", async () => {
+    githubError = { lookup: new GitHubApiError("limit", 429) };
+    expect(await refreshPublicRecapWith(spied, who)).toBe("busy");
+    expect(claims).toBe(0);
+  });
+
+  test("a failing lookup is an error, not a thrown one", async () => {
+    githubError = { lookup: new Error("boom") };
+    expect(await refreshPublicRecapWith(spied, who)).toBe("error");
+    expect(claims).toBe(0);
+  });
+
+  test("a failing claim is an error and releases nothing", async () => {
+    const failing: Deps = {
+      ...spied,
+      store: {
+        ...spied.store,
+        claim: async () => {
+          throw new Error("db down");
+        },
+      },
+    };
+    expect(await refreshPublicRecapWith(failing, who)).toBe("error");
+    expect(releases).toBe(0);
+    expect(calls.year).toBe(0);
+  });
+
+  test("a recap saved between the read and the claim is fresh, with no second fetch", async () => {
+    await seed();
+    const current = { ...(row as Row) };
+    // The read sees nothing usable; the claim then returns a row a visitor has just saved.
+    const racing: Deps = {
+      ...spied,
+      store: {
+        ...spied.store,
+        read: async () => null,
+        claim: async () => ({ ...current, fetchingSince: new Date(clock) }),
+      },
+    };
+    expect(await refreshPublicRecapWith(racing, who)).toBe("fresh");
+    expect(calls.year).toBe(0);
+    expect(releases).toBe(1);
+  });
+
+  test("it never asks admitLookup", async () => {
+    await refreshPublicRecapWith(spied, who);
+    expect(admits).toBe(0);
   });
 });

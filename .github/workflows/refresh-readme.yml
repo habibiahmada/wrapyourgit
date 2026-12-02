@@ -1,0 +1,66 @@
+# Keeps the public recaps of README-badge accounts fresh, every night (deployment guide,
+# "Backups and monitoring"). The job calls the app's internal endpoint, which refreshes ONE
+# account per call and answers with only the kind of result. One account per call keeps each
+# request inside the function's 300 second limit; the loop stops when the endpoint says nothing
+# is left, when it reports "busy" (GitHub quota below the refresh floor or rate-limited, so stop for tonight), or after 30
+# calls. The endpoint itself stops below a floor of 2500 GitHub points on each quota, so a long
+# night can never starve the public token that visitors need.
+#
+# The only secret is REFRESH_SECRET, sent as a bearer header and never printed or put in a URL.
+# It lives in the `refresh` environment, which only main may use, and must equal the Vercel
+# Production value. Any status but 200 fails the run, which emails the repository owner.
+
+name: Refresh README
+
+on:
+  schedule:
+    # 20:00 UTC is 03:00 in Jakarta, after the backup at 19:30 and when hardly anyone is syncing.
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: refresh-readme
+  cancel-in-progress: false
+
+permissions:
+  contents: none
+
+jobs:
+  refresh:
+    name: Refresh accounts
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: refresh
+    steps:
+      - name: Refresh until nothing is left
+        env:
+          REFRESH_SECRET: ${{ secrets.REFRESH_SECRET }}
+          ENDPOINT: https://wrapyourgit.com/api/internal/refresh-public
+        run: |
+          set -euo pipefail
+          if [ -z "$REFRESH_SECRET" ]; then
+            echo "::error::The refresh environment has no REFRESH_SECRET secret."
+            exit 1
+          fi
+          handled=0
+          for i in $(seq 1 30); do
+            out=$(curl -sS --max-time 310 -X POST \
+              -H "Authorization: Bearer $REFRESH_SECRET" \
+              -w '\n%{http_code}' "$ENDPOINT")
+            status=${out##*$'\n'}
+            body=${out%$'\n'*}
+            if [ "$status" != "200" ]; then
+              echo "::error::Refresh call $i answered HTTP $status."
+              exit 1
+            fi
+            result=$(printf '%s' "$body" | jq -r '.result // "none"')
+            done_flag=$(printf '%s' "$body" | jq -r '.done')
+            echo "call $i: $result"
+            if [ "$result" != "none" ] && [ "$result" != "busy" ]; then
+              handled=$((handled + 1))
+            fi
+            if [ "$done_flag" = "true" ]; then
+              break
+            fi
+          done
+          echo "Handled $handled accounts."

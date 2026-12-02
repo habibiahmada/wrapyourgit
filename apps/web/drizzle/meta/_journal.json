@@ -64,6 +64,13 @@
       "when": 1794391568978,
       "tag": "0008_mature_cerebro",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796203605931,
+      "tag": "0009_salty_squadron_supreme",
+      "breakpoints": true
     }
   ]
 }

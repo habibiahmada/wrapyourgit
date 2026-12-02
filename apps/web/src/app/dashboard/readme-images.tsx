@@ -40,12 +40,15 @@ export function ReadmeImages({
   login,
   year,
   hidden,
+  seenLine,
 }: {
   site: string;
   login: string;
   year: number;
   /** The owner hid their public recap: every image is the neutral one until they show it again. */
   hidden: boolean;
+  /** The finished line about when GitHub last showed an image, formatted on the server. */
+  seenLine: string;
 }) {
   const id = useId();
   const [kind, setKind] = useState<Kind>("badge");
@@ -282,6 +285,7 @@ export function ReadmeImages({
               {status}
             </p>
           </div>
+          <p className="text-sm text-muted">{seenLine}</p>
         </div>
       </div>
     </div>
