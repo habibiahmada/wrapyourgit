@@ -34,6 +34,7 @@
 ### Task 1: Columns and the README store
 
 **Files:**
+
 - Modify: `apps/web/src/server/db/schema.ts` (the `users` table)
 - Create: `apps/web/drizzle/0009_*.sql` (generated) and its `meta/` snapshot
 - Create: `apps/web/src/server/readme-store.ts`
@@ -41,6 +42,7 @@
 - Test: `apps/web/src/server/public-policy.test.ts` (add cases)
 
 **Interfaces:**
+
 - Produces, in `schema.ts`: `users.readmeSeenAt` (`readme_seen_at`, `timestamp with time zone`, nullable) and `users.readmeRefreshTriedAt` (`readme_refresh_tried_at`, same).
 - Produces, in `public-policy.ts`: `SEEN_THROTTLE_MS = 6 * HOUR`, `REFRESH_SEEN_WINDOW_MS = 30 * DAY`, `REFRESH_DUE_MS = 20 * HOUR`, `REFRESH_FLOOR = 2500`, and `canStartRefresh(remaining: number, restRemaining?: number | null): boolean` (true when `remaining >= REFRESH_FLOOR` and `restRemaining` is null or `>= REFRESH_FLOOR`), and `fromGitHubProxy(userAgent: string | null): boolean`.
 - Produces, in `readme-store.ts` (server-only, Drizzle against `db`):
@@ -63,11 +65,13 @@
 ### Task 2: The image path reads by id and marks sightings
 
 **Files:**
+
 - Modify: `apps/web/src/server/readme-images.ts`
 - Modify: `apps/web/src/server/public-recaps.ts` (export `usable` as `usableStored`, and `dbStore.read`/`isHidden` through a small export)
 - Test: `apps/web/src/server/readme-images.test.ts` (rewrite on the seam; the `mock.module("./public-recaps")` goes)
 
 **Interfaces:**
+
 - Consumes: `findSignedIn`, `markSeen` (Task 1); `canServeStale`, `fromGitHubProxy` (Task 1, `public-policy.ts`); `PublicStore["read"]`, `PublicStore["isHidden"]`.
 - Produces: `interface ReadmeDeps { findSignedIn; markSeen; read(githubId: number); isHidden(githubId: number): Promise<boolean>; now(): Date }` and `readmeImageWith(deps: ReadmeDeps, kind: ReadmeImage, login: string, request: Request): Promise<Response>`. `readmeImage(kind, login, request)` keeps its signature and calls `readmeImageWith(defaultReadmeDeps, …)`, so the six route files do not change.
 
@@ -89,14 +93,17 @@
 ### Task 3: The refresh function
 
 **Files:**
+
 - Modify: `apps/web/src/server/public-recaps.ts`
 - Test: `apps/web/src/server/public-recaps.test.ts` (new `describe("refreshPublicRecapWith")`)
 
 **Interfaces:**
+
 - Consumes: `PublicDeps`, `fetchAndBuild`, `usable`, `isCurrent` (same file); `canStartRefresh` (Task 1).
 - Produces: `type RefreshResult = "refreshed" | "fresh" | "renamed" | "hidden" | "skipped" | "busy" | "error"` and `refreshPublicRecapWith(deps: PublicDeps, account: { githubId: number; login: string }): Promise<RefreshResult>`, plus `refreshPublicRecap(account)` bound to `defaultDeps`.
 
 Behaviour, in order (spec section 4):
+
 1. `deps.lookup(account.login)`; not `kind: "user"`, or `id !== account.githubId`: `"renamed"` (no claim, no fetch).
 2. `store.isHidden(githubId)`: `"hidden"`.
 3. Stored row usable and `isCurrent`: `"fresh"`.
@@ -115,11 +122,13 @@ It never calls `admitLookup`, `readByLogin`, `missedAt` or `releaseLogin`.
 ### Task 4: The refresh endpoint
 
 **Files:**
+
 - Create: `apps/web/src/server/readme-refresh.ts`
 - Create: `apps/web/src/app/api/internal/refresh-public/route.ts`
 - Test: `apps/web/src/server/readme-refresh.test.ts`
 
 **Interfaces:**
+
 - Consumes: `pickRefresh`, `markTried` (Task 1); `refreshPublicRecap`, `RefreshResult` (Task 3).
 - Produces:
   - `bearerMatches(header: string | null, secret: string | undefined): boolean`: false when `secret` is unset or empty, when the header is missing, not `Bearer <token>`, or the token is empty; otherwise a constant-time compare (`crypto.timingSafeEqual` on equal-length buffers; unequal lengths are false).
@@ -136,10 +145,12 @@ It never calls `admitLookup`, `readByLogin`, `missedAt` or `releaseLogin`.
 ### Task 5: The nightly workflow and the deployment guide
 
 **Files:**
+
 - Create: `.github/workflows/refresh-readme.yml`
 - Modify: `docs/deployment/guide.md` (env var table and a "README refresh" note under "Backups and monitoring")
 
 **Interfaces:**
+
 - Consumes: `POST https://wrapyourgit.com/api/internal/refresh-public` with `Authorization: Bearer ${{ secrets.REFRESH_SECRET }}` (Task 4).
 
 - [ ] **Step 1: Write the workflow** following `backup.yml`'s shape: a header comment (what it does, why one account per call, the floor), `on: schedule: cron "0 20 * * *"` and `workflow_dispatch`, `concurrency: { group: refresh-readme, cancel-in-progress: false }`, `permissions: contents: none`, one job `refresh` with `environment: refresh`, `runs-on: ubuntu-latest`, `timeout-minutes: 60`, and a bash step: loop at most 30 times, `curl -sS --max-time 310 -X POST -H "Authorization: Bearer $REFRESH_SECRET" -w '\n%{http_code}'`, exit non-zero on a status other than 200, print the `result` field, break when `done` is true (parse with `jq`).
@@ -150,6 +161,7 @@ It never calls `admitLookup`, `readByLogin`, `missedAt` or `releaseLogin`.
 ### Task 6: The dashboard line and the privacy page
 
 **Files:**
+
 - Create: `apps/web/src/badge/seen.ts`
 - Test: `apps/web/src/badge/seen.test.ts`
 - Modify: `apps/web/src/app/dashboard/page.tsx` (load `seenAt(user.id)` with the other reads, pass it on)
@@ -157,10 +169,12 @@ It never calls `admitLookup`, `readByLogin`, `missedAt` or `releaseLogin`.
 - Modify: `apps/web/src/app/privacy/page.tsx`
 
 **Interfaces:**
+
 - Consumes: `seenAt` (Task 1).
 - Produces: `seenLine(seenAt: Date | null, locale?: string): string`.
 
 Exact copy (spec section 6):
+
 - seen: `Shown on GitHub, last on ${date}`, where `date` is `new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" })` of `seenAt` (no time).
 - never: `Not shown on GitHub yet. Add the snippet to your profile README; it can take an hour to appear.`
 
@@ -175,6 +189,7 @@ Exact copy (spec section 6):
 ### Task 7: ADR-0037 and the records
 
 **Files:**
+
 - Create: `docs/architecture/decisions/0037-readme-images-for-signed-in-accounts.md`
 - Modify: `docs/architecture/decisions/0035-a-readme-badge-from-the-stored-public-recap.md` (status line)
 - Modify: `docs/analytics/metrics.md:125` (the README images paragraph: signed-in accounts only, read by id)
