@@ -1,6 +1,6 @@
 # 0035. A README badge from the stored public recap
 
-- Status: Accepted
+- Status: Accepted. Item 2's scope (any username) and the consequence that an unvisited badge falls back to neutral are superseded by [0037](0037-readme-images-for-signed-in-accounts.md) (2026-12-02).
 - Date: 2026-11-21
 
 ## Context
