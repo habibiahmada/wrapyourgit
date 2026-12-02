@@ -1,5 +1,5 @@
 const NEVER =
-  "Not shown on GitHub yet. Add the snippet to your profile README; it can take an hour to appear.";
+  "Not shown on GitHub yet. Add the snippet to your profile README; it can take an hour or two to appear.";
 
 // Fixed locale and UTC so the text is the same wherever it renders and the day never shifts.
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });

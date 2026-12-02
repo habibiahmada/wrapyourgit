@@ -28,7 +28,7 @@ The template is [`.env.example`](../../.env.example). The web app reads these; s
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | yes      | From the GitHub App for that environment.                                                                                                                                            |
 | `GITHUB_APP_SLUG`                                  | no       | The app's URL slug; enables the optional install for private repositories (ADR-0008).                                                                                                |
 | `GITHUB_PUBLIC_TOKEN`                              | yes      | Fine-grained PAT on the machine account, **Public repositories (read-only)**. Fetches the public recap at `/<username>`; see [Public token](#public-token).                          |
-| `REFRESH_SECRET`                                   | yes      | Bearer secret for the nightly README refresh, `openssl rand -hex 32`. Production only; the GitHub environment `refresh` holds the same value. See [README refresh](#readme-refresh). |
+| `REFRESH_SECRET`                                   | prod     | Bearer secret for the nightly README refresh, `openssl rand -hex 32`. Production only; the GitHub environment `refresh` holds the same value. See [README refresh](#readme-refresh). |
 
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | no | Cloudflare Turnstile keys for the check before a new public fetch (ADR-0026). Both or neither: with either missing the check is off. See [The human check](#the-human-check). |
 
@@ -36,7 +36,7 @@ The template is [`.env.example`](../../.env.example). The web app reads these; s
 
 ### Public token
 
-Public recaps (anyone's recap at `/<username>`) are fetched with one server token, `GITHUB_PUBLIC_TOKEN`. It lives on **one machine account**, the single automation account GitHub allows next to a personal one. Never add a second token or account to get more quota: spreading requests over accounts breaks GitHub's terms. The app saves quota instead: a 12-hour cache, one fetch per account at a time, a per-client limit, a 10-minute memory of names GitHub says don't exist, and no new fetches below 300 GraphQL points or 300 REST requests left. Star history spends the REST quota (ADR-0020).
+Public recaps (anyone's recap at `/<username>`) are fetched with one server token, `GITHUB_PUBLIC_TOKEN`. It lives on **one machine account**, the single automation account GitHub allows next to a personal one. Never add a second token or account to get more quota: spreading requests over accounts breaks GitHub's terms. The app saves quota instead: a 12-hour cache, one fetch per account at a time, a per-client limit, a 10-minute memory of names GitHub says don't exist, and no new fetches below 300 GraphQL points or 300 REST requests left. The nightly README refresh is stricter and stops at 2,500 on each counter (ADR-0037). Star history spends the REST quota (ADR-0020).
 
 To create it, signed in as the machine account: Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token.
 
@@ -104,7 +104,7 @@ Verified on 2026-11-05: the site, the copied static folders (`/art`, `/photos`, 
     3. Re-apply hides made since the dump: copy `hidden_accounts` rows newer than the snapshot from the live database, if it still answers, and delete the matching `public_recaps` rows.
     4. Only then point the app at the restored database.
   - **README refresh.** `.github/workflows/refresh-readme.yml` runs at 20:00 UTC (and from Actions → Refresh README → Run workflow, or `gh workflow run refresh-readme.yml`). It posts to `https://wrapyourgit.com/api/internal/refresh-public` until the endpoint says nothing is left, it reports `busy`, or after 30 calls; each call refreshes one account's public recap, so the log shows only a result kind per call and a final count. Any non-200 status fails the run and emails the repository owner. Setup, done by the maintainer: generate a value with `openssl rand -hex 32`, add it as `REFRESH_SECRET` to Vercel Production (a _Secret_ variable) and redeploy, then create the GitHub environment `refresh` (Settings → Environments), limit its deployment branches to `main`, and add the same value as its secret `REFRESH_SECRET`. The endpoint answers 404 to anything without the right bearer. Rotate by changing both places together.
-  - Scheduled workflows stop after 60 days without activity in a **public** repository; GitHub emails before it disables them. Re-enable under Actions → Backup.
+  - Scheduled workflows stop after 60 days without activity in a **public** repository; GitHub emails before it disables them. Re-enable under Actions → Backup and Actions → Refresh README.
 - **What to watch:**
   - **Vercel → Logs.** Search for:
     - `public recap failed` (a public fetch that errored; it carries no login);

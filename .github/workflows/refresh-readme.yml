@@ -2,7 +2,7 @@
 # "Backups and monitoring"). The job calls the app's internal endpoint, which refreshes ONE
 # account per call and answers with only the kind of result. One account per call keeps each
 # request inside the function's 300 second limit; the loop stops when the endpoint says nothing
-# is left, when it reports "busy" (another refresh is running, so stop for tonight), or after 30
+# is left, when it reports "busy" (GitHub quota below the refresh floor or rate-limited, so stop for tonight), or after 30
 # calls. The endpoint itself stops below a floor of 2500 GitHub points on each quota, so a long
 # night can never starve the public token that visitors need.
 #

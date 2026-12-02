@@ -4,7 +4,7 @@ import { seenLine } from "./seen";
 describe("seenLine", () => {
   test("says so when GitHub has never shown an image", () => {
     expect(seenLine(null)).toBe(
-      "Not shown on GitHub yet. Add the snippet to your profile README; it can take an hour to appear.",
+      "Not shown on GitHub yet. Add the snippet to your profile README; it can take an hour or two to appear.",
     );
   });
 

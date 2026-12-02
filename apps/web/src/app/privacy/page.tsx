@@ -115,8 +115,8 @@ const SECTIONS: LegalSection[] = [
         </li>
         <li>
           <strong>When GitHub last showed your README image</strong>: if you put a WrapYourGit image
-          in your profile README, we keep the time GitHub last showed one of them, so we know to
-          keep the numbers in your images fresh. It is deleted with your account.
+          in a README on GitHub, we keep the time GitHub last showed one of them, so we know to keep
+          the numbers in your images fresh. It is deleted with your account.
         </li>
         <li>
           <strong>Your hide choice</strong>: if you hide your public recap, we keep your numeric
