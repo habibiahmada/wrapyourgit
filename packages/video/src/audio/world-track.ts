@@ -20,7 +20,9 @@ export const WORLD_TRACK = {
   /**
    * Gain the music plays at, on the web and in the video. The maintainer found the file at full
    * level a little loud under the effects and settled on 0.8; the EQ added in #161 takes 1.4 dB
-   * of bass energy out of the file, so 0.94 keeps the same loudness as that 0.8 did.
+   * of bass energy out of the file, so 0.94 keeps the same loudness as that 0.8 did. Since the file
+   * is brought to -14 LUFS (prepare-world-track.ts), 0.94 plays it at about -14.7 LUFS: the level
+   * the maintainer picked on 2026-12-04, when the old one sounded far too quiet on a phone.
    */
   volume: 0.94,
   /** The video fades the music out over its last this many seconds. */

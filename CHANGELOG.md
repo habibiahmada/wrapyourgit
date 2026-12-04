@@ -4,6 +4,12 @@ All notable changes to WrapYourGit are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Fixed
+
+- The story's soundtrack starts as the story opens, not at the first tap; where the browser holds it back (a shared link opened without a click), the first tap starts it ([#260](https://github.com/habibiahmada/wrapyourgit/issues/260)).
+- Playing the story again after leaving it for the dashboard starts at the first stop, not where it was left ([#260](https://github.com/habibiahmada/wrapyourgit/issues/260)).
+- The soundtrack is no longer far too quiet: it is brought to -14 LUFS with its peaks limited, EQ unchanged ([#260](https://github.com/habibiahmada/wrapyourgit/issues/260)).
+
 ## [1.4.0] - 2026-12-02
 
 ### Added
