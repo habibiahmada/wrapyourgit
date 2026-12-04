@@ -214,7 +214,9 @@ export function WorldPlayer(props: WorldPlayerProps) {
         // The wheels stop when the train does: the sound lasts as long as the move.
         const seconds = Math.abs(move.endFrame - move.startFrame) / VIDEO_FPS;
         if (sounds.travel) sfx.play(sounds.travel, reduced ? FADE_MS / 500 : seconds);
-        if (!music.isPlaying()) music.play();
+        // Every tap, not only the first: a start the browser held back at opening (no gesture
+        // yet, as on a shared link) resumes here, and play() never restarts a running track.
+        music.play();
 
         const finish = () => {
           if (sounds.arrival) sfx.play(sounds.arrival);
@@ -261,9 +263,21 @@ export function WorldPlayer(props: WorldPlayerProps) {
     [commit, last, music, reduced, sfx, stops, timeline],
   );
 
+  const restedIds = useRef<string[]>([]);
+  // Each opening starts at the first stop with the music on. With cacheComponents, Next keeps a
+  // route it leaves in <Activity>: its state survives, and on the way back its effects run again,
+  // so without this a story finished, left for the dashboard and played again opened on its last
+  // stop. Declared before the size effect below, which then carries stop 0. The music starts now
+  // if the browser allows it (the Play that opened the story was a gesture); otherwise the first
+  // tap starts it.
+  useEffect(() => {
+    state.current = initialState();
+    restedIds.current = [];
+    music.play();
+  }, [music]);
+
   // A new size means new stops (the letter's page count varies) and new frames: drop any move in
   // flight and rest on the stop it was heading to, found by id in the new list.
-  const restedIds = useRef<string[]>([]);
   useEffect(() => {
     stopLoop();
     setFaded(false);
