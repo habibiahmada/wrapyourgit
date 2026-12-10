@@ -14,7 +14,9 @@ export type Change = { pct: number; dir: "up" | "down" | "same" };
 export function change(now: number, before: number | undefined): Change | null {
   if (before === undefined || before === 0) return null;
   const pct = Math.round((Math.abs(now - before) / before) * 100);
-  return { pct, dir: now > before ? "up" : now < before ? "down" : "same" };
+  // A change that rounds to 0% is shown as "Same": an arrow on 0% would point at nothing.
+  if (pct === 0) return { pct, dir: "same" };
+  return { pct, dir: now > before ? "up" : "down" };
 }
 
 /** Last year up to the same day as this recap, when GitHub could be asked. */
@@ -43,7 +45,17 @@ export function monthsCovered(data: RecapData): number {
   return Math.min(12, Math.max(1, Number(data.meta.periodEnd.slice(5, 7))));
 }
 
-export type Slice = { name: string; share: number; color: string };
+/** Whether the last month drawn is still running: the recap stops before that month's last day. */
+export function lastMonthPartial(data: RecapData): boolean {
+  if (data.meta.isFinal) return false;
+  const [year, month, day] = data.meta.periodEnd.split("-").map(Number);
+  if (!year || !month || !day) return false;
+  // Day 0 of the next month is the last day of this one.
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return day < lastDay;
+}
+
+export type Slice ={ name: string; share: number; color: string };
 
 /** The donut's slices: the first `max` languages, then the rest as "Other" when it shows. */
 export function donutSlices(top: RecapData["languages"]["top"], max = 4): Slice[] {
