@@ -18,7 +18,6 @@ export const DASH_ART = [
   "activity",
   "compare",
   "starred",
-  "archetype",
   "download",
   "readme",
 ] as const;
