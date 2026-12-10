@@ -9,7 +9,14 @@ const H = 200;
 
 const n = (value: number) => value.toLocaleString("en-US");
 
-const monthLabel = (month: number, style: "short" | "long") =>
+const shortDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
+const monthLabel =(month: number, style: "short" | "long") =>
   new Date(Date.UTC(2026, month - 1, 1)).toLocaleString("en-US", {
     month: style,
     timeZone: "UTC",
@@ -26,7 +33,13 @@ export function TrendChart({ data }: { data: RecapData }) {
   const months = monthsCovered(data);
   const points = trendPoints(contributions.monthly, months, W, H);
   const top = niceMax(Math.max(0, ...contributions.monthly.slice(0, months)));
-  const { line, area } = areaPath(points, H);
+  const { area } = areaPath(points, H);
+  // Before Dec 31 the last month is still running: its count is part of a month, so the segment
+  // into it is dashed and a note says where it stops, instead of reading as a fall.
+  const partial = !meta.isFinal && points.length >= 2;
+  const { line } = areaPath(partial ? points.slice(0, -1) : points, H);
+  const tail = partial ? areaPath(points.slice(-2), H).line : "";
+  const lastMonth = points[points.length - 1];
   const peak = points.reduce<(typeof points)[number] | null>(
     (best, p) => (p.count > 0 && (!best || p.count > best.count) ? p : best),
     null,
@@ -58,7 +71,10 @@ export function TrendChart({ data }: { data: RecapData }) {
               points={points.map((p) => ({
                 left: (p.x / W) * 100,
                 top: (p.y / H) * 100,
-                label: `${monthLabel(p.month, "long")} ${meta.year}`,
+                label:
+                  partial && p === lastMonth
+                    ? `${monthLabel(p.month, "long")} ${meta.year}, up to ${shortDate(meta.periodEnd)}`
+                    : `${monthLabel(p.month, "long")} ${meta.year}`,
                 count: p.count,
               }))}
             >
@@ -95,6 +111,16 @@ export function TrendChart({ data }: { data: RecapData }) {
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
                 />
+                {tail && (
+                  <path
+                    d={tail}
+                    fill="none"
+                    stroke="var(--color-cell)"
+                    strokeWidth="2.5"
+                    strokeDasharray="5 6"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                )}
               </svg>
               {points.map((p) => (
                 <span
@@ -130,6 +156,12 @@ export function TrendChart({ data }: { data: RecapData }) {
               </span>
             ))}
           </div>
+          {partial && lastMonth && (
+            <p className="col-start-2 mt-4 text-sm text-muted">
+              {monthLabel(lastMonth.month, "long")} counts up to {shortDate(meta.periodEnd)}, so its
+              point is a part of the month.
+            </p>
+          )}
         </div>
       ) : (
         <p className="p-5 text-sm text-muted">

@@ -31,7 +31,7 @@ export function Activity({ data }: { data: RecapData }) {
       icon="active-days"
       meta={`Active on ${n(contributions.activeDays)} of ${n(days)} days, ${share}%`}
     >
-      <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+      <div className="flex flex-col gap-4 p-5">
         {contributions.total > 0 ? (
           <>
             <CellField

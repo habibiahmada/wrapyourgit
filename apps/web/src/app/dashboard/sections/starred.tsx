@@ -27,24 +27,30 @@ export function Starred({ data }: { data: RecapData }) {
       {hasStars ? (
         <ol className="flex-1 divide-y divide-line px-5 pt-2 pb-3">
           {starred.value.top.map((repo, i) => {
-            const owner = repo.nameWithOwner.split("/")[0] ?? "";
+            // Owner above, name below: in a third of the page "owner/name" on one line truncates
+            // to the owner alone, which is the less telling half.
+            const [owner = "", name = repo.nameWithOwner] = repo.nameWithOwner.split("/");
             return (
-              <li key={repo.nameWithOwner} className="flex items-center gap-3 text-sm">
+              <li key={repo.nameWithOwner} className="flex items-center gap-3 py-2 text-sm">
                 <span className="w-4 text-muted tabular-nums">{i + 1}</span>
                 <Image
-                  src={`https://avatars.githubusercontent.com/${encodeURIComponent(owner)}?s=40`}
+                  src={`https://avatars.githubusercontent.com/${encodeURIComponent(owner)}?s=56`}
                   alt=""
-                  width={20}
-                  height={20}
+                  width={28}
+                  height={28}
                   unoptimized
                   loading="lazy"
-                  className="size-5 shrink-0 rounded-md bg-overlay"
+                  className="size-7 shrink-0 rounded-md bg-overlay"
                 />
                 <a
                   href={`https://github.com/${repo.nameWithOwner}`}
-                  className="min-h-11 min-w-0 flex-1 truncate py-3 font-semibold text-green"
+                  aria-label={repo.nameWithOwner}
+                  className="flex min-h-11 min-w-0 flex-1 flex-col justify-center"
                 >
-                  <span className="link-slide">{repo.nameWithOwner}</span>
+                  <span className="truncate text-xs text-muted">{owner}</span>
+                  <span className="truncate font-semibold text-green">
+                    <span className="link-slide">{name}</span>
+                  </span>
                 </a>
                 <span className="whitespace-nowrap text-muted tabular-nums">
                   {compact.format(repo.stars)} stars

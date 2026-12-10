@@ -100,7 +100,7 @@ async function Dashboard() {
           />
           <StatTiles data={data} />
 
-          <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Activity data={data} />
             <LanguagesDonut data={data} />
           </div>

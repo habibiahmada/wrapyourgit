@@ -26,7 +26,7 @@ export function Panel({
       className={`flex min-w-0 flex-col rounded-xl border border-line bg-surface ${className}`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pt-5">
-        <VoxelIcon id={icon} className="size-8 shrink-0" />
+        <VoxelIcon id={icon} className="size-9 shrink-0" />
         <h2 id={id} className="text-base font-semibold">
           {title}
         </h2>
