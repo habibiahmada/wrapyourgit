@@ -6,6 +6,7 @@ import {
   change,
   donutSlices,
   journeyLine,
+  lastMonthPartial,
   lastYear,
   monthsCovered,
   niceMax,
@@ -38,6 +39,10 @@ describe("change", () => {
     expect(change(9, 9)).toEqual({ pct: 0, dir: "same" });
   });
 
+  test("a change that rounds to 0% reads as the same, never as an arrow on 0%", () => {
+    expect(change(1001, 1000)).toEqual({ pct: 0, dir: "same" });
+  });
+
   test("says nothing when there is no base to compare with", () => {
     expect(change(5, 0)).toBeNull();
     expect(change(3, undefined)).toBeNull();
@@ -63,6 +68,19 @@ describe("monthsCovered", () => {
 
   test("stops at the month of periodEnd while the year runs", () => {
     expect(monthsCovered(withMeta({ isFinal: false, periodEnd: "2026-06-14" }))).toBe(6);
+  });
+});
+
+describe("lastMonthPartial", () => {
+  test("is true while the recap stops inside its last month", () => {
+    expect(lastMonthPartial(withMeta({ isFinal: false, periodEnd: "2026-12-10" }))).toBe(true);
+    expect(lastMonthPartial(withMeta({ isFinal: false, periodEnd: "2026-01-20" }))).toBe(true);
+  });
+
+  test("is false once the last month is complete, or the year is final", () => {
+    expect(lastMonthPartial(withMeta({ isFinal: false, periodEnd: "2026-06-30" }))).toBe(false);
+    expect(lastMonthPartial(withMeta({ isFinal: false, periodEnd: "2026-02-28" }))).toBe(false);
+    expect(lastMonthPartial(sampleRecap)).toBe(false);
   });
 });
 
