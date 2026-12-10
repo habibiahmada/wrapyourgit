@@ -55,7 +55,7 @@ export function lastMonthPartial(data: RecapData): boolean {
   return day < lastDay;
 }
 
-export type Slice ={ name: string; share: number; color: string };
+export type Slice = { name: string; share: number; color: string };
 
 /** The donut's slices: the first `max` languages, then the rest as "Other" when it shows. */
 export function donutSlices(top: RecapData["languages"]["top"], max = 4): Slice[] {
