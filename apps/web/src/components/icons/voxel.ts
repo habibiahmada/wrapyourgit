@@ -25,7 +25,12 @@ export type VoxelIconId =
   | "download"
   | "readme";
 
-const { lit, mid, low, dark, faint } = TONES;
+const { lit, mid, low, faint } = TONES;
+/**
+ * The neutral body of an icon. The landing's `dark` tone is drawn for a hairline to outline it;
+ * without one it sinks into the panel, so icons use this lighter grey stone instead.
+ */
+const dark: Tone = { top: "#4a524e", left: "#343a37", right: "#2a2f2c" };
 
 /** A box without the hairline edge: at 24 to 40 px the outline would be all you see. */
 const box = (at: Vec, size: Vec, tone: Tone, panes?: Pane[]): Box => ({

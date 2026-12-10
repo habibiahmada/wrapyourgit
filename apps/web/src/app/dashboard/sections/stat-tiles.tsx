@@ -124,7 +124,7 @@ export function StatTiles({ data }: { data: RecapData }) {
       </h2>
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-[minmax(0,1.7fr)_repeat(5,minmax(0,1fr))]">
         <li className="col-span-2 flex flex-col justify-between gap-4 rounded-xl border border-ramp-2 bg-ramp-1/40 p-5 md:col-span-3 lg:col-span-1">
-          <VoxelIcon id="contributions" className="size-12" />
+          <VoxelIcon id="contributions" className="size-16" />
           <div>
             <p className="text-5xl font-semibold tracking-tight text-green tabular-nums">
               {n(contributions.total)}
@@ -145,7 +145,7 @@ export function StatTiles({ data }: { data: RecapData }) {
             key={tile.label}
             className={`flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface p-4 ${tile.className ?? ""}`}
           >
-            <VoxelIcon id={tile.icon} className="size-9" />
+            <VoxelIcon id={tile.icon} className="size-12" />
             <div>
               <p className="text-2xl font-semibold tabular-nums">{tile.value}</p>
               <p className="text-sm text-muted">{tile.label}</p>
