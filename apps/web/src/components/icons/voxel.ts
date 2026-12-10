@@ -5,7 +5,7 @@
  * lit box where the eye should land. Pure data, so the shapes are tested with bun.
  */
 
-import { type Box, type Pane, type Tone, TONES, type Vec } from "../landing/iso";
+import { type Box, type Pane, TONES, type Tone, type Vec } from "../landing/iso";
 
 export type VoxelIconId =
   | "contributions"
@@ -81,13 +81,17 @@ export const VOXEL_ICONS: Record<VoxelIconId, Box[]> = {
   ],
   // A block looking at a lit piece of work in front of it.
   reviews: [
-    box([0, 0, 0], [1.2, 1.2, 1.8], dark, [{ face: "right", u: [0.3, 0.7], z: [1.1, 1.4], fill: lit.top }]),
+    box([0, 0, 0], [1.2, 1.2, 1.8], dark, [
+      { face: "right", u: [0.3, 0.7], z: [1.1, 1.4], fill: lit.top },
+    ]),
     box([1.8, 0.2, 0], [0.8, 0.8, 0.8], lit),
     box([1.8, 0.2, 0.8], [0.8, 0.8, 0.3], faint),
   ],
   // A block with a lit cap: a raised flag on a piece of work.
   issues: [
-    box([0, 0, 0], [2, 2, 1.4], mid, [{ face: "left", u: [0.35, 0.65], z: [0.3, 1.1], fill: low.top }]),
+    box([0, 0, 0], [2, 2, 1.4], mid, [
+      { face: "left", u: [0.35, 0.65], z: [0.3, 1.1], fill: low.top },
+    ]),
     box([0.6, 0.6, 1.4], [0.8, 0.8, 0.5], lit),
   ],
   // A shelf of boxes of different sizes.
@@ -99,7 +103,9 @@ export const VOXEL_ICONS: Record<VoxelIconId, Box[]> = {
   ],
   // A padlock: a body with a lit shackle on top and a keyhole on its face.
   private: [
-    box([0, 0, 0], [2, 1.6, 1.6], dark, [{ face: "left", u: [0.42, 0.58], z: [0.4, 1], fill: lit.top }]),
+    box([0, 0, 0], [2, 1.6, 1.6], dark, [
+      { face: "left", u: [0.42, 0.58], z: [0.4, 1], fill: lit.top },
+    ]),
     box([0.3, 0.6, 1.6], [0.3, 0.4, 0.7], mid),
     box([1.4, 0.6, 1.6], [0.3, 0.4, 0.7], mid),
     box([0.3, 0.6, 2.3], [1.4, 0.4, 0.3], lit),
