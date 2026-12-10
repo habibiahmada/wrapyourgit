@@ -42,6 +42,7 @@
 **Files:** Create `apps/web/src/components/icons/voxel.ts`, `voxel.test.ts`, `voxel-icon.tsx`.
 
 **Interfaces:**
+
 - Produces: `type VoxelIconId = "contributions" | "active-days" | "streak" | "commits" | "pull-requests" | "reviews" | "issues" | "repositories" | "private" | "languages" | "activity" | "compare" | "starred" | "archetype" | "download" | "readme"`; `VOXEL_ICONS: Record<VoxelIconId, Box[]>`; `VoxelIcon({ id, className }: { id: VoxelIconId; className?: string })` (decorative, `aria-hidden`).
 - Consumes: `Box`, `TONES`, `intersects`, `viewBoxOf` from `components/landing/iso.ts`; `IsoArt` from `components/landing/iso-art.tsx`.
 
@@ -56,6 +57,7 @@
 **Files:** Create `apps/web/src/app/dashboard/figures.ts`, `figures.test.ts`.
 
 **Interfaces (produces):**
+
 - `change(now: number, before: number | undefined): { pct: number; dir: "up" | "down" | "same" } | null` — null when `before` is undefined or 0; `pct` rounded, absolute.
 - `lastYear(data: RecapData): PeriodTotals | null` — `sameSpan` when ok.
 - `monthsCovered(data: RecapData): number` — 12 if `isFinal`, else month of `meta.periodEnd` (1–12).
@@ -81,6 +83,7 @@
 **Files:** Create in `apps/web/src/app/dashboard/sections/`: `panel.tsx`, `hero.tsx`, `stat-tiles.tsx`, `activity.tsx`, `languages-donut.tsx`, `trend-chart.tsx`, `trend-tooltip.tsx` (`"use client"`), `year-versus.tsx`, `impact.tsx`, `starred.tsx`, `archetype-why.tsx`, `journey.tsx`.
 
 **Interfaces:**
+
 - `Panel({ id, title, icon, meta?, className?, children })` — `icon: VoxelIconId` drawn at `size-7` before the `<h2>`.
 - Every section takes `{ data: RecapData }`; `Hero` also `{ avatarUrl, login, syncedAt, retryAt }` (today's `PageHead` props); `Delta({ now, before, span })` exported from `stat-tiles.tsx`, arrow as inline SVG, sr text "23% more than the same span of 2025".
 - `TrendTooltip({ points, labels })` wraps the server SVG; each month is a focusable `<button>` hit area (`aria-label="March: 738 contributions"`); tooltip shown on hover/focus; no motion under reduced motion.
