@@ -42,7 +42,7 @@ contributions, streaks, the languages you lived in, the projects you built, and 
 <summary><strong>Table of contents</strong></summary>
 
 - [Why WrapYourGit](#why-wrapyourgit)
-- [The story, as a city](#the-story-as-a-city)
+- [The story, as a train ride](#the-story-as-a-train-ride)
 - [What kind of developer were you?](#what-kind-of-developer-were-you)
 - [What you keep](#what-you-keep)
 - [Privacy by design](#privacy-by-design)
@@ -60,32 +60,32 @@ contributions, streaks, the languages you lived in, the projects you built, and 
 ## Why WrapYourGit
 
 - **Numbers you can trust.** Every metric has a written definition and a GitHub source in [metrics.md](docs/analytics/metrics.md). Your 2026 total matches the "contributions in 2026" on your profile. When GitHub doesn't provide something, the recap says _unavailable_ instead of showing a misleading 0, and estimates are marked with "~".
-- **A story, not a dashboard.** Your year becomes a city with one building per day, and the camera flies through it stop by stop to a soundtrack: your busiest day, your rhythm, your languages, a comparison with last year, and a letter from Cell that reads your year the way a friend would. A quiet year is told it counts; a relentless one is told to rest.
+- **A story, not a dashboard.** Cell drives a small engine along one rail through your year, past a square for every day, and stops at a station for each chapter, to a soundtrack: your busiest day, your rhythm, your languages, a comparison with last year, and a letter from Cell that reads your year the way a friend would. A quiet year is told it counts; a relentless one is told to rest.
 - **Your private work counts.** Contributions to private repositories, yours and your organisations', are in your total. Your public page and its card never name them; your own story and downloads show the names only if you choose to, and you can change that in Settings.
 - **Anyone's year, by username.** Type a GitHub username and its public recap plays, read with the server's own read-only token. Signing in adds your private contribution counts to your own.
 - **Read-only, and yours to delete.** Signing in asks GitHub for no repository permissions, the code is never read, and "Delete my data" removes everything, hides your public recap and revokes access.
 
 <p align="right"><a href="#readme-top">back to top</a></p>
 
-## The story, as a city
+## The story, as a train ride
 
-Your year becomes a city, one building per day. The camera stops at 14 places and waits for your tap, so you go at your own pace; the MP4 holds each stop for about three seconds instead. Nine of the stops:
+Cell drives an engine along one rail through your year, with a square beside it for every day and a sign for every month. The train stops at 14 stations and waits for your tap, so you go at your own pace; the MP4 holds each stop for about three seconds instead. Nine of the stops:
 
 <table>
   <tr>
     <td align="center" width="33%"><img src="apps/web/public/landing/ride-hello.webp" alt="Hello: Cell at the controls of a small green engine under a sign reading 2026, @octo-sample" width="240"><br><b>1. Hello</b><br><sub>Cell says hi</sub></td>
-    <td align="center" width="33%"><img src="apps/web/public/landing/ride-city.webp" alt="Your year as a city, seen from above: the rail winds past every station, 1,284 contributions" width="240"><br><b>4. Your year as a city</b><br><sub>One building per day</sub></td>
-    <td align="center" width="33%"><img src="apps/web/public/landing/ride-busiest.webp" alt="Your busiest day: a green tower with a number-one plate beside a calendar page for January 3" width="240"><br><b>5. Your busiest day</b><br><sub>The tallest building</sub></td>
+    <td align="center" width="33%"><img src="apps/web/public/landing/ride-city.webp" alt="Your year as a city, seen from above: the rail winds past every station, 1,284 contributions" width="240"><br><b>4. Your year as a city</b><br><sub>One square per day</sub></td>
+    <td align="center" width="33%"><img src="apps/web/public/landing/ride-busiest.webp" alt="Your busiest day: a green tower with a number-one plate beside a calendar page for January 3" width="240"><br><b>5. Your busiest day</b><br><sub>The tallest tower</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="apps/web/public/landing/ride-rhythm.webp" alt="Your rhythm: seven wagons loaded with crates, one per weekday" width="240"><br><b>6. Your rhythm</b><br><sub>Your weekdays, as a train</sub></td>
-    <td align="center"><img src="apps/web/public/landing/ride-languages.webp" alt="Languages: three blocks sized by share, TypeScript 42%, JavaScript 28%, Python 18%" width="240"><br><b>7. Languages</b><br><sub>A garden, weighted by what you committed</sub></td>
+    <td align="center"><img src="apps/web/public/landing/ride-languages.webp" alt="Languages: three blocks sized by share, TypeScript 42%, JavaScript 28%, Python 18%" width="240"><br><b>7. Languages</b><br><sub>A block per language, as tall as its share</sub></td>
     <td align="center"><img src="apps/web/public/landing/ride-projects.webp" alt="Projects: containers stacked by commits, private repositories unnamed" width="240"><br><b>8. Projects</b><br><sub>Where your commits went</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="apps/web/public/landing/ride-community.webp" alt="Community: an observatory under a sky of stars, 128 stars earned and 12 forks" width="240"><br><b>9. Community</b><br><sub>Stars and forks</sub></td>
     <td align="center"><img src="apps/web/public/landing/ride-archetype.webp" alt="Your archetype: Builder, Cell in a hard hat in a city block where a building goes up" width="240"><br><b>11. Your archetype</b><br><sub>And why</sub></td>
-    <td align="center"><img src="apps/web/public/landing/ride-closing.webp" alt="The year in one frame: a party at the last stop, with 1,284 contributions, Builder beside a gold trophy and 186 active days" width="240"><br><b>14. The year in one frame</b><br><sub>Fireworks over the city</sub></td>
+    <td align="center"><img src="apps/web/public/landing/ride-closing.webp" alt="The year in one frame: a party at the last stop, with 1,284 contributions, Builder beside a gold trophy and 186 active days" width="240"><br><b>14. The year in one frame</b><br><sub>A party at the terminus</sub></td>
   </tr>
 </table>
 
