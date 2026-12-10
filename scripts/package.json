@@ -6,8 +6,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@remotion/bundler": "4.0.547",
-    "@remotion/renderer": "4.0.547",
+    "@remotion/bundler": "4.0.548",
+    "@remotion/renderer": "4.0.548",
     "@wyg/analytics": "workspace:*",
     "@wyg/github": "workspace:*",
     "@wyg/schema": "workspace:*"
