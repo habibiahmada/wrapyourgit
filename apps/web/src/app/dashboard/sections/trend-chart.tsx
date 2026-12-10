@@ -16,7 +16,7 @@ const shortDate = (iso: string) =>
     timeZone: "UTC",
   });
 
-const monthLabel =(month: number, style: "short" | "long") =>
+const monthLabel = (month: number, style: "short" | "long") =>
   new Date(Date.UTC(2026, month - 1, 1)).toLocaleString("en-US", {
     month: style,
     timeZone: "UTC",
