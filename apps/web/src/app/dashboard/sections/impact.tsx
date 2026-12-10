@@ -60,7 +60,7 @@ export function Impact({ data }: { data: RecapData }) {
         },
   ];
   return (
-    <Panel id="impact-title" title="Your impact" icon="pull-requests">
+    <Panel id="impact-title" title="Your impact">
       <ul className="grid flex-1 grid-cols-2 gap-3 p-5">
         {items.map((item) => (
           <li key={item.label} className="flex flex-col gap-3 rounded-lg bg-overlay p-4">

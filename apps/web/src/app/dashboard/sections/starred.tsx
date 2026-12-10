@@ -17,7 +17,6 @@ export function Starred({ data }: { data: RecapData }) {
     <Panel
       id="starred-title"
       title="Starred"
-      icon="starred"
       meta={
         hasStars
           ? `${starred.estimated ? "About " : ""}${n(starred.value.count)} in ${meta.year}`

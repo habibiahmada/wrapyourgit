@@ -20,7 +20,6 @@ export function LanguagesDonut({ data }: { data: RecapData }) {
     <Panel
       id="languages-title"
       title="Languages"
-      icon="languages"
       meta={data.languages.distinctCount > 0 ? `${data.languages.distinctCount} in all` : undefined}
     >
       {lead ? (

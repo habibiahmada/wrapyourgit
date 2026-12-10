@@ -28,7 +28,6 @@ export function Activity({ data }: { data: RecapData }) {
     <Panel
       id="calendar-title"
       title="Contribution calendar"
-      icon="active-days"
       meta={`Active on ${n(contributions.activeDays)} of ${n(days)} days, ${share}%`}
     >
       <div className="flex flex-col gap-4 p-5">

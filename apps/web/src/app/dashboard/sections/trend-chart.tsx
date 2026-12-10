@@ -51,7 +51,6 @@ export function TrendChart({ data }: { data: RecapData }) {
     <Panel
       id="trend-title"
       title="Contributions per month"
-      icon="activity"
       meta={meta.isFinal ? `${meta.year}` : `${meta.year} so far`}
     >
       {contributions.total > 0 ? (
