@@ -2,7 +2,7 @@ import { type ArchetypeId, EDITION_YEAR, type RecapData } from "@wyg/schema";
 import { ARCHETYPE_LABELS } from "@wyg/video/copy";
 import { heatLevels } from "@wyg/video/heat";
 import { languageIcon } from "@wyg/video/languages";
-import { LOGO_CELLS } from "../components/site/logo-mark";
+import { LOGO_CELLS } from "../components/site/logo-cells";
 import { ARCHETYPE_ART, type BadgeImage } from "./archetype-art";
 import { LANGUAGE_ICONS } from "./language-icons";
 import { BADGE_SHOWS, type BadgeShow, type CardLayout, type CardSide, MAX_SHOWS } from "./options";

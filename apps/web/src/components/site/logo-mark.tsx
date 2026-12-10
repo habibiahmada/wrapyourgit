@@ -1,8 +1,6 @@
-/**
- * Six contribution cells, two rows of three: the product is the graph. The same colours and
- * layout as app/icon.svg (the favicon), so the tab and the header carry one mark.
- */
-export const LOGO_CELLS = ["#0e4429", "#26a641", "#39d353", "#006d32", "#39d353", "#26a641"];
+import { LOGO_CELLS } from "./logo-cells";
+
+/** The header's mark: the six cells of logo-cells.ts as a tiny grid. */
 
 export function LogoMark() {
   return (
