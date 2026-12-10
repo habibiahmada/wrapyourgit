@@ -1,8 +1,8 @@
-import type { VoxelIconId } from "@/components/icons/voxel";
-import { VoxelIcon } from "@/components/icons/voxel-icon";
+import type { DashArtId } from "@/components/icons/dash-art";
+import { DashArt } from "@/components/icons/dash-art-image";
 
 /**
- * A titled box with its voxel icon. Unlike the old header strip, the title sits inside the box
+ * A titled box with its illustration. Unlike the old header strip, the title sits inside the box
  * with the content, so a panel reads as one piece; sections vary what they put in it.
  */
 export function Panel({
@@ -15,7 +15,7 @@ export function Panel({
 }: {
   id: string;
   title: string;
-  icon: VoxelIconId;
+  icon: DashArtId;
   meta?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
@@ -26,7 +26,7 @@ export function Panel({
       className={`flex min-w-0 flex-col rounded-xl border border-line bg-surface ${className}`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pt-5">
-        <VoxelIcon id={icon} className="size-9 shrink-0" />
+        <DashArt id={icon} className="size-12 shrink-0" />
         <h2 id={id} className="text-base font-semibold">
           {title}
         </h2>
