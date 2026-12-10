@@ -1,6 +1,7 @@
 import type { RecapData } from "@wyg/schema";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { OWNER_CARD } from "@/app/recap/end-screen";
 import { ExportPanel } from "@/app/recap/export-panel";
@@ -67,9 +68,8 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
-  // Request-time render: getCurrentUser reads the session cookie first, which is what lets the
-  // sync cooldown below read the current time. Not connection(): Next 16.5's instant-navigation
-  // check cannot see past it and reports "a Client Component in a parent segment" in dev.
+  // Request-time render: the sync cooldown below depends on the current time.
+  await connection();
   const user = await getCurrentUser();
   if (!user) redirect("/");
   const recap = await getRecap(user.id);
