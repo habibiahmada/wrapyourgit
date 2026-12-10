@@ -129,7 +129,6 @@ async function Dashboard() {
             <Panel
               id="readme-title"
               title="Put it in your README"
-              icon="readme"
               meta="Badge, card or snake"
             >
               <ReadmeImages
@@ -153,7 +152,7 @@ async function Dashboard() {
  */
 function Files({ data, privateNames }: { data: RecapData; privateNames: boolean }) {
   return (
-    <Panel id="files-title" title="Download your story" icon="download">
+    <Panel id="files-title" title="Download your story">
       <div className="p-5">
         <ExportPanel data={data} privateNames={privateNames} card={OWNER_CARD} />
         <p className="mt-3 text-sm text-muted">

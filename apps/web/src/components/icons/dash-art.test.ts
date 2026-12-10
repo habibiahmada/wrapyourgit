@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { DASH_ART, dashArtSrc } from "./dash-art";
 
@@ -12,5 +12,11 @@ describe("dashboard art", () => {
 
   test.each([...DASH_ART])("%s has its file in public", (id) => {
     expect(existsSync(`${publicDir}${dashArtSrc(id)}`)).toBe(true);
+  });
+
+  // An icon dropped from the list must leave public too, or the site keeps serving dead weight.
+  test("every file in public has its id", () => {
+    const files = readdirSync(`${publicDir}/dashboard-art`).sort();
+    expect(files).toEqual(DASH_ART.map((id) => `${id}.webp`).sort());
   });
 });

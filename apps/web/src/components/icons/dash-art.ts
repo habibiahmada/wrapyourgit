@@ -1,8 +1,9 @@
 /**
- * The dashboard's illustrations, one per measure: Sculta renders in the ride palette, keyed to a
- * transparent background and stored as 192px WebP in public/dashboard-art (shown at up to 96px).
- * Each draws what its title says, in GitHub's own iconography where GitHub has one (the pull
- * request and issue marks, the repository book, the star).
+ * The dashboard's icons: Sculta renders in the ride palette, seen straight from the front with
+ * nothing under them, keyed to a transparent background and stored as 192px WebP in
+ * public/dashboard-art (shown at up to 96px). Only numbers get one, so a figure is found at a
+ * glance; section titles are words enough. Each draws what its number counts, in GitHub's own
+ * iconography where GitHub has one (the pull request and issue marks, the repository book).
  */
 export const DASH_ART = [
   "contributions",
@@ -14,12 +15,6 @@ export const DASH_ART = [
   "issues",
   "repositories",
   "private",
-  "languages",
-  "activity",
-  "compare",
-  "starred",
-  "download",
-  "readme",
 ] as const;
 
 export type DashArtId = (typeof DASH_ART)[number];

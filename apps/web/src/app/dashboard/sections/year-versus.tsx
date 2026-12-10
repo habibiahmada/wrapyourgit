@@ -18,7 +18,7 @@ export function YearVersus({ data }: { data: RecapData }) {
 
   if (!before || previousYear.status !== "ok") {
     return (
-      <Panel id="compare-title" title={title} icon="compare">
+      <Panel id="compare-title" title={title}>
         <YearComparison data={data} />
       </Panel>
     );
@@ -40,7 +40,7 @@ export function YearVersus({ data }: { data: RecapData }) {
     },
   ];
   return (
-    <Panel id="compare-title" title={title} icon="compare" meta="Same span of both years">
+    <Panel id="compare-title" title={title} meta="Same span of both years">
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-sm text-muted">Contributions</p>
