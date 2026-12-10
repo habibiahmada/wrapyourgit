@@ -25,7 +25,8 @@ export function Starred({ data }: { data: RecapData }) {
       }
     >
       {hasStars ? (
-        <ol className="flex-1 divide-y divide-line px-5 pt-2 pb-3">
+        // Beside Impact the panel is taller than five rows; the rows spread to fill it evenly.
+        <ol className="flex flex-1 flex-col justify-around divide-y divide-line px-5 pt-2 pb-3">
           {starred.value.top.map((repo, i) => {
             // Owner above, name below: in a third of the page "owner/name" on one line truncates
             // to the owner alone, which is the less telling half.
