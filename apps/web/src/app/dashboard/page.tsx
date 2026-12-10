@@ -1,6 +1,7 @@
 import type { RecapData } from "@wyg/schema";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { OWNER_CARD } from "@/app/recap/end-screen";
 import { ExportPanel } from "@/app/recap/export-panel";
@@ -44,6 +45,14 @@ import { YearVersus } from "./sections/year-versus";
  * renders in the ride's palette (components/icons/dash-art.ts), so the page stays in its world.
  */
 
+/**
+ * No instant-navigation check (Next 16.3+, dev only). The page exists only for a signed-in
+ * owner: it redirects without a session and renders at request time for the sync cooldown, so
+ * the check cannot render it and reported errors in dev. Next's docs give this opt-out for
+ * segments gated by sign-in; it does not change prerendering.
+ */
+export const instant = false;
+
 /** Signed-in only: nothing here for search engines. */
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false, follow: false } };
 
@@ -67,9 +76,8 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
-  // Request-time render: getCurrentUser reads the session cookie first, which is what lets the
-  // sync cooldown below read the current time. Not connection(): Next 16.5's instant-navigation
-  // check cannot see past it and reports "a Client Component in a parent segment" in dev.
+  // Request-time render: the sync cooldown below depends on the current time.
+  await connection();
   const user = await getCurrentUser();
   if (!user) redirect("/");
   const recap = await getRecap(user.id);
