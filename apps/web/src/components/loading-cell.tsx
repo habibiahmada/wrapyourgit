@@ -1,8 +1,8 @@
 import { Art } from "@/components/art";
 
-const WEEK = [0, 1, 2, 3, 4, 5, 6];
+export const WEEK = [0, 1, 2, 3, 4, 5, 6];
 // GitHub's dark graph ramp, so the loading row looks like a week filling in on your profile.
-const RAMP = ["#0e4429", "#006d32", "#26a641", "#39d353", "#26a641", "#006d32", "#0e4429"];
+export const RAMP = ["#0e4429", "#006d32", "#26a641", "#39d353", "#26a641", "#006d32", "#0e4429"];
 
 /**
  * An illustrated loading state: the 3D Cell thinking, with a week of contribution cells lighting
