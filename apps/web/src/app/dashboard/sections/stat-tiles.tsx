@@ -157,9 +157,7 @@ export function StatTiles({ data }: { data: RecapData }) {
           </li>
         ))}
       </ul>
-      {span && (
-        <p className="mt-2 text-sm text-muted">Percentages compare with {span}.</p>
-      )}
+      {span && <p className="mt-2 text-sm text-muted">Percentages compare with {span}.</p>}
     </section>
   );
 }

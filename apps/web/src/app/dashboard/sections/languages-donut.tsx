@@ -27,7 +27,14 @@ export function LanguagesDonut({ data }: { data: RecapData }) {
         <div className="flex flex-1 flex-col items-center gap-5 p-5 sm:flex-row lg:flex-col xl:flex-row">
           <div className="relative size-40 shrink-0">
             <svg aria-hidden viewBox="0 0 100 100" className="size-full -rotate-90">
-              <circle cx="50" cy="50" r={R} fill="none" stroke="var(--color-overlay)" strokeWidth="12" />
+              <circle
+                cx="50"
+                cy="50"
+                r={R}
+                fill="none"
+                stroke="var(--color-overlay)"
+                strokeWidth="12"
+              />
               {slices.map((slice) => {
                 const length = Math.max(0.5, slice.share * C - (slices.length > 1 ? GAP : 0));
                 const dash = (
@@ -61,9 +68,7 @@ export function LanguagesDonut({ data }: { data: RecapData }) {
                   style={{ background: slice.color }}
                 />
                 <span className="flex-1 font-semibold">{slice.name}</span>
-                <span className="text-muted tabular-nums">
-                  {(slice.share * 100).toFixed(1)}%
-                </span>
+                <span className="text-muted tabular-nums">{(slice.share * 100).toFixed(1)}%</span>
               </li>
             ))}
           </ul>

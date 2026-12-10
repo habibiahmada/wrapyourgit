@@ -42,8 +42,7 @@ export function Impact({ data }: { data: RecapData }) {
       label: "Repositories committed to",
       now: repositories.contributedTo,
       before: before?.reposWithCommits,
-      note:
-        engineering.externalRepos > 0 ? `${n(engineering.externalRepos)} not yours` : undefined,
+      note: engineering.externalRepos > 0 ? `${n(engineering.externalRepos)} not yours` : undefined,
     },
     contributions.privateCount.status === "ok" && contributions.privateCount.value > 0
       ? {

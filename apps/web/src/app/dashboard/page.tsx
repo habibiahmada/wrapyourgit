@@ -126,7 +126,12 @@ async function Dashboard() {
               />
               <InstallPrivate />
             </div>
-            <Panel id="readme-title" title="Put it in your README" icon="readme" meta="Badge, card or snake">
+            <Panel
+              id="readme-title"
+              title="Put it in your README"
+              icon="readme"
+              meta="Badge, card or snake"
+            >
               <ReadmeImages
                 site={siteUrl()}
                 login={user.login}
