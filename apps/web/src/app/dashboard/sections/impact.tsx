@@ -1,6 +1,6 @@
 import type { RecapData } from "@wyg/schema";
-import type { VoxelIconId } from "@/components/icons/voxel";
-import { VoxelIcon } from "@/components/icons/voxel-icon";
+import type { DashArtId } from "@/components/icons/dash-art";
+import { DashArt } from "@/components/icons/dash-art-image";
 import { lastYear, sameSpanText } from "../figures";
 import { Panel } from "./panel";
 import { Delta } from "./stat-tiles";
@@ -8,7 +8,7 @@ import { Delta } from "./stat-tiles";
 const n = (value: number) => value.toLocaleString("en-US");
 
 type Item = {
-  icon: VoxelIconId;
+  icon: DashArtId;
   label: string;
   now: number;
   before: number | undefined;
@@ -64,7 +64,7 @@ export function Impact({ data }: { data: RecapData }) {
       <ul className="grid flex-1 grid-cols-2 gap-3 p-5">
         {items.map((item) => (
           <li key={item.label} className="flex flex-col gap-3 rounded-lg bg-overlay p-4">
-            <VoxelIcon id={item.icon} className="size-10" />
+            <DashArt id={item.icon} className="size-14" />
             <div>
               <p className="text-2xl font-semibold tabular-nums">{n(item.now)}</p>
               <p className="text-sm text-muted">{item.label}</p>
