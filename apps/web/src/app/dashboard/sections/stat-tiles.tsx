@@ -118,7 +118,7 @@ export function StatTiles({ data }: { data: RecapData }) {
           carries more than two numbers. */}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <li className="flex flex-col justify-between gap-4 rounded-xl border border-ramp-2 bg-ramp-1/40 p-5 sm:col-span-2 lg:col-span-1 lg:row-span-2">
-          <DashArt id="contributions" className="size-24" />
+          <DashArt id="contributions" className="size-14" />
           <div>
             <p className="text-5xl font-semibold tracking-tight text-green tabular-nums">
               {n(contributions.total)}
@@ -139,7 +139,7 @@ export function StatTiles({ data }: { data: RecapData }) {
             key={tile.label}
             className="flex items-center gap-4 rounded-xl border border-line bg-surface p-4"
           >
-            <DashArt id={tile.icon} className="size-16 shrink-0" />
+            <DashArt id={tile.icon} className="size-10 shrink-0" />
             <div className="min-w-0">
               <p className="text-sm text-muted">{tile.label}</p>
               <div className="flex flex-wrap items-baseline gap-x-3">

@@ -64,7 +64,7 @@ export function Impact({ data }: { data: RecapData }) {
       <ul className="grid flex-1 grid-cols-2 gap-3 p-5">
         {items.map((item) => (
           <li key={item.label} className="flex flex-col gap-3 rounded-lg bg-overlay p-4">
-            <DashArt id={item.icon} className="size-14" />
+            <DashArt id={item.icon} className="size-10" />
             <div>
               <p className="text-2xl font-semibold tabular-nums">{n(item.now)}</p>
               <p className="text-sm text-muted">{item.label}</p>
