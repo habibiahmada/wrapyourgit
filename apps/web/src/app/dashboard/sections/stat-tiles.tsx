@@ -59,12 +59,11 @@ type Tile = {
   now: number;
   before: number | undefined;
   note?: string;
-  className?: string;
 };
 
 /**
- * The year's headline numbers. Contributions lead, wider and in green: it is the one number the
- * page is about. The rest share one size, because none outranks another.
+ * The year's headline numbers. Contributions lead, larger and in green: it is the one number the
+ * page is about. The other four share one size, because none outranks another.
  */
 export function StatTiles({ data }: { data: RecapData }) {
   const { contributions, engineering, meta } = data;
@@ -100,20 +99,13 @@ export function StatTiles({ data }: { data: RecapData }) {
       now: contributions.commits,
       before: before?.commits,
     },
-    {
-      icon: "pull-requests",
-      label: "Pull requests opened",
-      value: n(engineering.prsOpened),
-      now: engineering.prsOpened,
-      before: before?.pullRequests,
-    },
+    // Pull requests are left to the impact panel, which also has how many were merged.
     {
       icon: "reviews",
       label: "Reviews for others",
       value: n(engineering.reviews),
       now: engineering.reviews,
       before: before?.reviews,
-      className: "col-span-2 md:col-span-2 lg:col-span-1",
     },
   ];
 
@@ -122,9 +114,11 @@ export function StatTiles({ data }: { data: RecapData }) {
       <h2 id="numbers-title" className="sr-only">
         Your {meta.year} in numbers
       </h2>
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-[minmax(0,1.7fr)_repeat(5,minmax(0,1fr))]">
-        <li className="col-span-2 flex flex-col justify-between gap-4 rounded-xl border border-ramp-2 bg-ramp-1/40 p-5 md:col-span-3 lg:col-span-1">
-          <DashArt id="contributions" className="size-20" />
+      {/* Contributions on the left, two rows deep; the other four in a 2x2 beside it, so no row
+          carries more than two numbers. */}
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <li className="flex flex-col justify-between gap-4 rounded-xl border border-ramp-2 bg-ramp-1/40 p-5 sm:col-span-2 lg:col-span-1 lg:row-span-2">
+          <DashArt id="contributions" className="size-24" />
           <div>
             <p className="text-5xl font-semibold tracking-tight text-green tabular-nums">
               {n(contributions.total)}
@@ -143,16 +137,16 @@ export function StatTiles({ data }: { data: RecapData }) {
         {rest.map((tile) => (
           <li
             key={tile.label}
-            className={`flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface p-4 ${tile.className ?? ""}`}
+            className="flex items-center gap-4 rounded-xl border border-line bg-surface p-4"
           >
-            <DashArt id={tile.icon} className="size-16" />
-            <div>
-              <p className="text-2xl font-semibold tabular-nums">{tile.value}</p>
+            <DashArt id={tile.icon} className="size-16 shrink-0" />
+            <div className="min-w-0">
               <p className="text-sm text-muted">{tile.label}</p>
-              {tile.note && <p className="text-sm text-muted tabular-nums">{tile.note}</p>}
-              <div className="mt-1.5">
+              <div className="flex flex-wrap items-baseline gap-x-3">
+                <p className="text-2xl font-semibold tabular-nums">{tile.value}</p>
                 <Delta now={tile.now} before={tile.before} span={span} />
               </div>
+              {tile.note && <p className="text-sm text-muted tabular-nums">{tile.note}</p>}
             </div>
           </li>
         ))}
