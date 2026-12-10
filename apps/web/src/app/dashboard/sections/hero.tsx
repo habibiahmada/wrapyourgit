@@ -88,7 +88,8 @@ export function Hero({
         </div>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,11rem)] items-center gap-4 rounded-xl border border-line bg-surface p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
+      {/* Stacked on phones: beside a fixed art column, "Collaborator" would run into the art. */}
+      <div className="grid items-center gap-4 rounded-xl border border-line bg-surface p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
         <div className="min-w-0">
           <p className="text-sm text-muted">Your archetype</p>
           <p className="mt-1 text-2xl font-semibold">{id ? ARCHETYPE_LABELS[id] : NO_ARCHETYPE}</p>
@@ -98,7 +99,7 @@ export function Hero({
           id={id ? `skin-${id}` : "cutout-cell-proud"}
           alt={id ? BLOCK_ALT[id] : "Cell, proud of your year"}
           priority
-          className="h-auto w-full"
+          className="mx-auto h-auto w-full max-w-56 sm:max-w-none"
         />
       </div>
     </header>

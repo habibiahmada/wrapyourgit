@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 export type MonthPoint = { left: number; top: number; label: string; count: number };
 
@@ -24,6 +24,16 @@ export function TrendTooltip({
   const [focusIndex, setFocusIndex] = useState(points.length - 1);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const point = active === null ? null : points[active];
+
+  // A label opened by hover closes with Escape too, wherever focus is (WCAG 1.4.13: dismissible).
+  useEffect(() => {
+    if (active === null) return;
+    const close = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setActive(null);
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [active]);
   const band = 100 / Math.max(1, points.length);
 
   const move = (to: number) => {

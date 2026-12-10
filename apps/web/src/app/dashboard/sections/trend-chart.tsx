@@ -1,5 +1,5 @@
 import type { RecapData } from "@wyg/schema";
-import { areaPath, monthsCovered, niceMax, trendPoints } from "../figures";
+import { areaPath, lastMonthPartial, monthsCovered, niceMax, trendPoints } from "../figures";
 import { Panel } from "./panel";
 import { TrendTooltip } from "./trend-tooltip";
 
@@ -36,9 +36,10 @@ export function TrendChart({ data }: { data: RecapData }) {
   const { area } = areaPath(points, H);
   // Before Dec 31 the last month is still running: its count is part of a month, so the segment
   // into it is dashed and a note says where it stops, instead of reading as a fall.
-  const partial = !meta.isFinal && points.length >= 2;
-  const { line } = areaPath(partial ? points.slice(0, -1) : points, H);
-  const tail = partial ? areaPath(points.slice(-2), H).line : "";
+  const partial = lastMonthPartial(data);
+  const dashed = partial && points.length >= 2;
+  const { line } = areaPath(dashed ? points.slice(0, -1) : points, H);
+  const tail = dashed ? areaPath(points.slice(-2), H).line : "";
   const lastMonth = points[points.length - 1];
   const peak = points.reduce<(typeof points)[number] | null>(
     (best, p) => (p.count > 0 && (!best || p.count > best.count) ? p : best),
@@ -56,6 +57,8 @@ export function TrendChart({ data }: { data: RecapData }) {
       {contributions.total > 0 ? (
         <div className="grid flex-1 grid-cols-[auto_minmax(0,1fr)] gap-x-3 p-5 pt-8">
           <div className="relative h-52 text-xs text-muted tabular-nums" aria-hidden>
+            {/* The widest label in flow, unseen, gives the axis column its width. */}
+            <span className="invisible block">{n(top)}</span>
             {ticks.map((tick, i) => (
               <span
                 key={tick}

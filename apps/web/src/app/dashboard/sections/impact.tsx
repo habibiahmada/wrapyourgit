@@ -41,8 +41,9 @@ export function Impact({ data }: { data: RecapData }) {
       icon: "repositories",
       label: "Repositories committed to",
       now: repositories.contributedTo,
+      // No "N not yours" note here: externalRepos also counts repositories that got only a pull
+      // request, so it can be larger than this count and would contradict it.
       before: before?.reposWithCommits,
-      note: engineering.externalRepos > 0 ? `${n(engineering.externalRepos)} not yours` : undefined,
     },
     contributions.privateCount.status === "ok" && contributions.privateCount.value > 0
       ? {
