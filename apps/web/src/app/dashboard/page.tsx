@@ -39,10 +39,10 @@ import { YearVersus } from "./sections/year-versus";
  * The signed-in home is the year read as analytics (#272); the story at /<login> tells it as a
  * ride. One column of sections, each in the form its data needs: the hero with the archetype,
  * the headline numbers with contributions leading, the calendar beside the languages donut, the
- * months as an area beside this year against last, then impact, stars and the archetype's
+ * months as an area beside this year against last, then impact beside stars, the archetype's
  * reasons, a closing band, and the tools (files, README, private repositories). Every figure is
- * from the recap, and every change says what it compares with. Icons are isometric voxels from
- * the landing's own projection (components/icons), so the page stays in the product's world.
+ * from the recap, and every change says what it compares with. The illustrations are Sculta
+ * renders in the ride's palette (components/icons/dash-art.ts), so the page stays in its world.
  */
 
 /** Signed-in only: nothing here for search engines. */
@@ -108,9 +108,13 @@ async function Dashboard() {
             <TrendChart data={data} />
             <YearVersus data={data} />
           </div>
-          <div className="mt-6 grid gap-6 lg:grid-cols-3">
+          {/* Impact's four tiles and the five starred rows stand about as tall, so they share a
+              row; the archetype's reasons are a few short lines and get a row of their own. */}
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <Impact data={data} />
             <Starred data={data} />
+          </div>
+          <div className="mt-6">
             <ArchetypeWhy data={data} />
           </div>
 
