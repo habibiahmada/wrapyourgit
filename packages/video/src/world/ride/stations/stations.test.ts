@@ -420,11 +420,23 @@ test("a station at rest is the same 60 frames later, and still moving in between
   expect(build("closing", sampleRecap, 1, 10)).not.toEqual(build("closing", sampleRecap, 1, 25));
 });
 
-test("first-day: the flag carries the date and the weekday, the sign the title", () => {
+test("first-day: a calendar page carries the month, the day and the weekday, the sign the title", () => {
   const model = firstDayModel(sampleRecap);
   if (!model) throw new Error("the sample has a first day");
   const all = build("first-day", sampleRecap);
-  expect(printed(boxes(all, "flag"))).toEqual(expect.arrayContaining([model.date, model.weekday]));
+  const [month = "", day = ""] = model.date.split(" ");
+  expect(printed(boxes(all, "calendar"))).toEqual(
+    expect.arrayContaining([month.toUpperCase(), day, model.weekday]),
+  );
+  // The square lies on a stepped plinth, each step narrower than the one under it.
+  const steps = boxes(all, "plinth").sort((a, b) => a.at[2] - b.at[2]);
+  expect(steps).toHaveLength(3);
+  for (let k = 1; k < steps.length; k++)
+    expect(steps[k]?.size[0] ?? 0).toBeLessThan(steps[k - 1]?.size[0] ?? 0);
+  const square = boxes(all, "first-square")[0];
+  const last = steps[2];
+  if (!square || !last) throw new Error("no square");
+  expect(square.at[2]).toBeCloseTo(last.at[2] + last.size[2], 5);
   expect(printed(all)).toContain("First square");
   expect(boxes(all, "first-square")).toHaveLength(1);
 });
@@ -453,9 +465,9 @@ test("first-day: the wall shows the year's first weeks: empty before the first d
     ).length;
   expect(green(0.5)).toBe(0);
   expect(green(1)).toBe(2);
-  // The flag is raised with the build.
-  expect(boxes(build("first-day", sampleRecap, 0), "flag")).toHaveLength(0);
-  expect(boxes(build("first-day", sampleRecap, 1), "flag")).toHaveLength(1);
+  // The calendar page is lowered in with the build.
+  expect(boxes(build("first-day", sampleRecap, 0), "calendar")).toHaveLength(0);
+  expect(boxes(build("first-day", sampleRecap, 1), "calendar").length).toBeGreaterThan(0);
 });
 
 test("first-day: a first contribution late in the year is shown from four weeks before it", () => {
@@ -475,10 +487,10 @@ test("first-day: a first contribution late in the year is shown from four weeks 
   expect(cells.filter((cell) => cell.col < 4).every((cell) => cell.state === "empty")).toBe(true);
 });
 
-test("first-day: a year with no contributions has a wall of empty days, no flag and no date, and says so", () => {
+test("first-day: a year with no contributions has a wall of empty days, no calendar page and no date, and says so", () => {
   const all = build("first-day", emptyRecap);
   expect(firstDayModel(emptyRecap)).toBeNull();
-  expect(boxes(all, "flag")).toHaveLength(0);
+  expect(boxes(all, "calendar")).toHaveLength(0);
   expect(firstWeeks(emptyRecap).every((cell) => cell.state === "empty")).toBe(true);
   expect(printed(all).join(" ")).toContain("A blank graph: no contributions this year");
 });

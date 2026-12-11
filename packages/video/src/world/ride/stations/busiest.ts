@@ -3,7 +3,7 @@ import { busiestModel } from "../../scenes/busiest.model";
 import { LIT, TONE, toneOf } from "../palette";
 import type { Decal, Solid } from "../prims";
 import { PLAZA } from "../track";
-import { nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { calendarPage, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
 
 const BASE = { long: 5.2, deep: 2.6, tall: 2.1 };
 /** Where the tower and the calendar stand on the base, along the rail from its middle. */
@@ -116,54 +116,7 @@ export const busiest: Station = (ctx) => {
   const page = landed(3);
   if (page > 0) {
     const [month = "", day = ""] = model.date.split(" ");
-    const lift = (1 - page) * 5;
-    const hole = (u: number): Decal => ({
-      on: "sides",
-      rect: [u, 1 - PAGE.band * 0.62, u + 0.2 / PAGE.wide, 1 - PAGE.band * 0.62 + 0.2 / PAGE.tall],
-      fill: "#0d1117",
-      round: true,
-    });
-    out.push(
-      part(c, yaw, PAGE_AT, 0, top + lift, [PAGE.wide + 0.3, 1.0, 0.18], TONE.mid, {
-        tag: "calendar",
-        lit: true,
-      }),
-      part(
-        c,
-        yaw,
-        PAGE_AT,
-        0,
-        top + 0.18 + lift,
-        [PAGE.wide, PAGE.thick, PAGE.tall],
-        toneOf("#e6edf3"),
-        {
-          tag: "calendar",
-          lit: true,
-          decals: [
-            { on: "all", rect: [0, 1 - PAGE.band, 1, 1], fill: "#da3633" },
-            { on: "top", rect: [0, 0, 1, 1], fill: "#b62324" },
-            hole(0.1),
-            hole(0.9 - 0.2 / PAGE.wide),
-          ],
-          texts: [
-            {
-              on: "sides",
-              rect: [0.24, 1 - PAGE.band + 0.02, 0.76, 0.985],
-              text: month.toUpperCase(),
-              fill: "#ffffff",
-              weight: 800,
-            },
-            {
-              on: "sides",
-              rect: [0.1, 0.05, 0.9, 1 - PAGE.band - 0.03],
-              text: day,
-              fill: "#0d1117",
-              weight: 800,
-            },
-          ],
-        },
-      ),
-    );
+    out.push(...calendarPage(c, yaw, PAGE_AT, 0, top + (1 - page) * 5, PAGE, { month, day }));
   }
 
   // The plate on the tower's top: one turn every 60 frames, so a rest loop ends where it began.
