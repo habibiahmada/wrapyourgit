@@ -683,6 +683,23 @@ test("rhythm: cargo is as tall as the weekday's share of the busiest, and a day 
   });
 });
 
+test("rhythm: a load reads as crates, a row of them to each half unit of its height", () => {
+  for (const box of boxes(build("rhythm", sampleRecap), "cargo")) {
+    const rows = Math.max(1, Math.round(box.size[2] / 0.5));
+    const decals = box.decals ?? [];
+    // Seams between the rows of crates run across every side face.
+    const across = decals.filter(
+      (d) => d.on === "sides" && d.rect[0] === 0 && d.rect[2] === 1 && d.rect[3] - d.rect[1] < 0.1,
+    );
+    expect(across).toHaveLength(rows - 1);
+    // Seams between crates side by side, on the sides and the top.
+    expect(
+      decals.filter((d) => d.on === "sides" && d.rect[1] === 0 && d.rect[3] === 1),
+    ).toHaveLength(2);
+    expect(decals.filter((d) => d.on === "top").length).toBeGreaterThanOrEqual(3);
+  }
+});
+
 test("rhythm: a narrow frame stands four wagons behind and three in front; a wide one keeps a row", () => {
   const city = buildCity(sampleRecap);
   const stop = rideStops(sampleRecap, city).find((x) => x.kind === "rhythm");
