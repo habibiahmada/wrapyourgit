@@ -164,7 +164,7 @@ describe("carryStop: the stop to rest on after a format change", () => {
   });
 
   test("a stop present in both keeps its id", () => {
-    expect(tall[carryStop(wide, wide.indexOf("versus"), tall)]).toBe("versus");
+    expect(tall[carryStop(wide, wide.indexOf("growth"), tall)]).toBe("growth");
     expect(tall[carryStop(wide, wide.indexOf("letter-2"), tall)]).toBe("letter-2");
   });
 

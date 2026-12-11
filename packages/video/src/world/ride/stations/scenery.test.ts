@@ -32,13 +32,13 @@ const panes = (boxes: Box[]) =>
 const TOWNS = [
   "first-day",
   "private",
-  "busiest",
-  "rhythm",
+  "busiest-day",
+  "weekday",
   "languages",
-  "projects",
-  "community",
-  "engineering",
-  "versus",
+  "top-repo",
+  "stars",
+  "reviews",
+  "growth",
 ];
 
 test("every plaza but the archetype's stands in a town", () => {
@@ -48,7 +48,7 @@ test("every plaza but the archetype's stands in a town", () => {
     // Buildings have lit windows painted on.
     expect({ kind, lit: panes(town) > 0 }).toEqual({ kind, lit: true });
   }
-  // The archetype's picture is a city block already, and wider than its plaza.
+  // The archetype's stop has no town of its own yet.
   expect(drawn("archetype").town).toHaveLength(0);
 });
 

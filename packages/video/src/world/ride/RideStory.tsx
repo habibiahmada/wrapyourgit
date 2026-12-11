@@ -16,7 +16,6 @@ import { buildRide, letterBeat, rideFrame } from "./model";
 import { SKY } from "./palette";
 import { scenePrims } from "./prims";
 import { RideCanvas } from "./RideCanvas";
-import { archetypeFigures } from "./stations/archetype";
 
 export type RideStoryProps = {
   data: RecapData;
@@ -60,13 +59,12 @@ export function RideStory({
     [data, size, mode, fps, letter],
   );
   const { cam, roll, fog, ground, objects } = rideFrame(model, data, frame, size, fps, idle);
-  // Every picture the scene draws: the languages' logos and the archetype's figure.
+  // Every picture the scene draws: the languages' logos.
   const logos = useMemo(() => {
     return [
       ...gardenModel(data)
         .trees.map((tree) => languageIcon(tree.name))
         .filter((icon): icon is string => icon !== null),
-      ...archetypeFigures(data),
     ].map((file) => staticFile(file));
   }, [data]);
   const { sheet } = letterBeat(model, frame);

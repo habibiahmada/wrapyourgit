@@ -15,37 +15,42 @@ export function travelSound(_to: StopKind, inPlace: boolean): SfxName | null {
   return inPlace ? null : TRAVEL_SOUND;
 }
 
-/** The sound of the camera settling at a stop; the city view has none. */
+/** The sound of the camera settling at a moment. */
 export function arrivalSound(kind: StopKind): SfxName | null {
   switch (kind) {
     case "hello":
       return "hello";
     case "first-day":
       return "sprout";
-    case "private":
-      return "lock";
-    case "busiest":
-      return "flag";
-    case "rhythm":
+    case "active-days":
+    case "weekday":
       return "chug";
-    case "languages":
-      return "bloom";
-    case "projects":
-      return "crate";
-    case "community":
-      return "twinkle";
-    case "engineering":
-      return "landing";
-    case "archetype":
-      return "spotlight";
-    case "versus":
-      return "seesaw";
-    case "letter":
-      return "page";
+    case "streak":
+    case "busiest-month":
+    case "busiest-day":
+      return "flag";
+    // One firework, for the finale only.
     case "closing":
       return "firework";
-    case "city":
-      return null;
+    case "hours":
+    case "starred":
+    case "stars":
+      return "twinkle";
+    case "private":
+      return "lock";
+    case "languages":
+      return "bloom";
+    case "top-repo":
+    case "prs":
+      return "crate";
+    case "reviews":
+      return "landing";
+    case "growth":
+      return "seesaw";
+    case "archetype":
+      return "spotlight";
+    case "letter":
+      return "page";
     default: {
       const unreachable: never = kind;
       return unreachable;
