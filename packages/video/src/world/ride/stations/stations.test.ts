@@ -504,9 +504,11 @@ test("the stations' fittings: a siding and couplings, folder tabs, a stepped ful
     expect(
       (box.decals ?? []).some((d) => d.on === "sides" && d.rect[0] > 0 && d.rect[1] > 0.5),
     ).toBe(true);
-  // versus: the fulcrum is a foot and a post, and three small weights stand by, largest first.
+  // versus: the post is a foot and a column, each pan hangs on a rod, a yoke and two chains, and
+  // three small weights stand by, largest first.
   const scale = build("versus", sampleRecap);
   expect(boxes(scale, "fulcrum")).toHaveLength(2);
+  expect(boxes(scale, "chain")).toHaveLength(8);
   const spare = boxes(scale, "spare-weight");
   expect(spare.map((b) => b.size[0])).toEqual([0.7, 0.52, 0.38]);
   expect(printed(spare)).toEqual([]);
@@ -979,59 +981,67 @@ const noLastYear: RecapData = {
   previousYear: { status: "unavailable", reason: "not fetched" },
 };
 
-test("versus: each weight carries its year and its exact value, the sign the change and the span", () => {
+/** The parts of the versus scale on last year's end (behind) and this year's (ahead). */
+function scaleEnds(data: RecapData, progress = 1) {
+  const city = buildCity(data);
+  const stop = rideStops(data, city).find((x) => x.kind === "versus");
+  if (!stop) throw new Error("no stop");
+  const all = build("versus", data, progress);
+  const c = stationContext(data, city, stop, 1, 0, 0).c;
+  // A part's box is stored unturned about its pivot, so its offset along is read straight off.
+  const along = (box: Box) => box.at[0] + box.size[0] / 2 - c[0];
+  const end = (sign: number) => ({
+    pan: boxes(all, "pan").find((b) => Math.sign(along(b)) === sign),
+    load: boxes(all, "load").filter((b) => Math.sign(along(b)) === sign),
+    sign: boxes(all, "year-sign").find((b) => Math.sign(along(b)) === sign),
+  });
+  return { all, last: end(-1), current: end(1) };
+}
+
+test("versus: each year's sign carries its year and its exact value, the boards the change and the span", () => {
   const model = seesawModel(sampleRecap);
   if ("unavailable" in model) throw new Error("the sample has a last year");
-  const all = build("versus", sampleRecap);
-  const weights = boxes(all, "weight");
-  expect(weights).toHaveLength(2);
-  expect(printed(weights)).toEqual(
-    expect.arrayContaining([
-      String(model.last.year),
-      formatCount(model.last.value),
-      String(model.current.year),
-      formatCount(model.current.value),
-    ]),
+  const { all, last, current } = scaleEnds(sampleRecap);
+  expect(boxes(all, "year-sign")).toHaveLength(2);
+  expect(printed([last.sign as Box])).toEqual(
+    expect.arrayContaining([String(model.last.year), formatCount(model.last.value)]),
   );
+  expect(printed([current.sign as Box])).toEqual(
+    expect.arrayContaining([String(model.current.year), formatCount(model.current.value)]),
+  );
+  // Nothing on the scale itself is printed: the blocks are the weight, the signs the figures.
+  expect(printed([...boxes(all, "pan"), ...boxes(all, "load"), ...boxes(all, "beam")])).toEqual([]);
   const sign = printed(all).join(" ");
   expect(printed(all)).toContain("Contributions, year over year");
-  // One row each, so the sign stays lower than the beam.
   expect(printed(all)).toContain(model.span);
   expect(sign).toContain(model.change);
-  for (const piece of model.span.split(" ")) expect(sign).toContain(piece);
 });
 
-test("versus: the heavier year's pan hangs lower and its weight is taller", () => {
-  const pans = (data: RecapData) => {
-    const all = build("versus", data);
-    const model = seesawModel(data);
-    if ("unavailable" in model) throw new Error("has a last year");
-    const of = (year: number) => {
-      const weight = boxes(all, "weight").find((b) =>
-        b.texts?.some((t) => t.text === String(year)),
-      );
-      if (!weight) throw new Error("no weight");
-      return { foot: weight.at[2], tall: weight.size[2] };
-    };
-    return { last: of(model.last.year), current: of(model.current.year) };
-  };
-  const up = pans(withLastYear(400));
-  expect(up.current.foot).toBeLessThan(up.last.foot);
-  expect(up.current.tall).toBeGreaterThan(up.last.tall);
-  const down = pans(withLastYear(5000));
-  expect(down.current.foot).toBeGreaterThan(down.last.foot);
-  expect(down.current.tall).toBeLessThan(down.last.tall);
-  const level = pans(withLastYear(sampleRecap.contributions.total));
-  expect(level.current.foot).toBeCloseTo(level.last.foot);
+test("versus: the heavier year's pan hangs lower and carries more blocks, one unit for both", () => {
+  const up = scaleEnds(withLastYear(400));
+  expect(up.current.pan?.at[2] ?? 0).toBeLessThan(up.last.pan?.at[2] ?? 0);
+  expect(up.current.load.length).toBeGreaterThan(up.last.load.length);
+  expect(up.last.load.length).toBeGreaterThan(0);
+  const down = scaleEnds(withLastYear(5000));
+  expect(down.current.pan?.at[2] ?? 0).toBeGreaterThan(down.last.pan?.at[2] ?? 0);
+  expect(down.current.load.length).toBeLessThan(down.last.load.length);
+  const level = scaleEnds(withLastYear(sampleRecap.contributions.total));
+  expect(level.current.pan?.at[2] ?? 0).toBeCloseTo(level.last.pan?.at[2] ?? 0);
+  expect(level.current.load).toHaveLength(level.last.load.length);
+  // However large the year, the pile stays one a pan can hold.
+  const huge = scaleEnds(withLastYear(250_000));
+  expect(huge.last.load.length).toBeLessThanOrEqual(24);
+  expect(huge.current.load.length).toBeGreaterThan(0);
 });
 
-test("versus: last year unread is a covered weight with no figure, never a zero", () => {
-  const all = build("versus", noLastYear);
+test("versus: last year unread is a covered load with no figure, never a zero", () => {
+  const { all, last } = scaleEnds(noLastYear);
   const model = seesawModel(noLastYear);
-  expect(boxes(all, "weight")).toHaveLength(1);
+  expect(boxes(all, "year-sign")).toHaveLength(1);
   expect(boxes(all, "covered")).toHaveLength(1);
+  expect(last.load).toHaveLength(0);
   expect(printed(boxes(all, "covered"))).toEqual([]);
-  expect(printed(boxes(all, "weight"))).toEqual(
+  expect(printed(boxes(all, "year-sign"))).toEqual(
     expect.arrayContaining([String(model.current.year), formatCount(model.current.value)]),
   );
   // The sign may break the line over two rows, and prints each row on both of its faces.
@@ -1042,10 +1052,15 @@ test("versus: last year unread is a covered weight with no figure, never a zero"
   expect(Math.max(...beam) - Math.min(...beam)).toBeCloseTo(0);
 });
 
-test("versus: the weights are lowered on as the train comes in, and the figures are exact at rest", () => {
-  expect(boxes(build("versus", sampleRecap, 0), "weight")).toHaveLength(0);
+test("versus: the scale grows up out of the plaza, the blocks come on after, and the figures are exact at rest", () => {
+  const top = (progress: number) =>
+    Math.max(0, ...boxes(build("versus", sampleRecap, progress), "beam").map((b) => b.at[2]));
+  expect(top(0)).toBe(0);
+  expect(top(0.15)).toBeGreaterThan(0);
+  expect(top(0.15)).toBeLessThan(top(1));
+  expect(boxes(build("versus", sampleRecap, 0.2), "load")).toHaveLength(0);
   const model = seesawModel(sampleRecap);
-  const midway = printed(boxes(build("versus", sampleRecap, 0.5), "weight"));
+  const midway = printed(boxes(build("versus", sampleRecap, 0.5), "year-sign"));
   expect(midway).not.toContain(formatCount(model.current.value));
   expect(midway).not.toContain("0");
 });
