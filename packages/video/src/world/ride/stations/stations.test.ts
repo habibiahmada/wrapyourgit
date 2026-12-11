@@ -25,7 +25,7 @@ import { monthDays } from "./busiest";
 import { firstWeeks } from "./firstDay";
 import { STATIONS } from "./index";
 import { clip, flow, stationContext } from "./kit";
-import { blockHeight, blockName } from "./languages";
+import { blockName } from "./languages";
 
 const oneLanguage: RecapData = {
   ...sampleRecap,
@@ -80,56 +80,43 @@ test("languages: every tree's label and name are printed, in the model's words",
   if (model.otherNote) expect(text).toContain(model.otherNote);
 });
 
-test("languages: a block is as tall as its share says, at rest", () => {
-  const model = gardenModel(sampleRecap);
-  const blocks = boxes(build("languages", sampleRecap), "language");
-  expect(blocks).toHaveLength(model.trees.length);
-  const first = blocks.find((b) => b.texts?.some((t) => t.text === model.trees[0]?.label));
-  expect(first?.size[2]).toBeCloseTo(blockHeight(model.trees[0]?.share ?? 0, "landscape"));
-  // A bigger share stands taller, in every layout.
-  for (const layout of ["portrait", "compact", "landscape"] as const) {
-    expect(blockHeight(0.6, layout)).toBeGreaterThan(blockHeight(0.2, layout));
-  }
-  expect(first?.at[2]).toBeCloseTo(0.47);
+test("languages: one screen lists every language in order, each with its colour, under a bar split by share", () => {
+  const model = gardenModel(busyRecap);
+  const all = build("languages", busyRecap);
+  const screens = boxes(all, "language");
+  expect(screens).toHaveLength(1);
+  const screen = screens[0] as Box;
+  const texts = screen.texts ?? [];
+  // Top to bottom in the model's order: a row's text sits lower on the face than the one before.
+  const rowOf = (name: string) => texts.find((t) => t.text === blockName(name))?.rect[1] ?? -1;
+  model.trees.forEach((tree, i) => {
+    if (i > 0) expect(rowOf(tree.name)).toBeLessThan(rowOf(model.trees[i - 1]?.name ?? ""));
+  });
+  // Each language's colour is on the screen twice: its square in the list and its part of the bar.
+  const decals = screen.decals ?? [];
+  for (const tree of model.trees)
+    expect(decals.filter((d) => d.fill === tree.color).length).toBeGreaterThanOrEqual(2);
+  // The bar's parts are as wide as their shares.
+  // The bar is the run of parts on the first language's colour's band, in the model's order.
+  const first = decals.find((d) => d.fill === model.trees[0]?.color);
+  if (!first) throw new Error("no bar");
+  const bar = decals.filter((d) => d.rect[1] === first.rect[1] && d.rect[3] === first.rect[3]);
+  const widths = model.trees.map((_, i) =>
+    bar[i] ? (bar[i]?.rect[2] ?? 0) - (bar[i]?.rect[0] ?? 0) : 0,
+  );
+  widths.forEach((w, i) => {
+    expect(w / (widths[0] ?? 1)).toBeCloseTo(
+      (model.trees[i]?.share ?? 0) / (model.trees[0]?.share ?? 1),
+      2,
+    );
+  });
+  // The keyboard stands in front of the screen, nearer the rail.
+  expect(boxes(all, "keyboard")).toHaveLength(1);
 });
 
-test("languages: the share is printed on all four sides, under the logo", () => {
-  const block = boxes(build("languages", sampleRecap), "language")[0];
-  expect(block?.logo).toContain("lang/");
-  const share = block?.texts?.find((t) => /%$/.test(t.text));
-  expect(share?.on).toBe("all");
-});
-
-test("languages: text is dark on a light block and white on a dark one", () => {
-  const data: RecapData = {
-    ...sampleRecap,
-    languages: {
-      top: [
-        { name: "JavaScript", color: "#f1e05a", share: 0.6 },
-        { name: "TypeScript", color: "#3178c6", share: 0.4 },
-      ],
-      distinctCount: 2,
-    },
-  };
-  const blocks = boxes(build("languages", data), "language");
-  const ink = (name: string) =>
-    blocks.find((b) => b.texts?.some((t) => t.text === name))?.texts?.[0]?.fill;
-  expect(ink("JavaScript")).toBe("#0d1117");
-  expect(ink("TypeScript")).toBe("#ffffff");
-});
-
-test("languages: a language without a logo gets its initials on a badge", () => {
-  const data: RecapData = {
-    ...sampleRecap,
-    languages: { top: [{ name: "Brainfuck", color: "#2f2530", share: 1 }], distinctCount: 1 },
-  };
-  const block = boxes(build("languages", data), "language")[0];
-  expect(block?.logo).toBeUndefined();
-  expect(printed([block as Box])).toContain("Br");
-});
-
-test("languages: one language builds one block, none builds none and says so", () => {
-  expect(boxes(build("languages", oneLanguage), "language")).toHaveLength(1);
+test("languages: one language is one row, none leaves the screen off and says so", () => {
+  const one = boxes(build("languages", oneLanguage), "language")[0];
+  expect(printed([one as Box])).toContain("Rust");
   const empty = build("languages", emptyRecap);
   const none = gardenModel(emptyRecap);
   if (none.empty) {
@@ -139,45 +126,19 @@ test("languages: one language builds one block, none builds none and says so", (
   }
 });
 
-test("languages: five languages stand on two tiers, none touching, all on the plaza", () => {
+test("languages: the monitor stands on the plaza in every frame shape", () => {
   const city = buildCity(busyRecap);
   const stop = rideStops(busyRecap, city).find((x) => x.kind === "languages");
   if (!stop) throw new Error("no stop");
   const station = STATIONS.languages as NonNullable<typeof STATIONS.languages>;
-  const all = station(stationContext(busyRecap, city, stop, 1, 0, 0, "portrait"));
-  const blocks = boxes(all, "language");
-  expect(blocks).toHaveLength(5);
-  // Three on the raised tier behind, two in front of it.
-  expect(blocks.filter((b) => b.at[2] > 1.5).length).toBe(3);
-  expect(boxes(all, "tier")).toHaveLength(1);
-  const overlap = (a: Box, b: Box) =>
-    a.at[0] < b.at[0] + b.size[0] &&
-    b.at[0] < a.at[0] + a.size[0] &&
-    a.at[1] < b.at[1] + b.size[1] &&
-    b.at[1] < a.at[1] + a.size[1];
-  blocks.forEach((a, i) => {
-    for (const b of blocks.slice(i + 1)) expect(overlap(a, b)).toBe(false);
-  });
-  const slab = boxes(all, "plaza")[0] as Box;
-  for (const b of blocks) {
-    expect(b.at[0]).toBeGreaterThanOrEqual(slab.at[0]);
-    expect(b.at[0] + b.size[0]).toBeLessThanOrEqual(slab.at[0] + slab.size[0]);
-    expect(b.at[1]).toBeGreaterThanOrEqual(slab.at[1]);
-    expect(b.at[1] + b.size[1]).toBeLessThanOrEqual(slab.at[1] + slab.size[1]);
+  for (const layout of ["portrait", "compact", "landscape"] as const) {
+    const all = station(stationContext(busyRecap, city, stop, 1, 0, 0, layout));
+    const slab = boxes(all, "plaza")[0] as Box;
+    for (const b of [...boxes(all, "language"), ...boxes(all, "keyboard")]) {
+      expect(b.at[0]).toBeGreaterThanOrEqual(slab.at[0]);
+      expect(b.at[0] + b.size[0]).toBeLessThanOrEqual(slab.at[0] + slab.size[0]);
+    }
   }
-  expect(slab.size[0]).toBeLessThanOrEqual(14);
-});
-
-test("languages: a wide frame keeps five languages in one row", () => {
-  const all = build("languages", busyRecap);
-  expect(boxes(all, "tier")).toHaveLength(0);
-  expect(boxes(all, "language")).toHaveLength(5);
-});
-
-test("languages: up to three languages stand in one row on the plaza", () => {
-  const all = build("languages", sampleRecap);
-  expect(boxes(all, "tier")).toHaveLength(0);
-  expect(new Set(boxes(all, "language").map((b) => b.at[2].toFixed(3))).size).toBe(1);
 });
 
 test("projects: one container per repository, stacked with the first at the bottom", () => {
@@ -210,12 +171,17 @@ test("projects: a container's lit band is as long as its share of the largest re
   });
 });
 
-test("languages: blocks drop in before the stop and none is in the air at rest", () => {
-  const early = boxes(build("languages", sampleRecap, 0.3), "language");
-  const rest = boxes(build("languages", sampleRecap, 1), "language");
-  expect(early.length).toBeLessThanOrEqual(rest.length);
-  expect(Math.max(...early.map((b) => b.at[2]), 0.47)).toBeGreaterThan(0.47);
-  for (const b of rest) expect(b.at[2]).toBeCloseTo(0.47);
+test("languages: the monitor grows up out of the plaza and stands on its neck at rest", () => {
+  const screen = (progress: number) =>
+    boxes(build("languages", sampleRecap, progress), "language")[0];
+  const neck = (progress: number) =>
+    boxes(build("languages", sampleRecap, progress), "monitor-stand");
+  const rest = screen(1);
+  const early = screen(0.3);
+  if (!rest || !early) throw new Error("no screen");
+  expect(early.at[2] + early.size[2]).toBeLessThan(rest.at[2] + rest.size[2]);
+  const top = Math.max(...neck(1).map((b) => b.at[2] + b.size[2]));
+  expect(rest.at[2]).toBeCloseTo(top, 5);
 });
 
 test("projects: every stack's label and exact commits are printed at rest, and count up before", () => {

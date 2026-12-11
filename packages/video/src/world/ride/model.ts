@@ -44,6 +44,7 @@ const LANDED_CHEER = 0.6;
 
 export const HERO_TAGS = [
   "language",
+  "keyboard",
   "gate",
   "month",
   "podium",
