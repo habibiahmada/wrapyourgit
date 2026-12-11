@@ -2,7 +2,8 @@
  * From solids to a picture: boxes (with detail and words painted on their faces) and balls go
  * through the camera and come out as flat primitives, far to near, ready to paint in order.
  * A box face is dropped when it looks away or crosses the lens; what is left keeps the landing's
- * crisp look: one flat colour per facing, a hairline edge, fog with distance.
+ * look, softened (ADR-0038): one colour per facing, upright faces shaded toward the ground with a
+ * lit line along their top, lamps glowing, fog with distance.
  */
 import { mixHex, type Tone } from "./palette";
 import { type Frame, NEAR, projector, type RideCamera, type V3 } from "./project";
@@ -37,10 +38,15 @@ export type Box = {
   /** Turn about the vertical through `pivot` (the box's centre when left out), radians. */
   yaw?: number;
   pivot?: [number, number];
-  /** A hairline edge in a lighter shade of the face. Default true. */
+  /** A lit line along the top edge of each upright face. Default true. */
   edge?: boolean;
   /** Skip the fog: lit things stay bright far away. */
   lit?: boolean;
+  /**
+   * A soft halo round it: lamps only. Not every `lit` box, since large lit things (the envelope,
+   * the trophy) would glow far too much, and the first Blender take was rejected as too bright.
+   */
+  glow?: boolean;
   /** Edges only, no fill: a day that has not happened. */
   outline?: boolean;
   decals?: Decal[];
@@ -59,7 +65,17 @@ export type Box = {
    */
   under?: number;
 };
-export type Ball = { kind: "ball"; c: V3; r: number; color: string; opacity?: number };
+export type Ball = {
+  kind: "ball";
+  c: V3;
+  r: number;
+  color: string;
+  opacity?: number;
+  /** Lit from the upper left and darker at its edge, like a tree's crown in the renders. */
+  shade?: boolean;
+  /** What this ball is, for tests and debugging; never drawn. */
+  tag?: string;
+};
 /**
  * A flat picture standing in the world, always square to the screen, like a cut-out. `c` is
  * where it stands; `anchor` is the point of the picture (0 to 1 across and down) that stands
@@ -93,6 +109,13 @@ export type Prim =
       pts: [number, number][];
       fill: string | null;
       stroke: string | null;
+      /**
+       * The colour at the face's bottom edge (`pts[0]`, `pts[1]`); `fill` is then its top edge's.
+       * The soft shading of the approved Blender renders, without a light model.
+       */
+      shade?: string;
+      /** A line along the face's top edge (`pts[2]` to `pts[3]`): a corner that catches the light. */
+      rim?: string;
       depth: number;
     }
   | {
@@ -102,8 +125,12 @@ export type Prim =
       r: number;
       fill: string;
       opacity: number;
+      /** The colour at the circle's edge, lit `fill` toward the upper left: a ball, not a disc. */
+      shade?: string;
       depth: number;
     }
+  /** A soft glow round a lamp, fading from `color` at `alpha` to clear at `r`. */
+  | { kind: "halo"; x: number; y: number; r: number; color: string; alpha: number; depth: number }
   | { kind: "image"; matrix: Matrix; href: string; depth: number }
   | {
       kind: "text";
@@ -124,12 +151,29 @@ export type Prim =
 /** Further than anything in the scene: what `under` adds to a slab's place in the painting order. */
 const UNDER = 10_000;
 /**
- * How far toward white a face's hairline is from the face: a light line round every face, as on
- * the landing's isometric kit (isokit.tsx Tone.edge), so a box reads as a drawn block.
+ * The soft look of the approved Blender renders (spec 2026-12-11-ride-soft-look): an upright face
+ * runs `SHADE` of the way toward black at its bottom, and its top edge catches the light in a line
+ * `RIM_LIGHT` of the way toward a pale green, the colour of the renders' rim light. This replaces
+ * the hairline round every face, which made each box read as outlined rather than bevelled.
  */
-const EDGE_LIGHT = 0.2;
+export const SHADE = 0.14;
+export const RIM_LIGHT = 0.3;
+export const RIM_TINT = "#c8f7d2";
+/** A lamp's halo: its radius over the box's own half-size on screen, and its strength. */
+export const HALO_REACH = 2.4;
+export const HALO_ALPHA = 0.28;
+/**
+ * A halo smaller than this across, in pixels, is not drawn: it reads as part of its lamp anyway,
+ * and from the city overview there are dozens of them, which pushed a frame past its polygon budget
+ * (model.test.ts).
+ */
+export const HALO_MIN_PX = 16;
 /** A puff nearer than this would cover the view. */
 const BALL_NEAR = 3;
+/** A ball smaller than this across, in pixels, is not drawn. */
+const BALL_MIN_PX = 2;
+/** How far toward black a shaded ball is at its edge. */
+const BALL_SHADE = 0.35;
 const CAP_HEIGHT = 0.7;
 const CHAR_WIDTH = 0.6;
 
@@ -220,14 +264,18 @@ export function scenePrims(
     if (solid.kind === "ball") {
       const c = lens.toCamera(solid.c);
       if (c[2] < BALL_NEAR) continue;
+      const r = (solid.r * lens.focal) / c[2];
+      if (2 * r < BALL_MIN_PX) continue;
       const [x, y] = lens.toScreen(c);
+      const fill = fogged(solid.color, c[2], false);
       prims.push({
         kind: "circle",
         x,
         y,
-        r: (solid.r * lens.focal) / c[2],
-        fill: fogged(solid.color, c[2], false),
+        r,
+        fill,
         opacity: solid.opacity ?? 1,
+        ...(solid.shade ? { shade: mixHex(fill, "#000000", BALL_SHADE) } : {}),
         depth: c[2],
       });
       continue;
@@ -277,6 +325,23 @@ export function scenePrims(
       }
     }
 
+    if (solid.glow && middle[2] > reach) {
+      const r = (HALO_REACH * reach * lens.focal) / middle[2];
+      if (2 * r >= HALO_MIN_PX) {
+        const [hx, hy] = lens.toScreen(middle);
+        prims.push({
+          kind: "halo",
+          x: hx,
+          y: hy,
+          r,
+          color: solid.tone.top,
+          alpha: HALO_ALPHA,
+          // Behind every face of its own box, so the lamp is drawn over its glow.
+          depth: middle[2] + reach + 0.01,
+        });
+      }
+    }
+
     for (const face of FACES) {
       const n = face.normal;
       const normal: V3 = yaw === 0 ? n : [n[0] * cos - n[1] * sin, n[0] * sin + n[1] * cos, n[2]];
@@ -302,15 +367,20 @@ export function scenePrims(
       const colour = fogged(solid.tone[face.tone], seen, solid.lit);
       // Where it comes in the painting order; the fog still goes by the real distance.
       const depth = seen + (solid.under ?? 0) * UNDER;
+      // Words and logos stay on a flat face: a gradient behind them would lower their contrast
+      // toward the bottom.
+      const soft =
+        !solid.outline &&
+        face.name !== "top" &&
+        !solid.logo &&
+        !(solid.texts ?? []).some((t) => isOn(t.on, face.name));
       prims.push({
         kind: "poly",
         pts: corners.map(lens.toScreen),
         fill: solid.outline ? null : colour,
-        stroke: solid.outline
-          ? fogged(solid.tone.top, seen, solid.lit)
-          : solid.edge === false
-            ? colour
-            : mixHex(colour, "#ffffff", EDGE_LIGHT),
+        stroke: solid.outline ? fogged(solid.tone.top, seen, solid.lit) : colour,
+        ...(soft ? { shade: mixHex(colour, "#000000", SHADE) } : {}),
+        ...(soft && solid.edge !== false ? { rim: mixHex(colour, RIM_TINT, RIM_LIGHT) } : {}),
         depth,
       });
       /** A point on the face from its own units. */

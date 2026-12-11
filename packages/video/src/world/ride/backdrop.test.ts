@@ -80,3 +80,25 @@ test("a plot the camera rides low over is cut at the lens, not dropped", () => {
   const lowest = Math.max(...tops.flatMap((p) => (p.kind === "poly" ? ys(p.pts) : [])));
   expect(lowest).toBeGreaterThanOrEqual(f.height);
 });
+
+test("a cloud is a cluster of four overlapping round puffs", () => {
+  const tones = new Set(["#1b2a47", "#111b30"]);
+  const prims = backdrop(level, f, city, 0);
+  expect(prims.some((p) => p.kind === "poly" && tones.has(p.fill ?? ""))).toBe(false);
+  const puffs = prims.filter((p) => p.kind === "circle" && tones.has(p.fill));
+  expect(puffs.length).toBeGreaterThan(0);
+  expect(puffs.length % 4).toBe(0);
+  for (let k = 0; k < puffs.length; k += 4) {
+    const group = puffs.slice(k, k + 4);
+    const first = group[0];
+    if (first?.kind !== "circle") throw new Error("a puff is a circle");
+    for (const p of group.slice(1)) {
+      if (p.kind !== "circle") throw new Error("a puff is a circle");
+      expect(p.fill).toBe(first.fill);
+      // Each puff touches the one before it, so the four read as one cloud.
+      const before = group[group.indexOf(p) - 1];
+      if (before?.kind !== "circle") throw new Error("a puff is a circle");
+      expect(Math.hypot(p.x - before.x, p.y - before.y)).toBeLessThan(p.r + before.r);
+    }
+  }
+});

@@ -2,6 +2,7 @@ import { random } from "remotion";
 import type { StopKind } from "../../stops";
 import { TONE, toneOf } from "../palette";
 import type { Decal, FaceName, Solid } from "../prims";
+import { crown } from "../soft";
 import { PLAZA_AHEAD, turning } from "../track";
 import { part, type StationContext } from "./kit";
 
@@ -284,7 +285,7 @@ function van(ctx: StationContext, dx: number, dy: number, long: number, paint: s
   });
 }
 
-/** A street tree: a trunk and two tiers of leaves, like the land's own (land.ts). */
+/** A street tree: a trunk and a round crown, like the land's own (land.ts). */
 function tree(ctx: StationContext, dx: number, dy: number, s: number): Solid[] {
   const { c, yaw } = ctx;
   // From high over the year a trunk is under its crown and cannot be seen: it is left out, which
@@ -300,14 +301,7 @@ function tree(ctx: StationContext, dx: number, dy: number, s: number): Solid[] {
         ];
   return [
     ...trunk,
-    part(c, yaw, dx, dy, 0.7 * s, [1.1 * s, 1.1 * s, 0.8 * s], TONE.leaf, {
-      tag: "scenery",
-      decals:
-        ctx.overview >= NEAR
-          ? []
-          : [{ on: "top", rect: [0.12, 0.12, 0.88, 0.88], fill: TONE.leafTop.left }],
-    }),
-    part(c, yaw, dx, dy, 1.5 * s, [0.7 * s, 0.7 * s, 0.55 * s], TONE.leafTop, { tag: "scenery" }),
+    ...crown(c, yaw, dx, dy, 0.7 * s, s, { tag: "scenery", far: ctx.overview >= NEAR }),
   ];
 }
 
@@ -316,7 +310,11 @@ function lamp(ctx: StationContext, dx: number, dy: number): Solid[] {
   const { c, yaw } = ctx;
   return [
     part(c, yaw, dx, dy, 0, [0.12, 0.12, 2.1], TONE.dark, { edge: false, tag: "scenery" }),
-    part(c, yaw, dx, dy, 2.1, [0.4, 0.4, 0.2], TONE.lamp, { lit: true, tag: "scenery" }),
+    part(c, yaw, dx, dy, 2.1, [0.4, 0.4, 0.2], TONE.lamp, {
+      lit: true,
+      glow: true,
+      tag: "scenery",
+    }),
   ];
 }
 

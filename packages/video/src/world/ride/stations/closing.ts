@@ -2,6 +2,7 @@ import { ARCHETYPE_LABELS } from "../../../copy";
 import { formatCount } from "../../../theme";
 import { closingModel } from "../../scenes/closing.model";
 import { GREENS, LIT, TONE, toneOf } from "../palette";
+import { placed } from "../place";
 import type { FaceText, Solid } from "../prims";
 import type { V3 } from "../project";
 import type { RideStop } from "../stops";
@@ -259,15 +260,6 @@ const BURSTS: { dx: number; z: number; colour: string }[] = [
   { dx: 3.8, z: 9.5, colour: "#d2f5da" },
 ];
 
-/** A point `dx` along the plaza's frame and `dy` across it from `c`, `z` above the ground. */
-function placed(c: V3, yaw: number, dx: number, dy: number, z: number): V3 {
-  return [
-    c[0] + dx * Math.cos(yaw) - dy * Math.sin(yaw),
-    c[1] + dx * Math.sin(yaw) + dy * Math.cos(yaw),
-    c[2] + z,
-  ];
-}
-
 /**
  * A bunch of `count` balloons tied at one point: each on its own string, leaning out from the
  * knot, a little knot under it, swaying on the 60-frame loop. `side` leans the bunch outward; `reach` scales the strings.
@@ -314,6 +306,7 @@ function buffers(c: V3, yaw: number): Solid[] {
     out.push(
       part(c, yaw, 3.4, dy, 0.9, [0.34, 0.34, 0.14], TONE.lamp, {
         lit: true,
+        glow: true,
         edge: false,
         tag: "buffer",
       }),
@@ -351,6 +344,7 @@ function slab(c: V3, yaw: number): Solid[] {
         part(c, yaw, dx, dy, PLAZA_TOP, [0.22, 0.22, 0.5], TONE.dark, { tag: "bollard" }),
         part(c, yaw, dx, dy, PLAZA_TOP + 0.5, [0.26, 0.26, 0.12], TONE.lamp, {
           lit: true,
+          glow: true,
           edge: false,
           tag: "bollard",
         }),
@@ -487,7 +481,7 @@ function bunting(c: V3, yaw: number, z: number, loop: number): Solid[] {
           z + 2.8 + (GATE.lift - 2.8) * tb - 0.55 * Math.sin(tb * Math.PI) - 0.1,
           [0.12, 0.12, 0.12],
           on ? TONE.lamp : toneOf("#6e5a2a"),
-          { lit: on, edge: false },
+          { lit: on, glow: on, edge: false },
         ),
       );
     }

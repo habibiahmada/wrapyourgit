@@ -17,6 +17,7 @@ import { rhythmModel } from "../../scenes/rhythm.model";
 import { seesawModel } from "../../scenes/seesaw.model";
 import { countText, skyModel } from "../../scenes/sky.model";
 import type { StopKind } from "../../stops";
+import { TONE } from "../palette";
 import type { Box, Solid } from "../prims";
 import { rideStops } from "../stops";
 import { archetype, archetypeFigures } from "./archetype";
@@ -1042,4 +1043,24 @@ test("versus: the weights are lowered on as the train comes in, and the figures 
   const midway = printed(boxes(build("versus", sampleRecap, 0.5), "weight"));
   expect(midway).not.toContain(formatCount(model.current.value));
   expect(midway).not.toContain("0");
+});
+
+test("plaza lamps glow, and only lamp-coloured boxes do", () => {
+  for (const kind of Object.keys(STATIONS) as StopKind[]) {
+    const solids = build(kind, sampleRecap);
+    for (const s of solids) {
+      if (s.kind === "box" && s.glow) expect(s.tone).toBe(TONE.lamp);
+    }
+  }
+  const lamps = build("community", sampleRecap).filter(
+    (s): s is Box => s.kind === "box" && s.tag === "bollard" && s.tone === TONE.lamp,
+  );
+  expect(lamps.length).toBeGreaterThan(0);
+  for (const lamp of lamps) expect(lamp.glow).toBe(true);
+});
+
+test("a station's hero casts contact shadows on its plaza", () => {
+  expect(boxes(build("community", sampleRecap), "shadow").length).toBeGreaterThan(0);
+  // The overview's city has no plaza, so nothing to cast on.
+  expect(boxes(build("city", sampleRecap), "shadow")).toHaveLength(0);
 });

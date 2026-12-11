@@ -97,6 +97,7 @@ export function plaza(
       out.push(
         part(c, yaw, dx, dy, PLAZA_TOP + 0.5, [0.26, 0.26, 0.12], TONE.lamp, {
           lit: true,
+          glow: true,
           edge: false,
           tag: "bollard",
         }),

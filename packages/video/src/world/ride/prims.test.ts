@@ -1,5 +1,16 @@
 import { expect, test } from "bun:test";
-import { type Box, fitText, type Prim, scenePrims } from "./prims";
+import { mixHex } from "./palette";
+import {
+  type Box,
+  fitText,
+  HALO_ALPHA,
+  HALO_MIN_PX,
+  type Prim,
+  RIM_LIGHT,
+  RIM_TINT,
+  SHADE,
+  scenePrims,
+} from "./prims";
 import { projectPoint, type RideCamera } from "./project";
 
 const tone = { top: "#111111", left: "#222222", right: "#333333" };
@@ -265,4 +276,100 @@ test("a picture stands square to the screen, as wide as its distance makes it, o
   const far = scenePrims([{ ...picture, c: [20, -11, -14] }], cam, frame, clear)[0];
   if (far?.kind !== "image") throw new Error("a picture is drawn as an image");
   expect(far.matrix[0]).toBeLessThan(a);
+});
+
+type Poly = Extract<Prim, { kind: "poly" }>;
+const faces = (b: Box) => polys(scenePrims([b], cam, frame, clear)) as Poly[];
+const upright = (b: Box) => faces(b).filter((p) => p.fill !== "#111111");
+
+test("an upright face is shaded toward its bottom and has a light top edge", () => {
+  const sides = upright(box);
+  expect(sides).toHaveLength(2);
+  for (const p of sides) {
+    const fill = p.fill ?? "";
+    expect(p.shade).toBe(mixHex(fill, "#000000", SHADE));
+    expect(p.rim).toBe(mixHex(fill, RIM_TINT, RIM_LIGHT));
+    // No hairline round the face: the seam is closed in the face's own colour.
+    expect(p.stroke).toBe(fill);
+  }
+});
+
+test("a top face stays flat", () => {
+  const top = faces(box).find((p) => p.fill === "#111111");
+  expect(top?.shade).toBeUndefined();
+  expect(top?.rim).toBeUndefined();
+});
+
+test("a face with words or a logo stays flat, so its words read as before", () => {
+  const texts = [
+    {
+      on: "all" as const,
+      rect: [0, 0, 1, 1] as [number, number, number, number],
+      text: "A",
+      fill: "#ffffff",
+    },
+  ];
+  for (const p of upright({ ...box, texts })) expect(p.shade).toBeUndefined();
+  for (const p of upright({ ...box, logo: "logo.svg", size: [3, 3, 3] }))
+    expect(p.shade).toBeUndefined();
+});
+
+test("a box without an edge, or an outline, gets no rim", () => {
+  for (const p of upright({ ...box, edge: false })) expect(p.rim).toBeUndefined();
+  for (const p of faces({ ...box, outline: true })) {
+    expect(p.rim).toBeUndefined();
+    expect(p.shade).toBeUndefined();
+  }
+});
+
+test("a turned box is shaded from its own bottom edge", () => {
+  const sides = upright({ ...box, yaw: 0.7 });
+  expect(sides.length).toBeGreaterThan(0);
+  for (const p of sides) {
+    const [a, b, c, d] = p.pts.map(([, y]) => y);
+    expect(Math.min(a ?? 0, b ?? 0)).toBeGreaterThan(Math.max(c ?? 0, d ?? 0));
+  }
+});
+
+test("a glowing box has a halo just behind it, in its top colour", () => {
+  const lamp: Box = { ...box, tone: { ...tone, top: "#ffd866" }, lit: true, glow: true };
+  const prims = scenePrims([lamp], cam, frame, clear);
+  const halos = prims.filter((p) => p.kind === "halo");
+  expect(halos).toHaveLength(1);
+  const halo = halos[0];
+  if (halo?.kind !== "halo") throw new Error("no halo");
+  expect(halo.color).toBe("#ffd866");
+  expect(halo.alpha).toBe(HALO_ALPHA);
+  for (const p of polys(prims)) expect(halo.depth).toBeGreaterThan(p.depth);
+  // Centred on the box as it is seen.
+  const centre = projectPoint([0.5, 0.5, 0.5], cam, frame);
+  expect(halo.x).toBeCloseTo(centre?.[0] ?? Number.NaN, 0);
+  expect(halo.y).toBeCloseTo(centre?.[1] ?? Number.NaN, 0);
+});
+
+test("a halo too small to see is not drawn", () => {
+  const small: Box = { ...box, size: [0.01, 0.01, 0.01], glow: true };
+  expect(scenePrims([small], cam, frame, clear).filter((p) => p.kind === "halo")).toEqual([]);
+  const seen = scenePrims([{ ...box, glow: true }], cam, frame, clear).find(
+    (p) => p.kind === "halo",
+  );
+  expect(seen?.kind === "halo" ? 2 * seen.r : 0).toBeGreaterThanOrEqual(HALO_MIN_PX);
+});
+
+test("a lit box without glow has no halo", () => {
+  const prims = scenePrims([{ ...box, lit: true }], cam, frame, clear);
+  expect(prims.filter((p) => p.kind === "halo")).toEqual([]);
+});
+
+test("a shaded ball's circle carries a darker rim colour", () => {
+  const ball = { kind: "ball" as const, c: [0.5, 0.5, 0.5] as [number, number, number], r: 0.4 };
+  const plain = scenePrims([{ ...ball, color: "#2a6f66" }], cam, frame, clear)[0];
+  const lit = scenePrims([{ ...ball, color: "#2a6f66", shade: true }], cam, frame, clear)[0];
+  expect(plain?.kind === "circle" ? plain.shade : "x").toBeUndefined();
+  expect(lit?.kind === "circle" ? lit.shade : null).toBe(mixHex("#2a6f66", "#000000", 0.35));
+});
+
+test("a ball under 2 px across is dropped", () => {
+  const tiny = { kind: "ball" as const, c: [0.5, 0.5, 0.5] as [number, number, number], r: 0.001 };
+  expect(scenePrims([{ ...tiny, color: "#ffffff" }], cam, frame, clear)).toEqual([]);
 });
