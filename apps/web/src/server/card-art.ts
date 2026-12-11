@@ -7,7 +7,7 @@ import type { ArchetypeId, RecapData } from "@wyg/schema";
 export const SITE_CARD_ARCHETYPES: readonly ArchetypeId[] = ["builder", "explorer", "night-owl"];
 
 /**
- * The picture on the share card: the archetype's city block (the landing's art, ADR-0022), or Cell
+ * The picture on the share card: the archetype's city block (the landing's art, a Blender still: ADR-0022, ADR-0039), or Cell
  * waving when the year names no archetype. An id under public/art, as a still PNG.
  */
 export function cardArt(data: RecapData): string {

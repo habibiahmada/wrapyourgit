@@ -13,8 +13,8 @@ import { Closing, Letter, Privacy } from "./landing";
 export const DIORAMA_IDS = ["iso-letter", "iso-privacy", "iso-closing"] as const;
 export type LandingDioramaId = (typeof DIORAMA_IDS)[number];
 
-/** A whole city block with Cell in its middle: corner to corner, and up to its tallest roof. */
-export const BLOCK_FRAMING = { look: [0, 1.55, 0] as V3, span: 13.8 };
+/** A landing diorama's block, corner to corner and up to its tallest roof. */
+const BLOCK_FRAMING = { look: [0, 1.55, 0] as V3, span: 13.8 };
 
 /** What the camera looks at and how many units fit across the frame, per landing diorama. */
 export const DIORAMA_FRAMING: Record<LandingDioramaId, { look: V3; span: number }> = {
