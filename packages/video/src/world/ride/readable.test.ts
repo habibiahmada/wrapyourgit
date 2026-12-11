@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { layoutForSize, type RecapData, VIDEO_FORMATS } from "@wyg/schema";
 import { busyRecap, emptyRecap, provisionalRecap } from "../../fixtures/edge-recaps";
 import { sampleRecap } from "../../fixtures/sample-recap";
+import { headlineLayout } from "./headline.model";
+import { headlineFor } from "./headlines";
 import { buildRide, HERO_TAGS, rideFrame } from "./model";
 import { type Box, type Prim, scenePrims } from "./prims";
 import { projectPoint, type RideCamera } from "./project";
@@ -11,6 +13,7 @@ import { at } from "./track";
 import { CELL_SEAT } from "./train";
 
 /** Spec "How big printed text must be": shares of the frame's shorter side. */
+const HEADLINE = 0.04;
 const NAME = 0.022;
 
 type Text = Extract<Prim, { kind: "text" }>;
@@ -127,3 +130,20 @@ test("every line a station prints can be read at its stop, in every format", () 
   }
   // Twenty rides, every station of each: well over the default limit on a busy machine.
 }, 30_000);
+
+test("every stop but the letter says its moment in a headline big enough to read, in every format", () => {
+  for (const [name, data] of Object.entries({ sampleRecap, busyRecap, emptyRecap, hugeRecap })) {
+    for (const [id, format] of Object.entries(VIDEO_FORMATS)) {
+      const short = Math.min(format.width, format.height);
+      for (const stop of buildRide(data, format, "video", 30).stops) {
+        if (stop.kind === "letter") continue;
+        const where = `${name} ${id} ${stop.kind}`;
+        const words = headlineFor(stop, data);
+        expect({ where, has: words !== null }).toEqual({ where, has: true });
+        if (!words) continue;
+        const size = headlineLayout(format, words).big / short;
+        expect({ where, ok: size >= HEADLINE }).toEqual({ where, ok: true });
+      }
+    }
+  }
+});

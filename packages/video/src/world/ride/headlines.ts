@@ -68,9 +68,10 @@ const repoName = (nameWithOwner: string) => nameWithOwner.split("/").at(-1) ?? n
 export function headlineFor(stop: Stop, data: RecapData): Headline | null {
   const { meta, contributions: c, moments: m } = data;
   const year = meta.year;
+  // An estimated number says so in words, not by colour alone (spec "The headline layer").
   const say = (kicker: string, big: string, line: string, estimated = false): Headline => ({
     kicker,
-    big,
+    big: estimated && /^[+\d]/.test(big) ? `about ${big}` : big,
     line,
     estimated,
     accent: ACCENTS[stop.kind],

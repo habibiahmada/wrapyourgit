@@ -206,6 +206,16 @@ test("an estimated source makes an estimated headline", () => {
   expect(words("stars")?.estimated).toBe(false);
 });
 
+test("an estimated number carries 'about', and a part of the day does not", () => {
+  const rough: RecapData = {
+    ...sample,
+    community: { ...sample.community, starsGained: { status: "ok", value: 9, estimated: true } },
+  };
+  expect(words("stars", rough)?.big).toBe("about 9");
+  expect(words("stars")?.big).toBe("128");
+  expect(words("hours")?.big).toBe("at night");
+});
+
 test("no headline uses an em dash, and every one has an accent colour", () => {
   for (const kind of STOP_KINDS) {
     const h = words(kind);
