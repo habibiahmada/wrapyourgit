@@ -873,8 +873,8 @@ test("archetype: the picture is the station: Cell in costume with what floats ro
   expect(figures).toHaveLength(1);
   const figure = figures[0];
   if (figure?.kind !== "picture") throw new Error("no figure");
-  // The first frame of the landing page's loop for this archetype.
-  expect(figure.href).toContain(`art/skin-${model.id}/00.webp`);
+  // The archetype's Blender still, the same file the pages show (ADR-0039).
+  expect(figure.href).toContain(`art/skin-${model.id}.webp`);
   // It stands on the stage. Apart from its title board, which the next test places, nothing
   // rises anywhere near it: it reaches twice as high as any other box.
   const stage = boxes(all, "stage")[0];
@@ -890,20 +890,17 @@ test("archetype: the picture is the station: Cell in costume with what floats ro
   expect(figure.spread).toBeGreaterThan((stage?.size[0] ?? 0) / 2);
 });
 
-test("archetype: the figure moves: its loop plays through every frame and repeats every 60", () => {
+test("archetype: the figure is one still, the same in every frame", () => {
   const href = (frame: number) => {
     const figure = build("archetype", sampleRecap, 1, frame).find((s) => s.kind === "picture");
     return figure?.kind === "picture" ? figure.href : "";
   };
   const seen = new Set(Array.from({ length: 60 }, (_, frame) => href(frame)));
-  expect(seen.size).toBe(30);
-  expect(href(60)).toBe(href(0));
-  expect(href(1)).toBe(href(0));
-  expect(href(2)).not.toBe(href(0));
-  // The canvas loads exactly the files the station can draw.
+  expect(seen.size).toBe(1);
+  // The canvas loads exactly the file the station draws.
   const listed = archetypeFigures(sampleRecap);
-  expect(listed).toHaveLength(30);
-  for (const one of seen) expect(listed.some((file) => one.endsWith(file))).toBe(true);
+  expect(listed).toHaveLength(1);
+  expect(href(0).endsWith(listed[0] ?? "-")).toBe(true);
   expect(archetypeFigures(emptyRecap)).toEqual(["art/cutout-cell-think.png"]);
 });
 
