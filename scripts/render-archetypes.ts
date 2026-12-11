@@ -9,7 +9,7 @@
  * - `skin-<id>-still.avif`: the reduced-motion copy `<Art>` lists; here the same picture.
  *
  * The old three.js loop's files (`skin-<id>-base.*`, `skin-<id>/NN.webp`) are removed. Needs
- * Blender and ffmpeg (the dev box has both; it takes about two minutes an archetype):
+ * Blender and ffmpeg (the dev box has both; it takes about eight minutes an archetype):
  *
  *   bun scripts/render-archetypes.ts              # all six
  *   bun scripts/render-archetypes.ts builder      # one

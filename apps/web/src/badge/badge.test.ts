@@ -226,9 +226,9 @@ describe("cardSvg", () => {
     expect(imageX(left)).toBeLessThan(220);
     expect(imageX(right)).toBeGreaterThan(500);
     expect(label(left)).toContain("Builder archetype");
-    // Budget: the still diorama is about 28 KB once base64, its moving layer about 120 KB (#211),
-    // the calendar about 16 KB: 168 KB measured.
-    expect(left.length).toBeLessThan(185_000);
+    // Budget: the still diorama is about 28 KB once base64 (ADR-0039), the calendar and the
+    // rest about 26 KB: 54 KB measured.
+    expect(left.length).toBeLessThan(65_000);
   });
 
   test("no archetype means no diorama, at the calendar's own width", () => {

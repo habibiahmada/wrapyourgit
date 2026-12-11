@@ -14,9 +14,9 @@ import { textWidth } from "./text-width";
  * pass the PUBLIC recap (loadPublicRecap) or null, and null draws the neutral image, the same for
  * a hidden, unknown or not-yet-fetched account so the image never tells them apart.
  *
- * Both play a short entrance once (under two seconds). Then only the card's archetype keeps moving,
- * the dashboard's own loop, by the maintainer's call like the snake (#211); everything else holds
- * still, and a reader who asks for reduced motion sees the still image.
+ * Both play a short entrance once (under two seconds), then hold still; a reader who asks for
+ * reduced motion sees the still image. The card's archetype is a Blender still (ADR-0039); it
+ * moved before (#211).
  */
 
 // The site's warm ink (DESIGN.md "Web"). Contrast measured with antislop's checker: fg 16.5:1 on
