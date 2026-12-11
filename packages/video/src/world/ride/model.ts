@@ -49,7 +49,7 @@ export const HERO_TAGS = [
   "month",
   "podium",
   "trophy",
-  "container",
+  "folder",
   "board",
   "covered",
   "shuttered",
