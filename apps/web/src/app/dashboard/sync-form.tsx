@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { Art } from "@/components/art";
+import { RAMP, WEEK } from "@/components/loading-cell";
 import { button } from "@/components/ui";
 import { type SyncState, syncAction } from "./actions";
 import { retryTime } from "./retry-time";
@@ -38,21 +39,39 @@ export function SyncForm({
   const blocked = waitUntil !== null && new Date(waitUntil) > new Date();
 
   return (
-    <form action={action} className="flex flex-col items-start gap-3">
+    // `contents`: the button joins the row of buttons it sits in, and the status below wraps to a
+    // line of its own (basis-full) instead of widening the form and pushing the button down.
+    <form action={action} className="contents">
       <input type="hidden" name="timezone" value={timezone ?? "UTC"} />
+      {/* A short label, so the button keeps its size and the row does not jump while it works. */}
       <button type="submit" className={button[variant]} disabled={pending || blocked}>
-        {pending ? "Reading your GitHub activity…" : label}
+        {pending ? "Syncing…" : label}
       </button>
-      <p role="status" aria-live="polite" className="flex min-h-6 items-center gap-3 text-base">
+      <div role="status" aria-live="polite" className="basis-full text-sm">
         {pending && (
-          <>
+          <div className="flex max-w-md items-center gap-4 rounded-xl border border-line bg-surface px-4 py-3">
             <Art
               id="cutout-cell-think"
               alt=""
-              className="h-auto w-20 rounded-[var(--radius-control)] motion-safe:animate-[bob_1.6s_ease-in-out_infinite]"
+              className="h-auto w-12 shrink-0 motion-safe:animate-[bob_1.6s_ease-in-out_infinite]"
             />
-            Cell is reading your GitHub activity. This takes about 20 seconds.
-          </>
+            <div className="min-w-0">
+              <p className="font-semibold">Cell is reading your GitHub activity</p>
+              <div className="mt-1.5 flex items-center gap-3 text-muted">
+                {/* The loading screen's week of cells filling in (loading-cell.tsx). */}
+                <span aria-hidden className="flex gap-1">
+                  {WEEK.map((i) => (
+                    <span
+                      key={i}
+                      className="size-2.5 rounded-[2px] motion-safe:animate-[pulse-cell_1.4s_ease-in-out_infinite]"
+                      style={{ animationDelay: `${i * 0.12}s`, background: RAMP[i] }}
+                    />
+                  ))}
+                </span>
+                About 20 seconds
+              </div>
+            </div>
+          </div>
         )}
         {!pending && state.status === "error" && (
           <>
@@ -67,7 +86,7 @@ export function SyncForm({
         {!pending && state.status !== "error" && blocked && waitUntil && (
           <>You can sync again at {retryTime(waitUntil, timezone)}.</>
         )}
-      </p>
+      </div>
     </form>
   );
 }
