@@ -350,11 +350,26 @@ test("a glowing box has a halo just behind it, in its top colour", () => {
 test("a halo too small to see is not drawn", () => {
   const small: Box = { ...box, size: [0.01, 0.01, 0.01], glow: true };
   expect(scenePrims([small], cam, frame, clear).filter((p) => p.kind === "halo")).toEqual([]);
-  const seen = scenePrims([{ ...box, glow: true }], cam, frame, clear).find((p) => p.kind === "halo");
+  const seen = scenePrims([{ ...box, glow: true }], cam, frame, clear).find(
+    (p) => p.kind === "halo",
+  );
   expect(seen?.kind === "halo" ? 2 * seen.r : 0).toBeGreaterThanOrEqual(HALO_MIN_PX);
 });
 
 test("a lit box without glow has no halo", () => {
   const prims = scenePrims([{ ...box, lit: true }], cam, frame, clear);
   expect(prims.filter((p) => p.kind === "halo")).toEqual([]);
+});
+
+test("a shaded ball's circle carries a darker rim colour", () => {
+  const ball = { kind: "ball" as const, c: [0.5, 0.5, 0.5] as [number, number, number], r: 0.4 };
+  const plain = scenePrims([{ ...ball, color: "#2a6f66" }], cam, frame, clear)[0];
+  const lit = scenePrims([{ ...ball, color: "#2a6f66", shade: true }], cam, frame, clear)[0];
+  expect(plain?.kind === "circle" ? plain.shade : "x").toBeUndefined();
+  expect(lit?.kind === "circle" ? lit.shade : null).toBe(mixHex("#2a6f66", "#000000", 0.35));
+});
+
+test("a ball under 2 px across is dropped", () => {
+  const tiny = { kind: "ball" as const, c: [0.5, 0.5, 0.5] as [number, number, number], r: 0.001 };
+  expect(scenePrims([{ ...tiny, color: "#ffffff" }], cam, frame, clear)).toEqual([]);
 });

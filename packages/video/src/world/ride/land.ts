@@ -10,6 +10,7 @@ import type { Gate } from "./gates.model";
 import { heat, LIT, mixHex, TONE, toneOf } from "./palette";
 import { part, railBox } from "./place";
 import type { FaceText, Solid } from "./prims";
+import { crown } from "./soft";
 import { building } from "./stations/scenery";
 import type { RideStop } from "./stops";
 import {
@@ -224,7 +225,11 @@ export function land(
             part(c, 0, 0, 0, 0.14, [0.12, 0.12, 2.3], TONE.dark, { edge: false, tag: "prop" }),
           );
           objects.push(
-            part(c, 0, 0, 0, 2.44, [0.36, 0.36, 0.24], TONE.lamp, { lit: true, glow: true, tag: "prop" }),
+            part(c, 0, 0, 0, 2.44, [0.36, 0.36, 0.24], TONE.lamp, {
+              lit: true,
+              glow: true,
+              tag: "prop",
+            }),
           );
         }
         const kind = random(`prop-${k}-${side}`);
@@ -239,17 +244,7 @@ export function land(
               tag: "prop",
             }),
           );
-          objects.push(
-            part(c, 0, 0, 0, 0.8 * size, [1.2 * size, 1.2 * size, 0.85 * size], TONE.leaf, {
-              tag: "prop",
-              decals: [{ on: "top", rect: [0.12, 0.12, 0.88, 0.88], fill: TONE.leafTop.left }],
-            }),
-          );
-          objects.push(
-            part(c, 0, 0, 0, 1.65 * size, [0.75 * size, 0.75 * size, 0.6 * size], TONE.leafTop, {
-              tag: "prop",
-            }),
-          );
+          objects.push(...crown(c, 0, 0, 0, 0.8 * size, 1.1 * size, { tag: "prop", far: false }));
         } else if (kind < 0.75) {
           objects.push(part(c, kind * 6, 0, 0, 0, [0.7, 0.5, 0.32], TONE.rock, { tag: "prop" }));
         } else {

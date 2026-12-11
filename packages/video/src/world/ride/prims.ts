@@ -64,7 +64,17 @@ export type Box = {
    */
   under?: number;
 };
-export type Ball = { kind: "ball"; c: V3; r: number; color: string; opacity?: number };
+export type Ball = {
+  kind: "ball";
+  c: V3;
+  r: number;
+  color: string;
+  opacity?: number;
+  /** Lit from the upper left and darker at its edge, like a tree's crown in the renders. */
+  shade?: boolean;
+  /** What this ball is, for tests and debugging; never drawn. */
+  tag?: string;
+};
 /**
  * A flat picture standing in the world, always square to the screen, like a cut-out. `c` is
  * where it stands; `anchor` is the point of the picture (0 to 1 across and down) that stands
@@ -159,6 +169,10 @@ export const HALO_ALPHA = 0.28;
 export const HALO_MIN_PX = 16;
 /** A puff nearer than this would cover the view. */
 const BALL_NEAR = 3;
+/** A ball smaller than this across, in pixels, is not drawn. */
+const BALL_MIN_PX = 2;
+/** How far toward black a shaded ball is at its edge. */
+const BALL_SHADE = 0.35;
 const CAP_HEIGHT = 0.7;
 const CHAR_WIDTH = 0.6;
 
@@ -249,14 +263,18 @@ export function scenePrims(
     if (solid.kind === "ball") {
       const c = lens.toCamera(solid.c);
       if (c[2] < BALL_NEAR) continue;
+      const r = (solid.r * lens.focal) / c[2];
+      if (2 * r < BALL_MIN_PX) continue;
       const [x, y] = lens.toScreen(c);
+      const fill = fogged(solid.color, c[2], false);
       prims.push({
         kind: "circle",
         x,
         y,
-        r: (solid.r * lens.focal) / c[2],
-        fill: fogged(solid.color, c[2], false),
+        r,
+        fill,
         opacity: solid.opacity ?? 1,
+        ...(solid.shade ? { shade: mixHex(fill, "#000000", BALL_SHADE) } : {}),
         depth: c[2],
       });
       continue;

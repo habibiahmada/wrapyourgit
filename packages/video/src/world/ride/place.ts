@@ -51,3 +51,12 @@ export function part(
     ...extra,
   };
 }
+
+/** A point `dx` along a group's frame and `dy` across it from `c`, `z` above the ground. */
+export function placed(c: V3, yaw: number, dx: number, dy: number, z: number): V3 {
+  return [
+    c[0] + dx * Math.cos(yaw) - dy * Math.sin(yaw),
+    c[1] + dx * Math.sin(yaw) + dy * Math.cos(yaw),
+    c[2] + z,
+  ];
+}

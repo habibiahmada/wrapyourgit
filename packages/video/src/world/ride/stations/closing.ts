@@ -5,6 +5,7 @@ import { GREENS, LIT, TONE, toneOf } from "../palette";
 import type { FaceText, Solid } from "../prims";
 import type { V3 } from "../project";
 import type { RideStop } from "../stops";
+import { placed } from "../place";
 import { at, heading } from "../track";
 import { board, PLAZA_TOP, part, type Station } from "./kit";
 
@@ -258,15 +259,6 @@ const BURSTS: { dx: number; z: number; colour: string }[] = [
   { dx: 0.5, z: 10.5, colour: "#ffd866" },
   { dx: 3.8, z: 9.5, colour: "#d2f5da" },
 ];
-
-/** A point `dx` along the plaza's frame and `dy` across it from `c`, `z` above the ground. */
-function placed(c: V3, yaw: number, dx: number, dy: number, z: number): V3 {
-  return [
-    c[0] + dx * Math.cos(yaw) - dy * Math.sin(yaw),
-    c[1] + dx * Math.sin(yaw) + dy * Math.cos(yaw),
-    c[2] + z,
-  ];
-}
 
 /**
  * A bunch of `count` balloons tied at one point: each on its own string, leaning out from the
