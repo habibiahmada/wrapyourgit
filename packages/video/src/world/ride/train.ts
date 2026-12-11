@@ -1,9 +1,11 @@
 /*
  * The train Cell drives: a small engine and two wagons of green cargo, each turned to its own
- * piece of rail so the train bends with the line. Detail is painted on the faces (a stripe, a
- * headlamp, tail lamps, the wheels), not added as more boxes.
+ * piece of rail so the train bends with the line. The engine takes its shape from the approved
+ * render (engine2): a banded boiler, a dark smokebox at the front with the chimney on it, a sand
+ * dome and a red buffer beam. Other detail is painted on the faces (a stripe, a headlamp, tail
+ * lamps, the wheels), not added as more boxes.
  */
-import { heat, TONE } from "./palette";
+import { heat, TONE, toneOf } from "./palette";
 import { type BoxExtra, part } from "./place";
 import type { Decal, Solid } from "./prims";
 import type { V3 } from "./project";
@@ -11,8 +13,14 @@ import { at, heading } from "./track";
 
 /** Where Cell sits on the engine, from its nose. */
 export const CELL_SEAT = -0.35;
-/** The chimney, from the nose. */
-const CHIMNEY = 0.62;
+/** The smokebox at the front of the boiler, from the nose: its middle and its length. */
+const SMOKEBOX = { at: 0.81, long: 0.28 };
+/** The chimney stands on the smokebox. */
+const CHIMNEY = SMOKEBOX.at;
+/** The boiler runs from Cell's seat to the smokebox. */
+const BOILER = { from: -0.05, to: SMOKEBOX.at - SMOKEBOX.long / 2 };
+/** Dark bands round the boiler, as fractions of its length. */
+const BANDS = [0.3, 0.68];
 
 /** A wheel's size, the same on the engine and the wagons, and the skirt it is painted on. */
 const WHEEL = 0.36;
@@ -78,16 +86,25 @@ export function train(s: number): Solid[] {
         { on: "back", rect: [0.79, 0.36, 0.92, 0.66], fill: "#ffd866", round: true },
       ],
     }),
-    e(1.0, 0, 0.2, [0.1, 1.24, 0.16], TONE.mid),
-    e(0.45, 0, 0.5, [1.0, 0.8, 0.44], TONE.engineDark, {
+    e(1.0, 0, 0.2, [0.1, 1.24, 0.16], toneOf("#d9503f"), { tag: "buffer" }),
+    e((BOILER.from + BOILER.to) / 2, 0, 0.5, [BOILER.to - BOILER.from, 0.8, 0.44], TONE.engine, {
+      decals: BANDS.map((u) => ({
+        on: "sides" as const,
+        rect: [u - 0.035, 0, u + 0.035, 1] as [number, number, number, number],
+        fill: "#145c26",
+      })),
+    }),
+    e(0.15, 0, 0.94, [0.26, 0.36, 0.12], toneOf("#d8c79a"), { tag: "dome" }),
+    // The smokebox's door is pale, with the headlamp at its top.
+    e(SMOKEBOX.at, 0, 0.48, [SMOKEBOX.long, 0.86, 0.48], TONE.dark, {
+      tag: "smokebox",
       decals: [
-        { on: "sides", rect: [0.82, 0, 1, 1], fill: "#2ea043" },
-        { on: "front", rect: [0.3, 0.2, 0.7, 0.8], fill: "#ffd866", round: true },
-        { on: "top", rect: [0.08, 0.2, 0.5, 0.8], fill: "#1f8a3a" },
+        { on: "front", rect: [0.2, 0.12, 0.8, 0.78], fill: "#e8dcb5", round: true },
+        { on: "front", rect: [0.38, 0.5, 0.62, 0.72], fill: "#ffd866", round: true },
       ],
     }),
-    e(CHIMNEY, 0, 0.94, [0.24, 0.24, 0.44], TONE.dark),
-    e(CHIMNEY, 0, 1.38, [0.34, 0.34, 0.08], TONE.mid),
+    e(CHIMNEY, 0, 0.96, [0.24, 0.24, 0.44], TONE.dark, { tag: "chimney" }),
+    e(CHIMNEY, 0, 1.4, [0.34, 0.34, 0.08], TONE.mid, { tag: "chimney" }),
   ];
   for (const k of [0, 1]) {
     const ws = s - 2.8 - k * 1.5;
