@@ -332,47 +332,26 @@ describe("cards without the login, square (#213)", () => {
   });
 });
 
-describe("the card's moving archetype (#211)", () => {
-  const motion = ARCHETYPE_ART.builder.motion;
+describe("the card's archetype is one still (ADR-0039)", () => {
+  const still = ARCHETYPE_ART.builder.diorama;
   const cards = {
     wide: cardSvg(sampleRecap),
     compact: cardSvg(sampleRecap, cardOptions({ layout: "compact" })),
     alone: cardSvg(sampleRecap, cardOptions({ hide: "graph,stats" })),
   };
-  const box = (svg: string) =>
-    /<g class="ds"><image href="[^"]+" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/
-      .exec(svg)
-      ?.slice(1, 5);
-  const layer = (svg: string) =>
-    /<svg class="dm" aria-hidden="true" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" viewBox="([^"]+)" preserveAspectRatio="none">(.*?)<\/svg>/.exec(
-      svg,
-    );
 
-  test("plays the dashboard's base and animated overlay where the still diorama stands", () => {
+  test("draws the Blender still once, with no moving layer over it", () => {
+    expect(Object.keys(ARCHETYPE_ART.builder)).toEqual(["diorama"]);
     for (const svg of Object.values(cards)) {
-      const moving = layer(svg);
-      expect(moving).not.toBeNull();
-      expect(moving?.slice(1, 5)).toEqual(box(svg));
-      const { x, y, width: w, height: h } = motion.crop;
-      expect(moving?.[5]).toBe(`${x} ${y} ${w} ${h}`);
-      expect(moving?.[6]).toBe(
-        `<image href="${motion.base}" width="${motion.width}" height="${motion.height}"/><image href="${motion.frames}" width="${motion.width}" height="${motion.height}"/>`,
-      );
+      expect(svg.split(still.href)).toHaveLength(2);
+      expect(svg).not.toContain('class="dm"');
+      expect(svg).not.toContain('class="ds"');
     }
   });
 
-  test("reduced motion keeps the still and drops the animation; otherwise the still steps aside", () => {
-    expect(cards.wide).toContain("@media (prefers-reduced-motion:reduce){.dm{display:none}}");
-    // Inside the no-preference block, past the entrance's own rules.
-    expect(cards.wide).toMatch(
-      /@media \(prefers-reduced-motion:no-preference\)\{(?:[^{}]*\{[^{}]*\})*\.ds\{visibility:hidden\}\}/,
-    );
-  });
-
-  test("the badge and a card with no archetype carry no moving layer", () => {
-    expect(cardSvg(sampleRecap, cardOptions({ hide: "archetype" }))).not.toContain('class="dm"');
-    expect(cardSvg(emptyRecap)).not.toContain('class="dm"');
-    expect(badgeSvg(sampleRecap, badgeShows("archetype"))).not.toContain('class="dm"');
+  test("the motion rules only animate the entrance", () => {
+    expect(cards.wide).not.toContain(".dm{");
+    expect(cards.wide).not.toContain(".ds{");
   });
 });
 
