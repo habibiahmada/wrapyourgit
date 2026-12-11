@@ -1,26 +1,75 @@
+import type { RecapData } from "@wyg/schema";
 import { formatCount } from "../../../theme";
 import { busiestModel } from "../../scenes/busiest.model";
 import { LIT, TONE, toneOf } from "../palette";
 import type { Decal, Solid } from "../prims";
-import { PLAZA } from "../track";
-import { calendarPage, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
 
-const BASE = { long: 5.2, deep: 2.6, tall: 2.1 };
-/** Where the tower and the calendar stand on the base, along the rail from its middle. */
-const TOWER_AT = -1.45;
-const PAGE_AT = 1.3;
-/** The tower's tiers from the base up: how wide and how tall each is, and its green. */
+/** One day's cell on the month's page: its pitch, and the block's side on it. */
+const PITCH = 0.98;
+const BLOCK = 0.74;
+/** The page lies a little above the plaza; the band with the month's name stands at its back. */
+const PAGE = { tall: 0.12, margin: 0.2, band: 1.0 };
+/** The plaza is deeper than most, so a six-week month fits on it. */
+const DEEP = 6.6;
+/** The plaza is longer too, so the count's block stands beside the page. */
+const LONG = 12.6;
+/** How tall the block of a day with nothing like the busiest day's count is, and of one with as much. */
+const LOW = 0.12;
+const HIGH = 0.75;
+/** The tower's tiers from the page up: how wide and how tall each is, and its green. */
 const TIERS = [
-  { wide: 1.7, tall: 1.9, tone: toneOf("#238636") },
-  { wide: 1.35, tall: 1.3, tone: toneOf("#2ea043") },
-  { wide: 1.0, tall: 0.8, tone: toneOf("#3fb950") },
+  { wide: 0.9, tall: 2.4, tone: toneOf("#238636") },
+  { wide: 0.74, tall: 1.6, tone: toneOf("#2ea043") },
+  { wide: 0.58, tall: 1.0, tone: toneOf("#3fb950") },
 ];
 /** A storey of the tower: how tall, and how tall its band of glass is. */
 const STOREY = 0.42;
 const GLASS = 0.22;
-/** The calendar's page: how wide, how thick and how tall, and how much of it the month's band takes. */
-const PAGE = { wide: 2.3, thick: 0.5, tall: 2.5, band: 0.28 };
+/** The block with the count, standing at the page's end: how far along, how tall and how deep, and its width per character. */
+const TAG = { at: 5.35, tall: 1.9, deep: 0.9, char: 0.62, pad: 0.7 };
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 const easeOut = (t: number) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3;
+
+/**
+ * The busiest day's month as GitHub's graph counts it: every day of that month with its count,
+ * in its weekday's column (Sunday first) and its week's row. Empty when the year has no busiest
+ * day.
+ */
+export function monthDays(
+  data: RecapData,
+): { date: string; count: number; col: number; row: number }[] {
+  const busy = data.contributions.busiestDay?.date;
+  if (!busy) return [];
+  const month = busy.slice(0, 7);
+  const first = new Date(`${month}-01T00:00:00Z`).getUTCDay();
+  const length = new Date(
+    Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0),
+  ).getUTCDate();
+  const counts = new Map(data.contributions.calendar.map((day) => [day.date, day.count]));
+  return Array.from({ length }, (_, k) => {
+    const date = `${month}-${String(k + 1).padStart(2, "0")}`;
+    return {
+      date,
+      count: counts.get(date) ?? 0,
+      col: (k + first) % 7,
+      row: Math.floor((k + first) / 7),
+    };
+  });
+}
 
 /** The windows of one tier: a dark band to each storey, and the panes that are lit, the same every frame. */
 function windows(tier: number, wide: number, tall: number): Decal[] {
@@ -46,63 +95,91 @@ function windows(tier: number, wide: number, tall: number): Decal[] {
 }
 
 /**
- * The busiest day: the tallest tower of the year beside the page of the calendar it happened on.
- * The stone base carries the day's count. On it, as the train comes in, a green tower goes up
- * tier by tier, the brightest green of the graph with its windows lit, and a calendar page lands
- * beside it: the month on its red band, the day large under it. Last, a gold plate marked "#1"
- * is set on the tower's top, and turns once every 60 frames. The sign carries which day it was.
- * A year with no busiest day has no such stop; without one this draws the bare plaza.
+ * The busiest day, on the page of its month. The month lies on the plaza as a pale page, its name
+ * on a red band behind, and every day with contributions stands on it as a green block, as tall
+ * as its share of the busiest day. As the train comes in the blocks are lowered on, and the
+ * busiest day goes up as a tower tier by tier, its windows lit, with its count on a block beside
+ * the page; last, a
+ * gold plate marked "#1" is set on its top and turns once every 60 frames. The sign carries which
+ * day it was. A year with no busiest day has no such stop; without one this draws the bare plaza.
  */
 export const busiest: Station = (ctx) => {
-  const { data, c, yaw, build, frame } = ctx;
+  const { data, c, yaw, build, frame, stop } = ctx;
   const model = busiestModel(data);
-  const out: Solid[] = plaza(ctx);
+  const out: Solid[] = plaza(ctx, LONG, DEEP);
   if (!model) return out;
   out.push(
-    ...nameBoard(ctx, [model.headline, `${model.weekday}, ${model.date}`], {
-      deep: PLAZA.deep,
+    ...nameBoard(ctx, [model.headline, model.detail], {
+      deep: DEEP,
       fit: true,
       scale: 1.3,
     }),
   );
   const down = easeOut(build / 0.3);
   if (down <= 0) return out;
-
-  // Before the tower is whole the figure rises (never below 1); at rest it is the day's exact count.
-  const rising = Math.max(1, Math.round(model.count * Math.min(1, build) * 0.9));
-  const shown = build >= 1 ? model.count : Math.min(rising, Math.max(1, model.count - 1));
+  const days = monthDays(data);
+  const rows = Math.max(...days.map((day) => day.row)) + 1;
+  // A day's place: weeks run away from the rail, so the first week is at the back.
+  const place = (col: number, row: number): [number, number] => [
+    (col - 3) * PITCH,
+    stop.side * (row - (rows - 1) / 2) * PITCH,
+  ];
+  const lift = (1 - down) * 5;
+  const deep = rows * PITCH + PAGE.margin * 2;
+  const long = 7 * PITCH + PAGE.margin * 2;
   out.push(
-    part(c, yaw, 0, 0, PLAZA_TOP + (1 - down) * 5, [BASE.long, BASE.deep, BASE.tall], TONE.dark, {
-      tag: "record-base",
+    part(c, yaw, 0, 0, PLAZA_TOP + lift, [long, deep, PAGE.tall], toneOf("#d0d7de"), {
+      tag: "month-floor",
       lit: true,
-      decals: [
-        { on: "all", rect: [0, 0, 1, 0.07], fill: "#21262d" },
-        { on: "all", rect: [0, 0.93, 1, 1], fill: LIT },
-      ],
-      texts: [
-        { on: "sides", rect: [0.05, 0.4, 0.95, 0.92], text: formatCount(shown), fill: "#ffffff" },
-        {
-          on: "sides",
-          rect: [0.05, 0.08, 0.95, 0.37],
-          // The noun follows the figure shown, so a rising count never reads "1 contributions".
-          text: shown === 1 ? "contribution" : "contributions",
-          fill: "#c9d1d9",
-          weight: 700,
-        },
-      ],
     }),
   );
-  const top = PLAZA_TOP + BASE.tall;
-  /** How far piece `k` has come down: each is lowered on after the one before it. */
-  const landed = (k: number) => easeOut((build - 0.25 - k * 0.12) / 0.2);
+  const month = MONTHS[Number(data.contributions.busiestDay?.date.slice(5, 7)) - 1] ?? "";
+  out.push(
+    part(
+      c,
+      yaw,
+      0,
+      -stop.side * (deep / 2 - 0.09),
+      PLAZA_TOP + PAGE.tall + lift,
+      [long, 0.18, PAGE.band],
+      toneOf("#da3633"),
+      {
+        tag: "calendar",
+        lit: true,
+        texts: (["left", "right"] as const).map((on) => ({
+          on,
+          rect: [0.08, 0.14, 0.92, 0.86] as [number, number, number, number],
+          text: month.toUpperCase(),
+          fill: "#ffffff",
+          weight: 800,
+        })),
+      },
+    ),
+  );
+  const top = PLAZA_TOP + PAGE.tall;
+  const busy = data.contributions.busiestDay?.date;
+  for (const day of days) {
+    if (day.count <= 0 || day.date === busy) continue;
+    const [dx, dy] = place(day.col, day.row);
+    const share = Math.min(1, day.count / model.count);
+    out.push(
+      part(c, yaw, dx, dy, top + lift, [BLOCK, BLOCK, LOW + (HIGH - LOW) * share], heatOf(share), {
+        tag: "day-block",
+        lit: true,
+      }),
+    );
+  }
 
-  // The tower, tier on tier.
+  /** How far piece `k` of the tower has come down: each is lowered on after the one before it. */
+  const landed = (k: number) => easeOut((build - 0.25 - k * 0.12) / 0.2);
+  const home = days.find((day) => day.date === busy);
+  const [tx, ty] = home ? place(home.col, home.row) : [0, 0];
   let z = top;
   TIERS.forEach((tier, k) => {
     const on = landed(k);
     if (on > 0) {
       out.push(
-        part(c, yaw, TOWER_AT, 0, z + (1 - on) * 5, [tier.wide, tier.wide, tier.tall], tier.tone, {
+        part(c, yaw, tx, ty, z + (1 - on) * 5, [tier.wide, tier.wide, tier.tall], tier.tone, {
           tag: "record-tower",
           lit: true,
           decals: windows(k, tier.wide, tier.tall),
@@ -112,26 +189,40 @@ export const busiest: Station = (ctx) => {
     z += tier.tall;
   });
 
-  // The calendar's page on its foot: the month on a red band with two ring holes, the day under it.
-  const page = landed(3);
-  if (page > 0) {
-    const [month = "", day = ""] = model.date.split(" ");
-    out.push(...calendarPage(c, yaw, PAGE_AT, 0, top + (1 - page) * 5, PAGE, { month, day }));
+  // The count on a block beside the page, lowered on with the tower's first tier.
+  const first = landed(0);
+  if (first > 0) {
+    const figure = formatCount(model.count);
+    const wide = Math.max(2.3, figure.length * TAG.char + TAG.pad);
+    out.push(
+      part(c, yaw, TAG.at, 0, PLAZA_TOP + (1 - first) * 5, [wide, TAG.deep, TAG.tall], TONE.ink, {
+        tag: "count-tag",
+        lit: true,
+        decals: [{ on: "sides", rect: [0, 0.93, 1, 1], fill: LIT }],
+        texts: (["left", "right"] as const).map((on) => ({
+          on,
+          rect: [0.08, 0.12, 0.92, 0.86] as [number, number, number, number],
+          text: figure,
+          fill: "#ffffff",
+          weight: 800,
+        })),
+      }),
+    );
   }
 
   // The plate on the tower's top: one turn every 60 frames, so a rest loop ends where it began.
-  const plate = landed(4);
+  const plate = landed(3);
   if (plate > 0) {
     const turn = (((frame % 60) + 60) % 60) / 60;
-    const lift = (1 - plate) * 5;
+    const drop = (1 - plate) * 5;
     out.push(
-      part(c, yaw, TOWER_AT, 0, z + lift, [0.12, 0.12, 0.3], TONE.dark, {
+      part(c, yaw, tx, ty, z + drop, [0.12, 0.12, 0.3], TONE.dark, {
         tag: "record-tower",
         edge: false,
       }),
     );
     // Its own pivot: it turns about the tower's middle, not the plaza's.
-    const post = part(c, yaw, TOWER_AT, 0, z + 0.3 + lift, [0.95, 0.16, 0.95], TONE.lamp, {
+    const post = part(c, yaw, tx, ty, z + 0.3 + drop, [0.95, 0.16, 0.95], TONE.lamp, {
       tag: "medal",
       lit: true,
       decals: [{ on: "sides", rect: [0.08, 0.08, 0.92, 0.92], fill: "#e3b341" }],
@@ -141,7 +232,7 @@ export const busiest: Station = (ctx) => {
     });
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
-    const mid: [number, number] = [c[0] + TOWER_AT * cos, c[1] + TOWER_AT * sin];
+    const mid: [number, number] = [c[0] + tx * cos - ty * sin, c[1] + tx * sin + ty * cos];
     out.push({
       ...post,
       at: [mid[0] - post.size[0] / 2, mid[1] - post.size[1] / 2, post.at[2]],
@@ -151,3 +242,8 @@ export const busiest: Station = (ctx) => {
   }
   return out;
 };
+
+/** A day's green: the share of the busiest day's count picks one of the graph's greens. */
+function heatOf(share: number) {
+  return toneOf(share > 0.66 ? "#39d353" : share > 0.33 ? "#26a641" : "#006d32");
+}
