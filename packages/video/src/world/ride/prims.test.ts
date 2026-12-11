@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { type Box, fitText, type Prim, scenePrims } from "./prims";
+import { mixHex } from "./palette";
+import { type Box, fitText, type Prim, RIM_LIGHT, RIM_TINT, SHADE, scenePrims } from "./prims";
 import { projectPoint, type RideCamera } from "./project";
 
 const tone = { top: "#111111", left: "#222222", right: "#333333" };
@@ -265,4 +266,57 @@ test("a picture stands square to the screen, as wide as its distance makes it, o
   const far = scenePrims([{ ...picture, c: [20, -11, -14] }], cam, frame, clear)[0];
   if (far?.kind !== "image") throw new Error("a picture is drawn as an image");
   expect(far.matrix[0]).toBeLessThan(a);
+});
+
+type Poly = Extract<Prim, { kind: "poly" }>;
+const faces = (b: Box) => polys(scenePrims([b], cam, frame, clear)) as Poly[];
+const upright = (b: Box) => faces(b).filter((p) => p.fill !== "#111111");
+
+test("an upright face is shaded toward its bottom and has a light top edge", () => {
+  const sides = upright(box);
+  expect(sides).toHaveLength(2);
+  for (const p of sides) {
+    const fill = p.fill ?? "";
+    expect(p.shade).toBe(mixHex(fill, "#000000", SHADE));
+    expect(p.rim).toBe(mixHex(fill, RIM_TINT, RIM_LIGHT));
+    // No hairline round the face: the seam is closed in the face's own colour.
+    expect(p.stroke).toBe(fill);
+  }
+});
+
+test("a top face stays flat", () => {
+  const top = faces(box).find((p) => p.fill === "#111111");
+  expect(top?.shade).toBeUndefined();
+  expect(top?.rim).toBeUndefined();
+});
+
+test("a face with words or a logo stays flat, so its words read as before", () => {
+  const texts = [
+    {
+      on: "all" as const,
+      rect: [0, 0, 1, 1] as [number, number, number, number],
+      text: "A",
+      fill: "#ffffff",
+    },
+  ];
+  for (const p of upright({ ...box, texts })) expect(p.shade).toBeUndefined();
+  for (const p of upright({ ...box, logo: "logo.svg", size: [3, 3, 3] }))
+    expect(p.shade).toBeUndefined();
+});
+
+test("a box without an edge, or an outline, gets no rim", () => {
+  for (const p of upright({ ...box, edge: false })) expect(p.rim).toBeUndefined();
+  for (const p of faces({ ...box, outline: true })) {
+    expect(p.rim).toBeUndefined();
+    expect(p.shade).toBeUndefined();
+  }
+});
+
+test("a turned box is shaded from its own bottom edge", () => {
+  const sides = upright({ ...box, yaw: 0.7 });
+  expect(sides.length).toBeGreaterThan(0);
+  for (const p of sides) {
+    const [a, b, c, d] = p.pts.map(([, y]) => y);
+    expect(Math.min(a ?? 0, b ?? 0)).toBeGreaterThan(Math.max(c ?? 0, d ?? 0));
+  }
 });

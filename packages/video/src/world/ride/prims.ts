@@ -135,10 +135,14 @@ export type Prim =
 /** Further than anything in the scene: what `under` adds to a slab's place in the painting order. */
 const UNDER = 10_000;
 /**
- * How far toward white a face's hairline is from the face: a light line round every face, as on
- * the landing's isometric kit (isokit.tsx Tone.edge), so a box reads as a drawn block.
+ * The soft look of the approved Blender renders (spec 2026-12-11-ride-soft-look): an upright face
+ * runs `SHADE` of the way toward black at its bottom, and its top edge catches the light in a line
+ * `RIM_LIGHT` of the way toward a pale green, the colour of the renders' rim light. This replaces
+ * the hairline round every face, which made each box read as outlined rather than bevelled.
  */
-const EDGE_LIGHT = 0.2;
+export const SHADE = 0.14;
+export const RIM_LIGHT = 0.3;
+export const RIM_TINT = "#c8f7d2";
 /** A puff nearer than this would cover the view. */
 const BALL_NEAR = 3;
 const CAP_HEIGHT = 0.7;
@@ -313,15 +317,20 @@ export function scenePrims(
       const colour = fogged(solid.tone[face.tone], seen, solid.lit);
       // Where it comes in the painting order; the fog still goes by the real distance.
       const depth = seen + (solid.under ?? 0) * UNDER;
+      // Words and logos stay on a flat face: a gradient behind them would lower their contrast
+      // toward the bottom.
+      const soft =
+        !solid.outline &&
+        face.name !== "top" &&
+        !solid.logo &&
+        !(solid.texts ?? []).some((t) => isOn(t.on, face.name));
       prims.push({
         kind: "poly",
         pts: corners.map(lens.toScreen),
         fill: solid.outline ? null : colour,
-        stroke: solid.outline
-          ? fogged(solid.tone.top, seen, solid.lit)
-          : solid.edge === false
-            ? colour
-            : mixHex(colour, "#ffffff", EDGE_LIGHT),
+        stroke: solid.outline ? fogged(solid.tone.top, seen, solid.lit) : colour,
+        ...(soft ? { shade: mixHex(colour, "#000000", SHADE) } : {}),
+        ...(soft && solid.edge !== false ? { rim: mixHex(colour, RIM_TINT, RIM_LIGHT) } : {}),
         depth,
       });
       /** A point on the face from its own units. */
