@@ -329,42 +329,6 @@ export function nameBoard(
   return board(c, yaw, dx, dy, wide * scale, rows, "along", 0.15, place.fit ? "board" : "sign");
 }
 
-/** What travels on a line: how long one is, the least room it needs, and about how far it goes in a 60-frame loop. */
-export type Flowing = { long: number; pitch: number; travel: number };
-
-/**
- * Where `count` things are on a stretch of line from `from` to `to` at `loop` (0 to 1): spaced
- * evenly, all moving toward `to`, and each one that goes out at `to` comes in at `from`. They
- * move a whole number of spaces in a loop, so the line looks the same at its end as at its start.
- * Each is the part of it that is on the stretch: one going in or coming out is shorter, and may
- * be in two parts, one at each end. No more are put on a line than it has room for.
- */
-export function flow(
-  count: number,
-  from: number,
-  to: number,
-  loop: number,
-  item: Flowing,
-): { mid: number; long: number; whole: boolean }[][] {
-  const reach = to - from;
-  const fits = Math.min(count, Math.floor(reach / item.pitch));
-  if (fits <= 0) return [];
-  const space = reach / fits;
-  const steps = Math.max(1, Math.round(item.travel / space));
-  return Array.from({ length: fits }, (_, i) => {
-    const mid = (((i + 0.5 + steps * loop) * space) % reach) + from;
-    const parts: { mid: number; long: number; whole: boolean }[] = [];
-    for (const shift of [0, -reach, reach]) {
-      const a = Math.max(from, mid + shift - item.long / 2);
-      const b = Math.min(to, mid + shift + item.long / 2);
-      if (b - a > 0.02)
-        parts.push({ mid: (a + b) / 2, long: b - a, whole: b - a > item.long - 1e-6 });
-    }
-    // The larger part first: it is the one that carries the thing's tag.
-    return parts.sort((x, y) => y.long - x.long);
-  });
-}
-
 /** How far into the climb to the overview the fine paint and the small moving things are still drawn. */
 export const NEAR_ENOUGH = 0.35;
 
