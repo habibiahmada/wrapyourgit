@@ -83,15 +83,69 @@ export function headlineLayout(
   const line = 0.036 * short;
   const base = (portrait ? 0.14 : 0.12) * short;
   const chars = Math.max(1, headline.big.length);
+  // As many lines as it takes to stay at or over the floor: a repository name can be 100 letters.
   let bigLines = 1;
-  let big = base;
-  for (; bigLines <= 3; bigLines++) {
+  let big = Math.min(base, width / (GLYPH * chars));
+  while (big < BIG_FLOOR * short && bigLines < chars) {
+    bigLines++;
     big = Math.min(base, width / (GLYPH * Math.ceil(chars / bigLines)));
-    if (big >= BIG_FLOOR * short) break;
   }
-  bigLines = Math.min(bigLines, 3);
   const height = kicker * 1.3 + big * 1.05 * bigLines + line * 1.35 * 2 + 0.03 * short;
   return { kicker, big, bigLines, line, top, left, width, height };
+}
+
+/** One piece of the scrim: a box in px of the frame, and its CSS background. */
+export type ScrimLayer = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  background: string;
+};
+
+/** The sky colour at `alpha`. */
+function skyAt(alpha: number): string {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(SKY.slice(i, i + 2), 16));
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/**
+ * The scrim behind the words: solid sky behind the block, fading out below it, and in the side
+ * layouts to its right too. Built from plain boxes whose gradients give their stops in %, because
+ * the exports draw CSS with @remotion/web-renderer, which drops px stops and mask-composite: this
+ * way the MP4 and the slides get the same scrim as the player.
+ */
+export function headlineScrim(
+  size: { width: number; height: number },
+  l: HeadlineLayout,
+): ScrimLayer[] {
+  const { width: w, height: h } = size;
+  const portrait = layoutForSize(w, h) === "portrait";
+  const solid = skyAt(SCRIM_ALPHA);
+  const clear = skyAt(0);
+  const fade = (to: string, end = "100%") => `linear-gradient(${to}, ${solid} 0%, ${clear} ${end})`;
+  const down = l.top + l.height;
+  const fadeDown = 0.1 * h;
+  if (portrait) {
+    return [
+      { left: 0, top: 0, width: w, height: down, background: solid },
+      { left: 0, top: down, width: w, height: fadeDown, background: fade("to bottom") },
+    ];
+  }
+  const right = Math.min(w, l.left + l.width + 0.02 * w);
+  const fadeRight = 0.12 * w;
+  return [
+    { left: 0, top: 0, width: right, height: down, background: solid },
+    { left: right, top: 0, width: fadeRight, height: down, background: fade("to right") },
+    { left: 0, top: down, width: right, height: fadeDown, background: fade("to bottom") },
+    {
+      left: right,
+      top: down,
+      width: fadeRight,
+      height: fadeDown,
+      background: fade("to bottom right", "70%"),
+    },
+  ];
 }
 
 /** How dark the scrim is behind the words: the share of sky colour laid over the scene. */

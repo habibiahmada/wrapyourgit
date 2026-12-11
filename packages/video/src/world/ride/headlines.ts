@@ -61,6 +61,9 @@ function span(end: string): string {
   return `Jan to ${(MONTHS[Number(end.slice(5, 7)) - 1] ?? "").slice(0, 3)} ${end.slice(0, 4)}`;
 }
 
+/** "1 star", "211 stars": a count and its noun, singular for one. */
+const count = (n: number, noun: string) => `${formatCount(n)} ${n === 1 ? noun : `${noun}s`}`;
+
 /** The repository's own name, without its owner. */
 const repoName = (nameWithOwner: string) => nameWithOwner.split("/").at(-1) ?? nameWithOwner;
 
@@ -107,7 +110,7 @@ export function headlineFor(stop: Stop, data: RecapData): Headline | null {
         : say(
             "Your busiest month",
             MONTHS[c.busiestMonth.month - 1] ?? "",
-            `${formatCount(c.busiestMonth.count)} contributions.`,
+            `${count(c.busiestMonth.count, "contribution")}.`,
           );
     case "busiest-day":
       return c.busiestDay === null
@@ -115,17 +118,13 @@ export function headlineFor(stop: Stop, data: RecapData): Headline | null {
         : say(
             "Your biggest day",
             shortDay(c.busiestDay.date),
-            `${formatCount(c.busiestDay.count)} contributions in one day.`,
+            `${count(c.busiestDay.count, "contribution")} in one day.`,
           );
     case "weekday": {
       if (m.favoriteWeekday === null) return null;
       const day = WEEKDAYS[m.favoriteWeekday] ?? "";
-      const count = c.weekday[m.favoriteWeekday] ?? 0;
-      return say(
-        "Your favourite day",
-        day,
-        `${formatCount(count)} contributions landed on ${day}s.`,
-      );
+      const landed = c.weekday[m.favoriteWeekday] ?? 0;
+      return say("Your favourite day", day, `${count(landed, "contribution")} landed on ${day}s.`);
     }
     case "hours":
       return m.commitPeak.status === "ok"
@@ -154,21 +153,25 @@ export function headlineFor(stop: Stop, data: RecapData): Headline | null {
     case "top-repo": {
       const top = data.repositories.top[0];
       if (!top) return null;
-      const stars = top.stars > 0 ? `, ${formatCount(top.stars)} stars` : "";
+      const stars = top.stars > 0 ? `, ${count(top.stars, "star")}` : "";
       return say(
         "Your top repository",
         repoName(top.nameWithOwner),
-        `${formatCount(top.commits)} commits${stars}.`,
+        `${count(top.commits, "commit")}${stars}.`,
       );
     }
     case "starred": {
       if (data.starred.status !== "ok") return null;
-      const { count, languages } = data.starred.value;
+      const { count: total, languages } = data.starred.value;
       const most = languages[0];
       return say(
         "Repos you loved",
-        `${formatCount(count)} starred`,
-        most ? `Most of them ${most.name}.` : "Your corner of GitHub.",
+        `${formatCount(total)} starred`,
+        !most
+          ? "Your corner of GitHub."
+          : most.count * 2 > total
+            ? `Most of them ${most.name}.`
+            : `${most.name} caught your eye.`,
         data.starred.estimated,
       );
     }
@@ -186,7 +189,7 @@ export function headlineFor(stop: Stop, data: RecapData): Headline | null {
     case "reviews":
       return say(
         "Helping others",
-        `${formatCount(data.engineering.reviews)} reviews`,
+        count(data.engineering.reviews, "review"),
         "You had their back.",
       );
     case "prs": {

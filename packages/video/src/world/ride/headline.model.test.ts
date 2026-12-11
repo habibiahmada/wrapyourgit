@@ -7,6 +7,7 @@ import {
   HEADLINE_SOFT,
   headlineBeat,
   headlineLayout,
+  headlineScrim,
   SCRIM_WORST,
 } from "./headline.model";
 import { headlineFor } from "./headlines";
@@ -140,4 +141,50 @@ test("every accent and the white text read at 4.5:1 on the scrim, even over a wh
   }
   expect(contrast(HEADLINE_INK, SCRIM_WORST)).toBeGreaterThanOrEqual(4.5);
   expect(contrast(HEADLINE_SOFT, SCRIM_WORST)).toBeGreaterThanOrEqual(4.5);
+});
+
+test("a 100-letter repository name still meets the 4% bar in every format", () => {
+  const name = `octo-sample/${"a-very-long-name-".repeat(6).slice(0, 100)}`;
+  const data: RecapData = {
+    ...sampleRecap,
+    repositories: {
+      ...sampleRecap.repositories,
+      top: sampleRecap.repositories.top.map((repo, i) =>
+        i === 0 ? { ...repo, nameWithOwner: name } : repo,
+      ),
+    },
+  };
+  const words = headlineFor({ id: "top-repo", kind: "top-repo", plot: 0 }, data);
+  if (!words) throw new Error("no top-repo headline");
+  expect(words.big).toHaveLength(100);
+  for (const [id, format] of Object.entries(VIDEO_FORMATS)) {
+    const l = headlineLayout(format, words);
+    const short = Math.min(format.width, format.height);
+    expect({ id, ok: l.big / short >= 0.04 }).toEqual({ id, ok: true });
+    const perLine = Math.ceil(words.big.length / l.bigLines);
+    expect({ id, fits: perLine * l.big * 0.62 <= l.width + 0.5 }).toEqual({ id, fits: true });
+  }
+});
+
+describe("headlineScrim", () => {
+  test("is solid sky behind the whole block, and its fades give stops in % only", () => {
+    // The MP4 and slide exports draw CSS with @remotion/web-renderer, which drops px stop
+    // positions and mask-composite: % stops on plain backgrounds draw the same in both.
+    const words = headlineFor({ id: "stars", kind: "stars", plot: 0 }, sampleRecap);
+    if (!words) throw new Error("no stars headline");
+    for (const [id, format] of Object.entries(VIDEO_FORMATS)) {
+      const l = headlineLayout(format, words);
+      const layers = headlineScrim(format, l);
+      for (const layer of layers) {
+        expect({ id, px: /\d+px/.test(layer.background) }).toEqual({ id, px: false });
+      }
+      const solid = layers.find((layer) => !layer.background.includes("gradient"));
+      expect(solid).toBeDefined();
+      if (!solid) continue;
+      expect(solid.left).toBeLessThanOrEqual(l.left);
+      expect(solid.top).toBeLessThanOrEqual(l.top);
+      expect(solid.left + solid.width).toBeGreaterThanOrEqual(l.left + l.width);
+      expect(solid.top + solid.height).toBeGreaterThanOrEqual(l.top + l.height);
+    }
+  });
 });

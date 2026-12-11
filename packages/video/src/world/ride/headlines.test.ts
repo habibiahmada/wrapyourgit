@@ -129,7 +129,8 @@ describe("headlineFor gives the sample's words", () => {
     expect(words("starred")).toMatchObject({
       kicker: "Repos you loved",
       big: "42 starred",
-      line: "Most of them TypeScript.",
+      // TypeScript is 14 of the 42: the most, not most of them.
+      line: "TypeScript caught your eye.",
     });
   });
 
@@ -223,4 +224,42 @@ test("no headline uses an em dash, and every one has an accent colour", () => {
     expect(`${h.kicker} ${h.big} ${h.line}`).not.toContain("—");
     expect(h.accent).toMatch(/^#[0-9a-f]{6}$/i);
   }
+});
+
+test("one of a thing is said in the singular", () => {
+  const thin: RecapData = {
+    ...sample,
+    contributions: {
+      ...sample.contributions,
+      busiestMonth: { month: 3, count: 1 },
+      busiestDay: { date: "2026-03-02", count: 1 },
+      weekday: [0, 1, 0, 0, 0, 0, 0],
+    },
+    moments: { ...sample.moments, favoriteWeekday: 1 },
+    repositories: {
+      ...sample.repositories,
+      top: sample.repositories.top.map((repo, i) =>
+        i === 0 ? { ...repo, commits: 1, stars: 1 } : repo,
+      ),
+    },
+    engineering: { ...sample.engineering, reviews: 1 },
+  };
+  expect(words("busiest-month", thin)?.line).toBe("1 contribution.");
+  expect(words("busiest-day", thin)?.line).toBe("1 contribution in one day.");
+  expect(words("weekday", thin)?.line).toBe("1 contribution landed on Mondays.");
+  expect(words("top-repo", thin)?.line).toBe("1 commit, 1 star.");
+  expect(words("reviews", thin)?.big).toBe("1 review");
+});
+
+test("'most of them' only when one language is more than half the starred repos", () => {
+  const starred = (count: number, top: number): RecapData => ({
+    ...sample,
+    starred: {
+      status: "ok",
+      estimated: false,
+      value: { count, top: [], languages: [{ name: "Rust", count: top }] },
+    },
+  });
+  expect(words("starred", starred(42, 10))?.line).toBe("Rust caught your eye.");
+  expect(words("starred", starred(10, 6))?.line).toBe("Most of them Rust.");
 });
