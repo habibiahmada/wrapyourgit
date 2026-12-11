@@ -33,6 +33,7 @@
 ### Task 1: The bake
 
 **Files:**
+
 - Create: `art-src/archetypes/<id>.glb` (six), `scripts/blender/render-archetype.py`, `scripts/render-archetypes.ts`
 - Create: `packages/video/src/art-files.test.ts`
 - Replace: `packages/video/public/art/skin-<id>.{png,webp,avif}`, `skin-<id>-still.avif`
