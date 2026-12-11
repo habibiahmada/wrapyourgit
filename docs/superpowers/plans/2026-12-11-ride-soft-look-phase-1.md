@@ -36,6 +36,7 @@
 ### Task 0: Issue, branch, and the "before" benchmark
 
 **Files:**
+
 - Add: `docs/superpowers/specs/2026-12-11-ride-soft-look-design.md`, this plan (both already written, uncommitted).
 
 - [ ] **Step 1:** `gh auth status` shows `habibiahmada` active; `git config user.email` belongs to it.
@@ -47,11 +48,13 @@
 ### Task 1: The painter draws shaded faces, a rim line, halos and shaded circles
 
 **Files:**
+
 - Modify: `packages/video/src/world/ride/prims.ts` (the `Prim` union, lines ~90-125)
 - Modify: `packages/video/src/world/ride/paint.ts`
 - Test: `packages/video/src/world/ride/paint.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `poly` prim gains `shade?: string` (the colour at the face's bottom edge; `fill` is the top) and `rim?: string` (a line along `pts[2]`→`pts[3]`, the face's top edge). Corners are bottom-left, bottom-right, top-right, top-left, as `FACES` already orders them.
   - `circle` prim gains `shade?: string` (the colour at the rim; `fill` is the lit centre).
@@ -73,10 +76,12 @@
 ### Task 2: Boxes come out shaded, with a light top edge
 
 **Files:**
+
 - Modify: `packages/video/src/world/ride/prims.ts` (`scenePrims`, the face loop near line 300; `EDGE_LIGHT`)
 - Test: `packages/video/src/world/ride/prims.test.ts`
 
 **Interfaces:**
+
 - Consumes: Task 1's `shade` and `rim` on `poly`.
 - Produces: constants `SHADE = 0.14` (how far toward black a face's bottom is) and `RIM_LIGHT = 0.3` (how far a rim is toward `RIM_TINT = "#c8f7d2"`), both exported for tuning.
 
@@ -95,11 +100,13 @@
 ### Task 3: Lamps glow
 
 **Files:**
+
 - Modify: `packages/video/src/world/ride/prims.ts` (`Box` gains `glow?: boolean`; `scenePrims` emits a halo)
 - Modify: every box made with `TONE.lamp` and `lit: true` in `land.ts`, `stations/kit.ts`, `stations/scenery.ts`, `stations/busiest.ts`, `stations/letter.ts`, `stations/closing.ts` (add `glow: true`; leave other `lit` boxes alone)
 - Test: `packages/video/src/world/ride/prims.test.ts`, `stations/stations.test.ts`
 
 **Interfaces:**
+
 - Produces: `Box.glow`; constants `HALO_REACH = 2.4` (halo radius over the box's projected half-diagonal) and `HALO_ALPHA = 0.28`.
 
 - [ ] **Step 1: Write the failing tests:**
@@ -115,6 +122,7 @@
 ### Task 4: Round trees
 
 **Files:**
+
 - Create: `packages/video/src/world/ride/soft.ts`
 - Modify: `packages/video/src/world/ride/prims.ts` (`Ball` gains `shade?: boolean` and `tag?: string`; a shaded ball's circle gets `shade = mixHex(color, "#000000", 0.35)` through the fog; a ball under 2 px is dropped)
 - Modify: `packages/video/src/world/ride/place.ts` (export `placed`, moved from `stations/closing.ts:263`)
@@ -122,6 +130,7 @@
 - Test: `packages/video/src/world/ride/soft.test.ts`, `prims.test.ts`
 
 **Interfaces:**
+
 - Consumes: `placed(c: V3, yaw: number, dx: number, dy: number, z: number): V3` from `place.ts`.
 - Produces: `crown(c: V3, yaw: number, dx: number, dy: number, z: number, s: number, opts: { tag: string; far: boolean }): Ball[]` in `soft.ts`. Near: three shaded balls (one `TONE.leaf.top` of radius `0.62 s` at `z + 0.55 s`, two `TONE.leafTop.top` of radius `0.42 s` above it, offset `±0.25 s` across). Far (`far: true`): one ball, radius `0.7 s`.
 
@@ -138,11 +147,13 @@
 ### Task 5: Contact shadows on the plaza
 
 **Files:**
+
 - Modify: `packages/video/src/world/ride/soft.ts`
 - Modify: `packages/video/src/world/ride/stations/index.ts` (`inTown`)
 - Test: `packages/video/src/world/ride/soft.test.ts`
 
 **Interfaces:**
+
 - Produces: `contactShadows(solids: readonly Solid[], floorZ: number): Box[]`. For every `Box` with `|at[2] - floorZ| < 0.01`, not `under`, not tagged `plaza`/`step`, footprint at least 0.3 on each side: a flat box `size [w + 0.24, d + 0.24, 0.01]` centred on it, same `yaw`/`pivot`, `at[2] = floorZ + 0.005`, tone `toneOf("#1a2029")`, `edge: false`, `under: 1`, `tag: "shadow"`.
 
 - [ ] **Step 1: Write the failing tests:**
@@ -158,6 +169,7 @@
 ### Task 6: Round clouds
 
 **Files:**
+
 - Modify: `packages/video/src/world/ride/backdrop.ts` (the cloud loop, ~lines 89-106)
 - Test: `packages/video/src/world/ride/backdrop.test.ts`
 

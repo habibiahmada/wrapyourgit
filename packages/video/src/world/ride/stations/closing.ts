@@ -2,10 +2,10 @@ import { ARCHETYPE_LABELS } from "../../../copy";
 import { formatCount } from "../../../theme";
 import { closingModel } from "../../scenes/closing.model";
 import { GREENS, LIT, TONE, toneOf } from "../palette";
+import { placed } from "../place";
 import type { FaceText, Solid } from "../prims";
 import type { V3 } from "../project";
 import type { RideStop } from "../stops";
-import { placed } from "../place";
 import { at, heading } from "../track";
 import { board, PLAZA_TOP, part, type Station } from "./kit";
 
