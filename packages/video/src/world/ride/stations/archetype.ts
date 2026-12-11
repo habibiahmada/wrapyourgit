@@ -5,22 +5,19 @@ import { LIT, TONE, toneOf } from "../palette";
 import type { Decal, FaceText, Solid } from "../prims";
 import { PLAZA_TOP, part, plaza, type Station, wrap } from "./kit";
 
-/** Frames in an archetype's baked loop (art.ts LOOP_FRAMES), and ride frames each one is shown for. */
-const LOOP = 30;
-const HOLD = 2;
-
 /**
  * The archetype's picture: a whole city block on one sheet, 4 by 3, the landing page's `skin-*`
- * loop played frame by frame (three/diorama/scenes.tsx Block). Cell stands on the plaza in its
- * middle, about three units tall here: `anchor` is the plaza under its feet, `reach` how high the
- * block's tallest tower or crane stands over that, and `spread` how far the island reaches to
- * each side of it on screen.
+ * still (scripts/render-archetypes.ts). Every archetype's sheet is framed on its island the same
+ * way, so one set of numbers places all six. Cell stands on the plaza in its middle: `anchor` is
+ * the plaza under its feet, `reach` how high the tallest tower stands over that, and `spread` how
+ * far the island reaches to each side of it on screen, all in the units `wide` and `tall` give the
+ * sheet (the island spans the same width as the old three.js sheet's did).
  */
 const FIGURE = {
-  wide: 18.8,
-  tall: 14.1,
-  anchor: [0.5, 0.67] as [number, number],
-  reach: 9.8,
+  wide: 21.6,
+  tall: 16.2,
+  anchor: [0.498, 0.683] as [number, number],
+  reach: 10,
   spread: 8.3,
 };
 /** Cell thinking, alone, for a year with no archetype: the plain cut-out, Cell in its middle. */
@@ -51,25 +48,22 @@ const SIGN: Record<LayoutFamily, { behind: number; drop: number; along: number }
 };
 const GOLD = "#ffd866";
 /**
- * The pictures this station draws for `data`, as files under the public folder: every frame of
- * the archetype's loop, or Cell thinking when no style could be named. The canvas loads its
- * pictures before it draws (RideStory) and asks here, so the two can't name different files.
+ * The picture this station draws for `data`, as a file under the public folder: the archetype's
+ * city block (a Blender still, ADR-0039), or Cell thinking when no style could be named. The
+ * canvas loads its pictures before it draws (RideStory) and asks here, so the two can't name
+ * different files.
  */
 export function archetypeFigures(data: RecapData): string[] {
   const model = archetypeModel(data);
-  if (!model) return ["art/cutout-cell-think.png"];
-  return Array.from(
-    { length: LOOP },
-    (_, i) => `art/skin-${model.id}/${String(i).padStart(2, "0")}.webp`,
-  );
+  return [model ? `art/skin-${model.id}.webp` : "art/cutout-cell-think.png"];
 }
 
 const easeOut = (t: number) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3;
 
 /**
  * The style of the year. The picture is the station: a city block with Cell in the archetype's
- * costume in its middle, turned to the camera and moving, the district of its rule round it and
- * the things of its rule floating round Cell: the same loop the landing page shows, standing on
+ * costume in its middle, turned to the camera, the district of its rule round it: the same
+ * Blender still the landing page shows (ADR-0039), standing on
  * a pale stage like a model on a table. Nothing stands in front of it: its name is on a board
  * behind it, over the roofs in a narrow frame and beside the towers in a wide one, the model's
  * intro above the title in gold, with bulbs that chase on a 60-frame loop. The reasons behind the archetype are not printed here: the maintainer wanted the
@@ -156,16 +150,14 @@ export const archetype: Station = (ctx) => {
     }),
   );
 
-  // The figure rises onto the stage as the train pulls in. Its loop plays on the idle clock, two
-  // ride frames to each of its thirty, so it repeats every 60 frames like everything at rest.
+  // The figure rises onto the stage as the train pulls in.
   const up = easeOut(build / 0.7);
   if (up <= 0) return out;
-  const files = archetypeFigures(data);
-  const beat = Math.floor((((frame % 60) + 60) % 60) / HOLD) % files.length;
+  const [file = ""] = archetypeFigures(data);
   out.push({
     kind: "picture",
     c: [c[0], c[1], PLAZA_TOP + STAGE.tall],
-    href: staticFile(files[beat] ?? files[0] ?? ""),
+    href: staticFile(file),
     wide: sheet.wide * up,
     tall: sheet.tall * up,
     anchor: sheet.anchor,
