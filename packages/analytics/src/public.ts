@@ -78,6 +78,11 @@ export function toPublicRecap(recap: RecapData): RecapData {
           ? { status: "unavailable", reason: NOT_SHARED_PUBLICLY }
           : named.contributions.privateCount,
     },
+    // The peak names a part of the day, which the hours it comes from already keep private.
+    moments: {
+      ...named.moments,
+      commitPeak: { status: "unavailable", reason: NOT_SHARED_PUBLICLY },
+    },
     identity: {
       ...named.identity,
       scores,

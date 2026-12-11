@@ -7,6 +7,7 @@ import {
   longestStreak,
   monthlyTotals,
 } from "./calendar";
+import { commitPeak, favoriteWeekday, firstDay, growth } from "./moments";
 
 /**
  * One user's year as fetched by `fetchYearActivity` in @wyg/github. Declared here (not imported)
@@ -113,6 +114,8 @@ export function buildRecap(
   const distinctLanguages = languages.filter((l) => l.share >= DISTINCT_LANGUAGE_MIN_SHARE).length;
   const external = externalRepos(input);
   const night = hourly.status === "ok" ? nightShare(hourly.value) : { share: null, sample: 0 };
+  const weekday = weekdayTotals(calendar);
+  const lastYear = previousYear(input.previous ?? null);
 
   return {
     meta: {
@@ -139,7 +142,7 @@ export function buildRecap(
       busiestMonth: busiestMonth(calendar),
       busiestDay: busiestDay(calendar),
       monthly: monthlyTotals(calendar),
-      weekday: weekdayTotals(calendar),
+      weekday,
       hourly,
       calendar,
     },
@@ -184,7 +187,13 @@ export function buildRecap(
       reviews: input.totals.reviews,
       externalRepos: external.all.size,
     },
-    previousYear: previousYear(input.previous ?? null),
+    previousYear: lastYear,
+    moments: {
+      firstDay: firstDay(calendar),
+      favoriteWeekday: favoriteWeekday(weekday),
+      commitPeak: commitPeak(hourly),
+      growth: growth(input.totals.contributions, lastYear),
+    },
     starred: starredSummary(input.starred ?? null, inPeriod),
     identity: classifyArchetype({
       reposCreated: reposCreated.length,

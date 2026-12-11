@@ -42,7 +42,10 @@ export const emptyRecap: RecapData = {
   moments: {
     firstDay: null,
     favoriteWeekday: null,
-    commitPeak: { status: "unavailable", reason: "No commits found on default branches of top repos" },
+    commitPeak: {
+      status: "unavailable",
+      reason: "No commits found on default branches of top repos",
+    },
     growth: { status: "unavailable", reason: "Last year could not be read from GitHub" },
   },
   identity: { archetype: null, scores: {}, reasons: [] },

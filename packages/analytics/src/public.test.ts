@@ -90,6 +90,13 @@ const recap = (): RecapData => ({
 });
 
 describe("toPublicRecap", () => {
+  test("the commit peak is not shared, like the hours it comes from", () => {
+    expect(toPublicRecap(recap()).moments.commitPeak).toEqual({
+      status: "unavailable",
+      reason: NOT_SHARED_PUBLICLY,
+    });
+  });
+
   test("no private repository name survives anywhere in the document", () => {
     const published = JSON.stringify(toPublicRecap(recap()));
     expect(published).not.toContain("secret-client");
