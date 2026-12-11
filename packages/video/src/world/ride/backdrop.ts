@@ -98,9 +98,20 @@ export function backdrop(cam: RideCamera, frame: Frame, city: City, frameIndex: 
     const w = focal * (0.1 + random(`cloud-wide-${k}`) * 0.08);
     const h = w * 0.2;
     const tone = lift < 0 ? "#1b2a47" : "#111b30";
-    out.push(rect(x - w / 2, y, w, h, tone));
-    out.push(rect(x - w * 0.3, y - h * 0.8, w * 0.5, h, tone));
-    out.push(rect(x - w * 0.05, y - h * 1.5, w * 0.28, h * 0.9, tone));
+    // Four round puffs in a row, the middle two higher: a soft cloud rather than stacked bars,
+    // as in the approved renders. Each touches the one before it, so they read as one.
+    for (let i = 0; i < 4; i++) {
+      const high = i === 1 || i === 2 ? h * 0.8 : 0;
+      out.push({
+        kind: "circle",
+        x: x + (-0.33 + 0.22 * i) * w,
+        y: y + h * 0.5 - high,
+        r: w * (0.16 + random(`cloud-puff-${k}-${i}`) * 0.06),
+        fill: tone,
+        opacity: 1,
+        depth: 0,
+      });
+    }
   }
   out.push(...island(cam, frame, city));
   return out;
