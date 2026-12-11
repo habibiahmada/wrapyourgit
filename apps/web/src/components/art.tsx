@@ -10,7 +10,7 @@
  * of only Cell, the one thing in it that moves on a page. A loop of the whole block weighed about
  * a megabyte; the two layers weigh about a quarter of that. Both are the same size on the page, so
  * the loop lies exactly over the plaza it was cut from. An archetype's block (`skin-*`) is a
- * Blender still (ADR-0039), so it takes the one-picture path: the same file in every source.
+ * Blender still (ADR-0039), so it takes the one-picture path with no reduced-motion swap.
  */
 export function Art({
   id,
@@ -31,15 +31,22 @@ export function Art({
   height?: number;
 }) {
   const layered = id.startsWith("iso-");
+  // A Blender block is a still already: reduced motion needs no other file, and its PNG is the
+  // share card's 1200 px source, several times the weight of the page's AVIF or WebP.
+  const still = id.startsWith("skin-");
   if (!layered) {
     return (
       <picture>
-        <source
-          srcSet={`/art/${id}-still.avif`}
-          type="image/avif"
-          media="(prefers-reduced-motion: reduce)"
-        />
-        <source srcSet={`/art/${id}.png`} media="(prefers-reduced-motion: reduce)" />
+        {still ? null : (
+          <>
+            <source
+              srcSet={`/art/${id}-still.avif`}
+              type="image/avif"
+              media="(prefers-reduced-motion: reduce)"
+            />
+            <source srcSet={`/art/${id}.png`} media="(prefers-reduced-motion: reduce)" />
+          </>
+        )}
         <source srcSet={`/art/${id}.avif`} type="image/avif" />
         <img
           src={`/art/${id}.webp`}

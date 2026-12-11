@@ -8,7 +8,15 @@ test("an archetype's block is one still picture, with no layers to stack (ADR-00
   expect(html).not.toContain("-base.");
   expect(html).toContain('srcSet="/art/skin-builder.avif"');
   expect(html).toContain('src="/art/skin-builder.webp"');
-  expect(html).toContain('srcSet="/art/skin-builder-still.avif"');
+  // It is a still already: no reduced-motion sources, so nobody is sent the 1200 px PNG.
+  expect(html).not.toContain("prefers-reduced-motion");
+  expect(html).not.toContain("skin-builder.png");
+});
+
+test("a moving cut-out still swaps to its still under reduced motion", () => {
+  const html = renderToStaticMarkup(<Art id="cutout-cell-wave" alt="" />);
+  expect(html).toContain('srcSet="/art/cutout-cell-wave-still.avif"');
+  expect(html).toContain('srcSet="/art/cutout-cell-wave.png"');
 });
 
 test("a landing diorama keeps its still layer and its moving Cell over it (ADR-0022)", () => {
