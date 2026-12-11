@@ -30,7 +30,24 @@ function recorder() {
     },
     drawImage: (image: unknown, x: number, y: number, w: number, h: number) =>
       log.push(`image ${String(image)} ${x},${y},${w},${h}`),
+    createLinearGradient: (x0: number, y0: number, x1: number, y1: number) =>
+      gradient(`lin ${x0},${y0}>${x1},${y1}`),
+    createRadialGradient: (
+      x0: number,
+      y0: number,
+      r0: number,
+      x1: number,
+      y1: number,
+      r1: number,
+    ) => gradient(`rad ${x0},${y0},${r0}>${x1},${y1},${r1}`),
   };
+  function gradient(name: string) {
+    log.push(name);
+    return {
+      addColorStop: (offset: number, colour: string) => log.push(`stop ${offset} ${colour}`),
+      toString: () => "gradient",
+    };
+  }
   return { brush: brush as unknown as Brush, log };
 }
 
@@ -150,4 +167,96 @@ test("a style the brush already holds is not set again", () => {
   expect(sets.fillStyle).toBe(3);
   expect(sets.strokeStyle).toBe(2);
   expect(sets.font).toBe(1);
+});
+
+const face: Prim = {
+  kind: "poly",
+  pts: [
+    [0, 10],
+    [10, 10],
+    [10, 0],
+    [0, 0],
+  ],
+  fill: "#888888",
+  stroke: "#888888",
+  shade: "#555555",
+  depth: 5,
+};
+
+test("a shaded face fills with a gradient from its bottom edge up", () => {
+  const { brush, log } = recorder();
+  paintPrims(brush, [face], extras);
+  expect(log.slice(log.indexOf("lin 5,10>5,0"))).toEqual([
+    "lin 5,10>5,0",
+    "stop 0 #555555",
+    "stop 1 #888888",
+    "fill gradient a1",
+    "stroke gradient",
+  ]);
+});
+
+test("a shaded face seen edge-on falls back to a flat fill", () => {
+  const { brush, log } = recorder();
+  const thin: Prim = {
+    ...face,
+    pts: [
+      [0, 10.2],
+      [10, 10.2],
+      [10, 10],
+      [0, 10],
+    ],
+  } as Prim;
+  paintPrims(brush, [thin], extras);
+  expect(log.some((l) => l.startsWith("lin"))).toBe(false);
+  expect(log).toContain("fill #888888 a1");
+});
+
+test("a rim is one line along the face's top edge, after its fill", () => {
+  const { brush, log } = recorder();
+  paintPrims(brush, [{ ...face, rim: "#cfe9d4" } as Prim], extras);
+  const at = log.indexOf("stroke #cfe9d4");
+  expect(at).toBeGreaterThan(log.indexOf("fill gradient a1"));
+  expect(log.slice(at - 3, at + 1)).toEqual(["begin", "M10,0", "L0,0", "stroke #cfe9d4"]);
+});
+
+test("a halo is a radial gradient fading to clear", () => {
+  const { brush, log } = recorder();
+  const halo: Prim = {
+    kind: "halo",
+    x: 20,
+    y: 30,
+    r: 8,
+    color: "#ffd866",
+    alpha: 0.28,
+    depth: 4,
+  };
+  paintPrims(brush, [halo], extras);
+  expect(log).toEqual([
+    "rad 20,30,0>20,30,8",
+    "stop 0 rgba(255,216,102,0.28)",
+    "stop 1 rgba(255,216,102,0)",
+    "begin",
+    "arc 20,30,8",
+    "fill gradient a1",
+  ]);
+});
+
+test("a shaded circle is lit from the upper left", () => {
+  const { brush, log } = recorder();
+  const ball = { ...circle, x: 10, y: 20, r: 10, opacity: 1, shade: "#123456" } as Prim;
+  paintPrims(brush, [ball], extras);
+  expect(log).toContain("rad 6.5,16.5,0>10,20,10");
+  expect(log.slice(log.indexOf("stop 0 #abcdef"))).toEqual([
+    "stop 0 #abcdef",
+    "stop 1 #123456",
+    "begin",
+    "arc 10,20,10",
+    "fill gradient a1",
+  ]);
+});
+
+test("after a gradient, a flat colour is set again even if it was the last flat one", () => {
+  const { brush, log } = recorder();
+  paintPrims(brush, [poly, face, poly], extras);
+  expect(log.filter((l) => l === "fill #111111 a1")).toHaveLength(2);
 });

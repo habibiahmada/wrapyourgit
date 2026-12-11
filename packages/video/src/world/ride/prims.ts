@@ -93,6 +93,13 @@ export type Prim =
       pts: [number, number][];
       fill: string | null;
       stroke: string | null;
+      /**
+       * The colour at the face's bottom edge (`pts[0]`, `pts[1]`); `fill` is then its top edge's.
+       * The soft shading of the approved Blender renders, without a light model.
+       */
+      shade?: string;
+      /** A line along the face's top edge (`pts[2]` to `pts[3]`): a corner that catches the light. */
+      rim?: string;
       depth: number;
     }
   | {
@@ -102,8 +109,12 @@ export type Prim =
       r: number;
       fill: string;
       opacity: number;
+      /** The colour at the circle's edge, lit `fill` toward the upper left: a ball, not a disc. */
+      shade?: string;
       depth: number;
     }
+  /** A soft glow round a lamp, fading from `color` at `alpha` to clear at `r`. */
+  | { kind: "halo"; x: number; y: number; r: number; color: string; alpha: number; depth: number }
   | { kind: "image"; matrix: Matrix; href: string; depth: number }
   | {
       kind: "text";
