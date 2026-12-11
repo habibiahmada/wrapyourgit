@@ -3,7 +3,6 @@ import { formatCount } from "../../../theme";
 import { busiestModel } from "../../scenes/busiest.model";
 import { LIT, TONE, toneOf } from "../palette";
 import type { Decal, Solid } from "../prims";
-import { PLAZA } from "../track";
 import { nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
 
 /** One day's cell on the month's page: its pitch, and the block's side on it. */
