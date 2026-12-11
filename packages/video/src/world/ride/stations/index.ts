@@ -1,37 +1,18 @@
 import type { StopKind } from "../../stops";
+import { STOP_KINDS } from "../../stops";
 import type { Box } from "../prims";
 import { contactShadows } from "../soft";
-import { archetype } from "./archetype";
-import { busiest } from "./busiest";
-import { city } from "./city";
 import { closing } from "./closing";
-import { community } from "./community";
-import { engineering } from "./engineering";
-import { firstDay } from "./firstDay";
 import { hello } from "./hello";
 import type { Station } from "./kit";
-import { languages } from "./languages";
 import { letter } from "./letter";
-import { privateVault } from "./private";
-import { projects } from "./projects";
-import { rhythm } from "./rhythm";
+import { platform } from "./platform";
 import { scenery } from "./scenery";
-import { versus } from "./versus";
 
-/** The hero each stop builds. */
-const HEROES: Partial<Record<StopKind, Station>> = {
+/** The hero each stop builds: a moment without its own scene yet stands on a plain platform. */
+const HEROES: Record<StopKind, Station> = {
+  ...(Object.fromEntries(STOP_KINDS.map((kind) => [kind, platform])) as Record<StopKind, Station>),
   hello,
-  "first-day": firstDay,
-  private: privateVault,
-  city,
-  busiest,
-  rhythm,
-  languages,
-  projects,
-  community,
-  engineering,
-  archetype,
-  versus,
   letter,
   closing,
 };

@@ -8,7 +8,7 @@ export function reachedStop(frame: number, stopFrames: number[]): number {
   return reached;
 }
 
-const MONTHS = [
+export const MONTHS = [
   "January",
   "February",
   "March",

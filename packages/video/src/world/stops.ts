@@ -1,19 +1,25 @@
-import type { RecapData } from "@wyg/schema";
+import type { Metric, RecapData } from "@wyg/schema";
 import type { City } from "./city";
 
+/** The ride's moments in story order (spec 2026-12-11-ride-wrapped-moments-design.md). */
 export const STOP_KINDS = [
   "hello",
   "first-day",
+  "active-days",
+  "streak",
+  "busiest-month",
+  "busiest-day",
+  "weekday",
+  "hours",
   "private",
-  "city",
-  "busiest",
-  "rhythm",
   "languages",
-  "projects",
-  "community",
-  "engineering",
+  "top-repo",
+  "starred",
+  "stars",
+  "reviews",
+  "prs",
+  "growth",
   "archetype",
-  "versus",
   "letter",
   "closing",
 ] as const;
@@ -29,6 +35,63 @@ export type Stop = {
   page?: number;
 };
 
+const positive = (m: Metric<number>) => m.status === "ok" && m.value > 0;
+
+/** A commit peak needs at least this share of the sampled commits to be called a peak. */
+export const PEAK_SHARE = 0.4;
+
+/**
+ * Whether a moment is part of this recap's ride. A moment whose data is missing or zero is left
+ * out rather than shown as 0, and the hours and the private count never show on a public recap
+ * (spec "The 18 stops", AGENTS.md rules 2 and 6). The letter follows the caller's option instead.
+ */
+export function stopShows(kind: StopKind, data: RecapData): boolean {
+  const full = data.meta.scope === "full";
+  const { contributions: c, moments: m } = data;
+  switch (kind) {
+    case "hello":
+    case "letter":
+    case "closing":
+      return true;
+    case "first-day":
+      return m.firstDay !== null;
+    case "active-days":
+      return c.activeDays > 0;
+    case "streak":
+      return c.longestStreak.days >= 2;
+    case "busiest-month":
+      return c.busiestMonth !== null;
+    case "busiest-day":
+      return c.busiestDay !== null;
+    case "weekday":
+      return m.favoriteWeekday !== null;
+    case "hours":
+      return full && m.commitPeak.status === "ok" && m.commitPeak.value.share >= PEAK_SHARE;
+    case "private":
+      return full && positive(c.privateCount);
+    case "languages":
+      return data.languages.top.length > 0;
+    case "top-repo":
+      return data.repositories.top.length > 0;
+    case "starred":
+      return data.starred.status === "ok" && data.starred.value.count > 0;
+    case "stars":
+      return positive(data.community.starsGained);
+    case "reviews":
+      return data.engineering.reviews > 0;
+    case "prs":
+      return positive(data.engineering.prsMerged);
+    case "growth":
+      return m.growth.status === "ok";
+    case "archetype":
+      return data.identity.archetype !== null;
+    default: {
+      const unreachable: never = kind;
+      return unreachable;
+    }
+  }
+}
+
 /** Margin from either end of the year so fixed stops don't crowd hello and closing. */
 const EDGE = 7;
 
@@ -36,13 +99,13 @@ const EDGE = 7;
  * Closing is last in story order even though it sits on the last day with data: ending there
  * keeps the camera from flying back in time after the year is over.
  *
- * Plots never decrease along the story: first-day, busiest and closing keep their real dates, and
- * the fixed stops between two anchors are spread over the plots between them. The one exception
- * is a busiest day on Jan 1, where hello yields and moves forward. The letter's pages all share
- * one plot, so moving between them is a page turn, not a camera flight.
+ * Plots never decrease along the story: first-day and closing keep their real dates, hello the
+ * first, and the other moments (only those `stopShows` keeps) are spread over the plots between
+ * them. The letter's pages all share one plot, so moving between them is a page turn, not a
+ * camera flight.
  */
 export function buildStops(
-  _data: RecapData,
+  data: RecapData,
   city: City,
   options: { letterPages?: number; letter?: boolean } = {},
 ): Stop[] {
@@ -69,37 +132,33 @@ export function buildStops(
     return firstFreeFrom(plot);
   };
 
-  // Priority on a shared day: busiest, first-day, closing, then hello. Closing and first-day move
-  // back (they stay after what precedes them), hello moves forward.
-  const busiest = city.busiestIndex === null ? null : take(city.busiestIndex);
-  const firstDay =
-    city.firstActiveIndex === null ? null : take(lastFreeUpTo(city.firstActiveIndex));
-  const closing = take(lastFreeUpTo(last));
+  // Hello takes the first plot and the closing the last; the first day keeps its own day unless
+  // one of them holds it, and then moves to the nearest free plot between them.
+  const shows = (kind: StopKind) => stopShows(kind, data);
   const hello = take(firstFreeFrom(0));
+  const closing = take(lastFreeUpTo(last));
+  const firstDay = (() => {
+    if (city.firstActiveIndex === null || !shows("first-day")) return null;
+    const p = firstFreeFrom(city.firstActiveIndex);
+    return p < closing ? take(p) : take(lastFreeUpTo(closing - 1));
+  })();
 
   type Entry = { id: string; kind: StopKind; page?: number; plot: number | null; fixed: boolean };
   // One entry takes a plot for the whole letter; the pages are expanded onto it at the end, so the
   // letter turns its pages in place instead of flying the camera between them.
-  const letters: Entry[] = [{ id: "letter-1", kind: "letter", page: 1, plot: null, fixed: true }];
   const fixed = (kind: StopKind): Entry => ({ id: kind, kind, plot: null, fixed: true });
+  const middle = STOP_KINDS.filter(
+    (kind) => !["hello", "first-day", "letter", "closing"].includes(kind) && shows(kind),
+  );
   const entries: Entry[] = [
     { id: "hello", kind: "hello", plot: hello, fixed: false },
-    firstDay === null
-      ? fixed("first-day")
-      : { id: "first-day", kind: "first-day", plot: firstDay, fixed: false },
-    fixed("private"),
-    { id: "city", kind: "city", plot: null, fixed: false },
-    ...(busiest === null
+    ...(!shows("first-day")
       ? []
-      : [{ id: "busiest", kind: "busiest" as const, plot: busiest, fixed: false }]),
-    fixed("rhythm"),
-    fixed("languages"),
-    fixed("projects"),
-    fixed("community"),
-    fixed("engineering"),
-    fixed("archetype"),
-    fixed("versus"),
-    ...letters,
+      : firstDay === null
+        ? [fixed("first-day")]
+        : [{ id: "first-day", kind: "first-day" as const, plot: firstDay, fixed: false }]),
+    ...middle.map(fixed),
+    { id: "letter-1", kind: "letter", page: 1, plot: null, fixed: true },
     { id: "closing", kind: "closing", plot: closing, fixed: false },
   ];
 

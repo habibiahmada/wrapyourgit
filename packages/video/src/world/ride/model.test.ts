@@ -4,6 +4,7 @@ import { busyRecap, emptyRecap, provisionalRecap } from "../../fixtures/edge-rec
 import { sampleRecap } from "../../fixtures/sample-recap";
 import { congratsLetter } from "../../letter";
 import { paginateLetter } from "../scenes/letter.model";
+import { stopShows } from "../stops";
 import { buildRide, HERO_TAGS, letterBeat, rideClock, rideDuration, rideFrame } from "./model";
 import { type Box, type Solid, scenePrims } from "./prims";
 import { closingPerch } from "./stations/closing";
@@ -24,9 +25,10 @@ test("the ride has the player's timeline shape and a duration to match", () => {
   // Every kind in the story's order, the letter once for each of its pages.
   const pages = m.stops.filter((s) => s.kind === "letter").length;
   expect(pages).toBe(paginateLetter(congratsLetter(sampleRecap), f).length);
-  expect(m.stops.map((s) => s.kind).filter((kind, i, all) => kind !== all[i - 1])).toEqual([
-    ...RIDE_KINDS,
-  ]);
+  expect(m.stops.map((s) => s.kind).filter((kind, i, all) => kind !== all[i - 1])).toEqual(
+    // The sample has no clear commit peak, so no hours stop.
+    RIDE_KINDS.filter((kind) => stopShows(kind, sampleRecap)),
+  );
   expect(m.timeline.stopFrames).toHaveLength(m.stops.length);
   expect(rideDuration(sampleRecap, f, "video")).toBe(m.timeline.durationInFrames);
   expect(m.gates).toHaveLength(12);

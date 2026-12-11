@@ -2,12 +2,13 @@ import { expect, test } from "bun:test";
 import { emptyRecap } from "../../fixtures/edge-recaps";
 import { sampleRecap } from "../../fixtures/sample-recap";
 import { buildCity } from "../city";
-import type { StopKind } from "../stops";
+import { buildStops, type StopKind, stopShows } from "../stops";
 import { RIDE_KINDS, rideStops } from "./stops";
 import { FIRST_PLATFORM, PLAZA_AHEAD, terminus, turning } from "./track";
 
-// The ride draws its stops in the story's order; a letter page past the first is left out here.
-const KINDS: StopKind[] = [...RIDE_KINDS];
+// The ride draws the sample's stops in the story's order; a letter page past the first is left
+// out here. The sample has no clear commit peak, so no hours stop.
+const KINDS: StopKind[] = RIDE_KINDS.filter((kind) => stopShows(kind, sampleRecap));
 
 test("the ride keeps the story's order and only the stations it can draw", () => {
   // Without the letter, as the public page plays it.
@@ -37,9 +38,7 @@ test("the letter's pages all stop at one place, with a plaza, before the terminu
 });
 
 test("stations run forward along the rail and never share a place", () => {
-  const s = rideStops(sampleRecap, buildCity(sampleRecap))
-    .filter((x) => x.kind !== "city")
-    .map((x) => x.s);
+  const s = rideStops(sampleRecap, buildCity(sampleRecap)).map((x) => x.s);
   for (let i = 1; i < s.length; i++) expect(s[i] ?? 0).toBeGreaterThan(s[i - 1] ?? 0);
 });
 
@@ -49,17 +48,10 @@ test("the ride starts on the first platform and ends at the terminus", () => {
   expect(stops.at(-1)?.s).toBeCloseTo(terminus(53));
 });
 
-test("the city overview waits between its neighbours and has no plaza", () => {
-  const stops = rideStops(sampleRecap, buildCity(sampleRecap));
-  const i = stops.findIndex((x) => x.kind === "city");
-  expect(stops[i]?.s).toBeCloseTo(((stops[i - 1]?.s ?? 0) + (stops[i + 1]?.s ?? 0)) / 2);
-  expect(stops[i]?.plaza).toBe(false);
-});
-
 test("only chapters with a hero get a plaza", () => {
   const stops = rideStops(sampleRecap, buildCity(sampleRecap));
   expect(stops.filter((s) => s.plaza).map((s) => s.kind)).toEqual(
-    KINDS.filter((kind) => !["hello", "city", "closing"].includes(kind)),
+    KINDS.filter((kind) => !["hello", "closing"].includes(kind)),
   );
 });
 
@@ -73,9 +65,9 @@ test("a plaza on a turn stands outside it, and on a straight run neighbours take
   expect(plazas.some((plaza) => turning(plaza.s) !== 0)).toBe(true);
 });
 
-test("an empty year still gets every station it has something to say at", () => {
-  // All but the busiest day: an empty year has none, and the story has no stop for it.
-  expect(rideStops(emptyRecap, buildCity(emptyRecap)).map((s) => s.kind)).toEqual(
-    KINDS.filter((kind) => kind !== "busiest"),
+test("an empty year still gets a station for every stop it shows", () => {
+  const city = buildCity(emptyRecap);
+  expect(rideStops(emptyRecap, city).map((s) => s.kind)).toEqual(
+    buildStops(emptyRecap, city).map((s) => s.kind),
   );
 });

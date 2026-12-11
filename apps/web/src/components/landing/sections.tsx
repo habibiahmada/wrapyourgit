@@ -5,6 +5,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { Art } from "@/components/art";
 import { SignInNote } from "@/components/site/sign-in-note";
+import { ACT_KINDS } from "./acts";
 import { FrameReel } from "./frame-reel";
 import { ACT_IMAGES, RIDE_IMAGES } from "./frames";
 import { MiniIsoCluster } from "./iso-backdrop";
@@ -22,35 +23,39 @@ const lead = "max-w-xl text-lg text-muted";
 /** The world's stops in story order: the object keeps STOP_TITLES' declaration order. */
 const STOPS = Object.entries(STOP_TITLES);
 
+/** The stops of `kinds`, in story order, with their titles. */
+const stopsOf = (kinds: readonly string[]) => STOPS.filter(([kind]) => kinds.includes(kind));
+
 /**
- * The 14 stops grouped into 3 narrative acts so the viewer reads 3 clear cards instead of a
- * 14-item wall. Each card shows a wide 16:9 scene from the city plus its real stops from
- * `STOP_TITLES`.
+ * The stops grouped into 3 narrative acts so the viewer reads 3 clear cards instead of a
+ * 19-item wall. Each card shows a wide 16:9 scene plus its real stops from `STOP_TITLES`,
+ * picked by kind (acts.ts) so a stop that moves never lands in the wrong act.
  */
 const STORY_ACTS = [
   {
     act: "Act 01",
-    title: "Arrival & the city grid",
-    summary: "Your first day, then every day of the year rising into a city, up to your busiest.",
+    title: "Arrival & your rhythm",
+    summary: "Your first day, the days you showed up, your streak and your busiest month and day.",
     image: ACT_IMAGES[0],
     imageAlt: "Act 01 scene: Cell arriving at the contribution city grid",
-    stops: STOPS.slice(0, 5),
+    stops: stopsOf(ACT_KINDS[0]),
   },
   {
     act: "Act 02",
-    title: "Rhythm, craft & community",
-    summary: "Your weekdays, your languages, your projects, stars, pull requests and reviews.",
+    title: "Craft & community",
+    summary:
+      "Your languages, your top repository, the repos you loved, stars, reviews and pull requests.",
     image: ACT_IMAGES[1],
     imageAlt: "Act 02 scene: weekday rhythm train, language orchard and project crates",
-    stops: STOPS.slice(5, 10),
+    stops: stopsOf(ACT_KINDS[1]),
   },
   {
     act: "Act 03",
-    title: "Identity, comparison & letter",
-    summary: "Your archetype, this year against last, and a letter from Cell.",
+    title: "Growth, identity & letter",
+    summary: "This year against last, your archetype, and a letter from Cell.",
     image: ACT_IMAGES[2],
     imageAlt: "Act 03 scene: developer archetype spotlight and closing fireworks",
-    stops: STOPS.slice(10, 14),
+    stops: stopsOf(ACT_KINDS[2]),
   },
 ] as const;
 

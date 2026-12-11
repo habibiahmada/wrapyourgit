@@ -70,12 +70,9 @@ export function buildRideTimeline(
   stops.forEach((stop, i) => {
     const prev = stops[i - 1];
     const distance = prev ? Math.abs(stop.s - prev.s) : 0;
-    // The camera climbs to the overview and comes down from it: a long way, whatever the rail's distance.
-    const far = stop.kind === "city" || prev?.kind === "city";
-    const seconds = far
-      ? MOVE_MAX_SECONDS
-      : MOVE_MIN_SECONDS +
-        (MOVE_MAX_SECONDS - MOVE_MIN_SECONDS) * Math.min(1, distance / MOVE_SATURATION);
+    const seconds =
+      MOVE_MIN_SECONDS +
+      (MOVE_MAX_SECONDS - MOVE_MIN_SECONDS) * Math.min(1, distance / MOVE_SATURATION);
     // A letter's pages share a place: nothing travels, so the move is the page sliding in alone.
     const page = Boolean(prev) && distance === 0 && stop.kind === "letter";
     const travel = !prev

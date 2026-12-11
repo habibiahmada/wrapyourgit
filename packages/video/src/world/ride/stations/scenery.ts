@@ -84,7 +84,7 @@ const THEMES: Partial<Record<StopKind, Theme>> = {
     accent: "#e3b341",
   },
   // Offices lit late.
-  busiest: {
+  "busiest-day": {
     walls: ["#30476b", "#3d2f5c", "#2d4a5a"],
     floors: [4, 7],
     lit: 0.62,
@@ -92,7 +92,7 @@ const THEMES: Partial<Record<StopKind, Theme>> = {
     accent: "#ff7b72",
   },
   // A town hall with its clock.
-  rhythm: {
+  weekday: {
     walls: ["#4a3f6b", "#30476b", "#3b4a5c"],
     floors: [3, 6],
     lit: 0.35,
@@ -108,7 +108,7 @@ const THEMES: Partial<Record<StopKind, Theme>> = {
     accent: "#79c0ff",
   },
   // Warehouses with roller doors.
-  projects: {
+  "top-repo": {
     walls: ["#6b4a3a", "#4a535e", "#5a4634"],
     floors: [2, 4],
     lit: 0.25,
@@ -116,7 +116,7 @@ const THEMES: Partial<Record<StopKind, Theme>> = {
     accent: "#ff9a5c",
   },
   // Cafés under awnings. The stars over the observatory are gold, so the windows are not.
-  community: {
+  stars: {
     walls: ["#8a3d63", "#30476b", "#5b4a8a"],
     floors: [3, 6],
     lit: 0.3,
@@ -125,7 +125,7 @@ const THEMES: Partial<Record<StopKind, Theme>> = {
     accent: "#ff7ab6",
   },
   // The airfield's buildings, a light on the tallest.
-  engineering: {
+  reviews: {
     walls: ["#3b4a5c", "#2d4a5a", "#4a535e"],
     floors: [2, 5],
     // Few lights: the planes fly in front of these walls.
@@ -134,7 +134,7 @@ const THEMES: Partial<Record<StopKind, Theme>> = {
     accent: "#79c0ff",
   },
   // A sports quarter.
-  versus: {
+  growth: {
     walls: ["#4a535e", "#30476b", "#6b4a3a"],
     floors: [3, 6],
     lit: 0.35,

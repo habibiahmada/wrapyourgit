@@ -51,21 +51,29 @@ describe("world sounds", () => {
     }
   });
 
-  test("each scene arrives with its own sound; the city has none", () => {
-    expect(arrivalSound("hello")).toBe("hello");
-    expect(arrivalSound("first-day")).toBe("sprout");
-    expect(arrivalSound("private")).toBe("lock");
-    expect(arrivalSound("busiest")).toBe("flag");
-    expect(arrivalSound("rhythm")).toBe("chug");
-    expect(arrivalSound("languages")).toBe("bloom");
-    expect(arrivalSound("projects")).toBe("crate");
-    expect(arrivalSound("community")).toBe("twinkle");
-    expect(arrivalSound("engineering")).toBe("landing");
-    expect(arrivalSound("archetype")).toBe("spotlight");
-    expect(arrivalSound("versus")).toBe("seesaw");
-    expect(arrivalSound("letter")).toBe("page");
-    expect(arrivalSound("closing")).toBe("firework");
-    expect(arrivalSound("city")).toBeNull();
+  test("each moment arrives with its own sound", () => {
+    const expected: Record<StopKind, ReturnType<typeof arrivalSound>> = {
+      hello: "hello",
+      "first-day": "sprout",
+      "active-days": "chug",
+      streak: "flag",
+      "busiest-month": "flag",
+      "busiest-day": "flag",
+      weekday: "chug",
+      hours: "twinkle",
+      private: "lock",
+      languages: "bloom",
+      "top-repo": "crate",
+      starred: "twinkle",
+      stars: "twinkle",
+      reviews: "landing",
+      prs: "crate",
+      growth: "seesaw",
+      archetype: "spotlight",
+      letter: "page",
+      closing: "firework",
+    };
+    for (const kind of STOP_KINDS) expect(arrivalSound(kind)).toBe(expected[kind]);
   });
 
   test("an in-place move (a page turn) plays no travel sound", () => {
@@ -76,9 +84,9 @@ describe("world sounds", () => {
 
 describe("edge and video sounds", () => {
   const stops = (kinds: StopKind[]): Pick<Stop, "kind">[] => kinds.map((kind) => ({ kind }));
-  // hello, city, letter-1, letter-2, letter-3, closing
+  // hello, streak, letter-1, letter-2, letter-3, closing
   const world = {
-    stops: stops(["hello", "city", "letter", "letter", "letter", "closing"]),
+    stops: stops(["hello", "streak", "letter", "letter", "letter", "closing"]),
     timeline: {
       stopFrames: [0, 40, 80, 120, 160, 200],
       moveFrames: [0, 40, 40, 33, 33, 40],
@@ -110,10 +118,10 @@ describe("edge and video sounds", () => {
     });
   });
 
-  test("arriving at the city has no arrival sound", () => {
+  test("arriving at a moment plays its sound", () => {
     expect(edgeSounds(world.timeline, world.stops, 0, 1)).toEqual({
       travel: "rails",
-      arrival: null,
+      arrival: "flag",
     });
   });
 
@@ -121,6 +129,7 @@ describe("edge and video sounds", () => {
     expect(videoSounds(world)).toEqual([
       { frame: 0, sound: "hello" },
       { frame: 0, sound: "rails", frames: 40 },
+      { frame: 40, sound: "flag" },
       { frame: 40, sound: "rails", frames: 40 },
       { frame: 80, sound: "page" },
       { frame: 120, sound: "page" },
