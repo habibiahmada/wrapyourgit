@@ -1,6 +1,16 @@
 import { expect, test } from "bun:test";
 import { mixHex } from "./palette";
-import { type Box, fitText, type Prim, RIM_LIGHT, RIM_TINT, SHADE, scenePrims } from "./prims";
+import {
+  type Box,
+  fitText,
+  HALO_ALPHA,
+  HALO_MIN_PX,
+  type Prim,
+  RIM_LIGHT,
+  RIM_TINT,
+  SHADE,
+  scenePrims,
+} from "./prims";
 import { projectPoint, type RideCamera } from "./project";
 
 const tone = { top: "#111111", left: "#222222", right: "#333333" };
@@ -319,4 +329,32 @@ test("a turned box is shaded from its own bottom edge", () => {
     const [a, b, c, d] = p.pts.map(([, y]) => y);
     expect(Math.min(a ?? 0, b ?? 0)).toBeGreaterThan(Math.max(c ?? 0, d ?? 0));
   }
+});
+
+test("a glowing box has a halo just behind it, in its top colour", () => {
+  const lamp: Box = { ...box, tone: { ...tone, top: "#ffd866" }, lit: true, glow: true };
+  const prims = scenePrims([lamp], cam, frame, clear);
+  const halos = prims.filter((p) => p.kind === "halo");
+  expect(halos).toHaveLength(1);
+  const halo = halos[0];
+  if (halo?.kind !== "halo") throw new Error("no halo");
+  expect(halo.color).toBe("#ffd866");
+  expect(halo.alpha).toBe(HALO_ALPHA);
+  for (const p of polys(prims)) expect(halo.depth).toBeGreaterThan(p.depth);
+  // Centred on the box as it is seen.
+  const centre = projectPoint([0.5, 0.5, 0.5], cam, frame);
+  expect(halo.x).toBeCloseTo(centre?.[0] ?? Number.NaN, 0);
+  expect(halo.y).toBeCloseTo(centre?.[1] ?? Number.NaN, 0);
+});
+
+test("a halo too small to see is not drawn", () => {
+  const small: Box = { ...box, size: [0.01, 0.01, 0.01], glow: true };
+  expect(scenePrims([small], cam, frame, clear).filter((p) => p.kind === "halo")).toEqual([]);
+  const seen = scenePrims([{ ...box, glow: true }], cam, frame, clear).find((p) => p.kind === "halo");
+  expect(seen?.kind === "halo" ? 2 * seen.r : 0).toBeGreaterThanOrEqual(HALO_MIN_PX);
+});
+
+test("a lit box without glow has no halo", () => {
+  const prims = scenePrims([{ ...box, lit: true }], cam, frame, clear);
+  expect(prims.filter((p) => p.kind === "halo")).toEqual([]);
 });

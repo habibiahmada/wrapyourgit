@@ -224,7 +224,7 @@ export function land(
             part(c, 0, 0, 0, 0.14, [0.12, 0.12, 2.3], TONE.dark, { edge: false, tag: "prop" }),
           );
           objects.push(
-            part(c, 0, 0, 0, 2.44, [0.36, 0.36, 0.24], TONE.lamp, { lit: true, tag: "prop" }),
+            part(c, 0, 0, 0, 2.44, [0.36, 0.36, 0.24], TONE.lamp, { lit: true, glow: true, tag: "prop" }),
           );
         }
         const kind = random(`prop-${k}-${side}`);
@@ -278,7 +278,11 @@ export function land(
       }),
     );
     objects.push(
-      railBox(s, lateral, 3.3, [0.34, 0.34, 0.34], TONE.lamp, { lit: true, tag: "beacon-cap" }),
+      railBox(s, lateral, 3.3, [0.34, 0.34, 0.34], TONE.lamp, {
+        lit: true,
+        glow: true,
+        tag: "beacon-cap",
+      }),
     );
   }
 

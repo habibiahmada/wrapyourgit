@@ -41,6 +41,11 @@ export type Box = {
   edge?: boolean;
   /** Skip the fog: lit things stay bright far away. */
   lit?: boolean;
+  /**
+   * A soft halo round it: lamps only. Not every `lit` box, since large lit things (the envelope,
+   * the trophy) would glow far too much, and the first Blender take was rejected as too bright.
+   */
+  glow?: boolean;
   /** Edges only, no fill: a day that has not happened. */
   outline?: boolean;
   decals?: Decal[];
@@ -143,6 +148,15 @@ const UNDER = 10_000;
 export const SHADE = 0.14;
 export const RIM_LIGHT = 0.3;
 export const RIM_TINT = "#c8f7d2";
+/** A lamp's halo: its radius over the box's own half-size on screen, and its strength. */
+export const HALO_REACH = 2.4;
+export const HALO_ALPHA = 0.28;
+/**
+ * A halo smaller than this across, in pixels, is not drawn: it reads as part of its lamp anyway,
+ * and from the city overview there are dozens of them, which pushed a frame past its polygon budget
+ * (model.test.ts).
+ */
+export const HALO_MIN_PX = 16;
 /** A puff nearer than this would cover the view. */
 const BALL_NEAR = 3;
 const CAP_HEIGHT = 0.7;
@@ -289,6 +303,23 @@ export function scenePrims(
       const spread = (reach * lens.focal) / (middle[2] - reach);
       if (mx < -spread || mx > frame.width + spread || my < -spread || my > frame.height + spread) {
         continue;
+      }
+    }
+
+    if (solid.glow && middle[2] > reach) {
+      const r = (HALO_REACH * reach * lens.focal) / middle[2];
+      if (2 * r >= HALO_MIN_PX) {
+        const [hx, hy] = lens.toScreen(middle);
+        prims.push({
+          kind: "halo",
+          x: hx,
+          y: hy,
+          r,
+          color: solid.tone.top,
+          alpha: HALO_ALPHA,
+          // Behind every face of its own box, so the lamp is drawn over its glow.
+          depth: middle[2] + reach + 0.01,
+        });
       }
     }
 

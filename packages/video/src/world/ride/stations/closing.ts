@@ -314,6 +314,7 @@ function buffers(c: V3, yaw: number): Solid[] {
     out.push(
       part(c, yaw, 3.4, dy, 0.9, [0.34, 0.34, 0.14], TONE.lamp, {
         lit: true,
+        glow: true,
         edge: false,
         tag: "buffer",
       }),
@@ -351,6 +352,7 @@ function slab(c: V3, yaw: number): Solid[] {
         part(c, yaw, dx, dy, PLAZA_TOP, [0.22, 0.22, 0.5], TONE.dark, { tag: "bollard" }),
         part(c, yaw, dx, dy, PLAZA_TOP + 0.5, [0.26, 0.26, 0.12], TONE.lamp, {
           lit: true,
+          glow: true,
           edge: false,
           tag: "bollard",
         }),
@@ -487,7 +489,7 @@ function bunting(c: V3, yaw: number, z: number, loop: number): Solid[] {
           z + 2.8 + (GATE.lift - 2.8) * tb - 0.55 * Math.sin(tb * Math.PI) - 0.1,
           [0.12, 0.12, 0.12],
           on ? TONE.lamp : toneOf("#6e5a2a"),
-          { lit: on, edge: false },
+          { lit: on, glow: on, edge: false },
         ),
       );
     }

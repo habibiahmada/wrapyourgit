@@ -316,7 +316,7 @@ function lamp(ctx: StationContext, dx: number, dy: number): Solid[] {
   const { c, yaw } = ctx;
   return [
     part(c, yaw, dx, dy, 0, [0.12, 0.12, 2.1], TONE.dark, { edge: false, tag: "scenery" }),
-    part(c, yaw, dx, dy, 2.1, [0.4, 0.4, 0.2], TONE.lamp, { lit: true, tag: "scenery" }),
+    part(c, yaw, dx, dy, 2.1, [0.4, 0.4, 0.2], TONE.lamp, { lit: true, glow: true, tag: "scenery" }),
   ];
 }
 
