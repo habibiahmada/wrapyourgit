@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { TONE } from "./palette";
-import type { Ball } from "./prims";
-import { crown } from "./soft";
+import type { Ball, Box } from "./prims";
+import { contactShadows, crown } from "./soft";
 
 const c: [number, number, number] = [10, 20, 0];
 
@@ -31,4 +31,42 @@ test("a crown turns with its group", () => {
   expect(straight.c[1]).toBeCloseTo(20);
   expect(turned.c[0]).toBeCloseTo(10);
   expect(turned.c[1]).toBeCloseTo(22);
+});
+
+const floor = 0.3;
+const standing: Box = {
+  kind: "box",
+  at: [2, 3, floor],
+  size: [1, 2, 1.5],
+  tone: TONE.plaza,
+  yaw: 0.4,
+  pivot: [5, 5],
+  tag: "hero",
+};
+
+test("a box standing on the floor gets a slightly larger shadow under it", () => {
+  const [shadow] = contactShadows([standing], floor);
+  expect(shadow?.at).toEqual([1.88, 2.88, floor + 0.005]);
+  expect(shadow?.size).toEqual([1.24, 2.24, 0.01]);
+  expect(shadow?.under).toBe(1);
+  expect(shadow?.edge).toBe(false);
+  expect(shadow?.tag).toBe("shadow");
+});
+
+test("a box above the floor gets none", () => {
+  expect(contactShadows([{ ...standing, at: [2, 3, floor + 1.2] }], floor)).toEqual([]);
+});
+
+test("the plaza, slabs and thin posts get none", () => {
+  expect(contactShadows([{ ...standing, tag: "plaza" }], floor)).toEqual([]);
+  expect(contactShadows([{ ...standing, under: 2 }], floor)).toEqual([]);
+  expect(contactShadows([{ ...standing, size: [0.12, 0.12, 2] }], floor)).toEqual([]);
+});
+
+test("a turned box's shadow turns with it, about the same point", () => {
+  const [shadow] = contactShadows([standing], floor);
+  expect(shadow?.yaw).toBe(0.4);
+  expect(shadow?.pivot).toEqual([5, 5]);
+  const [plain] = contactShadows([{ ...standing, yaw: 0, pivot: undefined }], floor);
+  expect(plain?.pivot).toEqual([2.5, 4]);
 });

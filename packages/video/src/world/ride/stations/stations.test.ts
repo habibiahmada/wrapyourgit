@@ -1058,3 +1058,9 @@ test("plaza lamps glow, and only lamp-coloured boxes do", () => {
   expect(lamps.length).toBeGreaterThan(0);
   for (const lamp of lamps) expect(lamp.glow).toBe(true);
 });
+
+test("a station's hero casts contact shadows on its plaza", () => {
+  expect(boxes(build("community", sampleRecap), "shadow").length).toBeGreaterThan(0);
+  // The overview's city has no plaza, so nothing to cast on.
+  expect(boxes(build("city", sampleRecap), "shadow")).toHaveLength(0);
+});

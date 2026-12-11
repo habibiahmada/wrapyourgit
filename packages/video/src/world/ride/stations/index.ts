@@ -1,5 +1,6 @@
 import type { StopKind } from "../../stops";
 import type { Box } from "../prims";
+import { contactShadows } from "../soft";
 import { archetype } from "./archetype";
 import { busiest } from "./busiest";
 import { city } from "./city";
@@ -44,7 +45,10 @@ const inTown =
   (ctx) => {
     const solids = station(ctx);
     const slab = solids.find((s): s is Box => s.kind === "box" && s.tag === "plaza");
-    return slab ? [...solids, ...scenery(ctx, kind, slab.size[0], slab.size[1])] : solids;
+    if (!slab) return solids;
+    // Shadows under the hero only: the town's buildings stand on their own street.
+    const shadows = contactShadows(solids, slab.at[2] + slab.size[2]);
+    return [...solids, ...shadows, ...scenery(ctx, kind, slab.size[0], slab.size[1])];
   };
 
 /** What each stop draws: its hero, and the town round its plaza. */

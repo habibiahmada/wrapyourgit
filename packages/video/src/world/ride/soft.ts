@@ -3,9 +3,9 @@
  * instead of stacked blocks, as the maintainer asked of the Blender renders ("jangan kebanyakan
  * kotak"). Buildings, cars, the train and Cell stay boxes.
  */
-import { TONE } from "./palette";
+import { TONE, toneOf } from "./palette";
 import { placed } from "./place";
-import type { Ball } from "./prims";
+import type { Ball, Box, Solid } from "./prims";
 import type { V3 } from "./project";
 
 /**
@@ -37,4 +37,39 @@ export function crown(
     ball(0, -0.25 * s, 1.15 * s, 0.42 * s, TONE.leafTop.top),
     ball(0.1 * s, 0.25 * s, 1.1 * s, 0.42 * s, TONE.leafTop.top),
   ];
+}
+
+/** How far a contact shadow reaches past its box on each side, and how it is coloured. */
+const SHADOW_SPREAD = 0.12;
+const SHADOW = toneOf("#1a2029");
+/** A box narrower than this (a pole, a post) casts no shadow worth drawing. */
+const SHADOW_MIN_SIDE = 0.3;
+
+/**
+ * A dark footprint under every box that stands on the floor at `floorZ`, a little larger than
+ * the box, so a hero sits on its plaza instead of floating over it (the renders' contact shadow).
+ * Slabs (`under`) and the plaza itself cast none.
+ */
+export function contactShadows(solids: readonly Solid[], floorZ: number): Box[] {
+  const out: Box[] = [];
+  for (const s of solids) {
+    if (s.kind !== "box" || s.under !== undefined || s.outline) continue;
+    if (s.tag === "plaza" || s.tag === "step" || s.tag === "shadow") continue;
+    const [x, y, z] = s.at;
+    const [w, d] = s.size;
+    if (Math.abs(z - floorZ) >= 0.01 || w < SHADOW_MIN_SIDE || d < SHADOW_MIN_SIDE) continue;
+    out.push({
+      kind: "box",
+      at: [x - SHADOW_SPREAD, y - SHADOW_SPREAD, floorZ + 0.005],
+      size: [w + 2 * SHADOW_SPREAD, d + 2 * SHADOW_SPREAD, 0.01],
+      tone: SHADOW,
+      yaw: s.yaw ?? 0,
+      // The box's own turning point, so the shadow turns with it and stays under it.
+      pivot: s.pivot ?? [x + w / 2, y + d / 2],
+      edge: false,
+      under: 1,
+      tag: "shadow",
+    });
+  }
+  return out;
 }
