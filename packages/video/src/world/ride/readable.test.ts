@@ -83,8 +83,12 @@ function check(data: RecapData) {
     const where = `${rest.id} ${rest.kind}`;
     if (rest.kind === "first-day") {
       const day = firstDayModel(data);
+      // The calendar page prints the month and the day apart; the day is its headline.
       if (day)
-        expect({ where, value: biggest(rest.texts, day.date) / rest.short >= HEADLINE }).toEqual({
+        expect({
+          where,
+          value: biggest(rest.texts, day.date.split(" ")[1] ?? "") / rest.short >= HEADLINE,
+        }).toEqual({
           where,
           value: true,
         });

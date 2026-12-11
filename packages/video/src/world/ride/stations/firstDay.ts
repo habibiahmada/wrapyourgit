@@ -1,9 +1,18 @@
 import type { RecapData } from "@wyg/schema";
 import { firstDayModel } from "../../scenes/firstDay.model";
-import { heat, LIT, TONE } from "../palette";
-import type { Decal, FaceText, Solid } from "../prims";
+import { heat, LIT, TONE, toneOf } from "../palette";
+import type { Decal, Solid } from "../prims";
 import { PLAZA } from "../track";
-import { NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import {
+  calendarPage,
+  NEAR_ENOUGH,
+  nameBoard,
+  type PageSize,
+  PLAZA_TOP,
+  part,
+  plaza,
+  type Station,
+} from "./kit";
 
 /** Whether the cells are laid right to left on the face toward the rail, so weeks read left to right on screen. */
 const FLIP_NEAR = false;
@@ -15,10 +24,18 @@ const WALL = { wide: WEEKS * CELL + 0.5, thick: 0.2, tall: 7 * CELL + 0.5, lift:
 /** A day with nothing, the first day with something, and a day the story has not come to yet. */
 const EMPTY = "#444c56";
 const TO_COME = "#1f2630";
-/** The pole of the flag stands at the wall's other end, clear of the first weeks. */
-const POLE = -1.6;
-/** The flag: wide and tall enough for its date to be a headline from the back of the plaza. */
-const FLAG = { wide: 3.2, tall: 2.0 };
+/** The calendar page stands at the wall's other end, clear of the first weeks, a step toward the rail. */
+const PAGE_AT = { along: -1.9, toward: 0.5 };
+/** The page: large enough for its date to be a headline from the back of the plaza. */
+const PAGE: PageSize = { wide: 2.4, thick: 0.45, tall: 3.0, band: 0.24 };
+/** The plinth's steps, bottom to top: each one's side and height. */
+const STEPS = [
+  { side: 2.9, tall: 0.14 },
+  { side: 2.5, tall: 0.14 },
+  { side: 2.1, tall: 0.14 },
+];
+/** The pale stone of the plinth and the wall's frame, as in the approved render (firstday2). */
+const STONE = toneOf("#b8c0c8");
 const easeOut = (t: number) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3;
 
 /**
@@ -54,10 +71,10 @@ export function firstWeeks(
 /**
  * The first square of the year. Behind the plaza stands the start of the contribution graph as a
  * wall: the days before the first contribution empty, that day lit green as the train comes to
- * rest, the rest still dim. The same square lies large on a plinth in front of it, a flag beside
- * it carries its date and weekday. A
- * year with no contributions has a wall of empty days, an outline where the square would lie, no
- * flag, and a sign that says the graph is blank: there is no date to print.
+ * rest, the rest still dim, in a pale frame. The same square lies large on a stepped plinth in
+ * front of it, and a calendar page beside it carries its date and weekday. A year with no
+ * contributions has a wall of empty days, an outline where the square would lie, no page, and a
+ * sign that says the graph is blank: there is no date to print.
  */
 export const firstDay: Station = (ctx) => {
   const { data, c, yaw, build, stop } = ctx;
@@ -96,37 +113,38 @@ export const firstDay: Station = (ctx) => {
         tag: "wall-foot",
         edge: false,
       }),
-      part(
-        c,
-        yaw,
-        WALL.at,
-        far,
-        PLAZA_TOP + WALL.lift,
-        [WALL.wide, WALL.thick, WALL.tall],
-        TONE.ink,
-        {
-          tag: "graph-wall",
-          lit: true,
-          decals: [
-            { on: "sides", rect: [0, 0, 1, 0.03], fill: LIT },
-            ...cells(stop.side === 1 ? "left" : "right", FLIP_NEAR),
-            ...cells(stop.side === 1 ? "right" : "left", !FLIP_NEAR),
-          ],
-        },
-      ),
+      part(c, yaw, WALL.at, far, PLAZA_TOP + WALL.lift, [WALL.wide, WALL.thick, WALL.tall], STONE, {
+        tag: "graph-wall",
+        lit: true,
+        decals: [
+          // The graph is a dark panel in the pale frame, under a green top.
+          {
+            on: "sides",
+            rect: [0.12 / WALL.wide, 0.12 / WALL.tall, 1 - 0.12 / WALL.wide, 1 - 0.12 / WALL.tall],
+            fill: "#161b22",
+          },
+          { on: "top", rect: [0, 0, 1, 1], fill: "#2ea043" },
+          ...cells(stop.side === 1 ? "left" : "right", FLIP_NEAR),
+          ...cells(stop.side === 1 ? "right" : "left", !FLIP_NEAR),
+        ],
+      }),
     );
   }
 
-  // The square itself, large, on a plinth in front of the wall.
-  out.push(
-    part(c, yaw, WALL.at, 0.2 * stop.side, PLAZA_TOP, [2.5, 2.5, 0.14], TONE.dark, {
-      tag: "plinth",
-      under: 1,
-    }),
-  );
+  // The square itself, large, on a stepped plinth in front of the wall.
+  let deck = PLAZA_TOP;
+  for (const step of STEPS) {
+    out.push(
+      part(c, yaw, WALL.at, 0.2 * stop.side, deck, [step.side, step.side, step.tall], STONE, {
+        tag: "plinth",
+        under: 1,
+      }),
+    );
+    deck += step.tall;
+  }
   if (!model) {
     out.push(
-      part(c, yaw, WALL.at, 0.2 * stop.side, PLAZA_TOP + 0.14, [1.9, 1.9, 0.3], TONE.dim, {
+      part(c, yaw, WALL.at, 0.2 * stop.side, deck, [1.7, 1.7, 0.3], TONE.dim, {
         tag: "first-square",
         outline: true,
       }),
@@ -140,38 +158,26 @@ export const firstDay: Station = (ctx) => {
     return out;
   }
   out.push(
-    part(c, yaw, WALL.at, 0.2 * stop.side, PLAZA_TOP + 0.14, [1.9, 1.9, 0.34], heat(3), {
+    part(c, yaw, WALL.at, 0.2 * stop.side, deck, [1.7, 1.7, 0.34], heat(3), {
       tag: "first-square",
       lit: true,
       decals: [{ on: "top", rect: [0.12, 0.12, 0.88, 0.88], fill: "#56e070" }],
     }),
   );
 
-  // The flag goes up its pole over the last half of the build; its words are the model's own.
-  const raised = easeOut((build - 0.5) / 0.5);
-  out.push(
-    part(c, yaw, POLE, 0, PLAZA_TOP, [0.16, 0.16, 4.6], TONE.mid, { tag: "pole", edge: false }),
-  );
-  if (raised > 0) {
-    const texts: FaceText[] = (["left", "right"] as const).flatMap((on): FaceText[] => [
-      { on, rect: [0.05, 0.42, 0.95, 0.95], text: model.date, fill: "#ffffff" },
-      { on, rect: [0.08, 0.08, 0.92, 0.38], text: model.weekday, fill: "#7ee08f", weight: 700 },
-    ]);
+  // The page is lowered onto its foot over the last half of the build; its words are the model's own.
+  const landed = easeOut((build - 0.5) / 0.5);
+  if (landed > 0) {
+    const [month = "", day = ""] = model.date.split(" ");
     out.push(
-      part(
+      ...calendarPage(
         c,
         yaw,
-        POLE - 0.08 - FLAG.wide / 2,
-        0,
-        PLAZA_TOP + 0.6 + 1.9 * raised,
-        [FLAG.wide, 0.1, FLAG.tall],
-        TONE.ink,
-        {
-          tag: "flag",
-          lit: true,
-          texts,
-          decals: [{ on: "sides", rect: [0, 0, 1, 0.05], fill: LIT }],
-        },
+        PAGE_AT.along,
+        PAGE_AT.toward * stop.side,
+        PLAZA_TOP + (1 - landed) * 5,
+        PAGE,
+        { month, day, weekday: model.weekday },
       ),
     );
   }
