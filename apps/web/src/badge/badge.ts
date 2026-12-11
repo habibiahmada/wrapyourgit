@@ -14,9 +14,9 @@ import { textWidth } from "./text-width";
  * pass the PUBLIC recap (loadPublicRecap) or null, and null draws the neutral image, the same for
  * a hidden, unknown or not-yet-fetched account so the image never tells them apart.
  *
- * Both play a short entrance once (under two seconds). Then only the card's archetype keeps moving,
- * the dashboard's own loop, by the maintainer's call like the snake (#211); everything else holds
- * still, and a reader who asks for reduced motion sees the still image.
+ * Both play a short entrance once (under two seconds), then hold still; a reader who asks for
+ * reduced motion sees the still image. The card's archetype is a Blender still (ADR-0039); it
+ * moved before (#211).
  */
 
 // The site's warm ink (DESIGN.md "Web"). Contrast measured with antislop's checker: fg 16.5:1 on
@@ -36,12 +36,8 @@ const FONT = "Mona Sans,-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Aria
  * The entrance: `.c` cells and `.w` calendar weeks fade in, `.v` values rise into place. The
  * resting state is the final one (`backwards` only paints the start before each delay ends), so a
  * renderer without CSS animation still shows the whole image.
- *
- * The archetype's `.dm` moving layer draws over its `.ds` still: in motion the still steps aside,
- * or its Cell would show behind the moving one; with reduced motion the moving layer goes. A
- * renderer without CSS draws both, the moving one on top.
  */
-const MOTION = `<style>@media (prefers-reduced-motion:no-preference){.c,.w{animation:wyg-in .4s ease-out backwards}.v{animation:wyg-up .5s ease-out backwards}.ds{visibility:hidden}}@media (prefers-reduced-motion:reduce){.dm{display:none}}@keyframes wyg-in{from{opacity:0}}@keyframes wyg-up{from{opacity:0;transform:translateY(4px)}}</style>`;
+const MOTION = `<style>@media (prefers-reduced-motion:no-preference){.c,.w{animation:wyg-in .4s ease-out backwards}.v{animation:wyg-up .5s ease-out backwards}}@keyframes wyg-in{from{opacity:0}}@keyframes wyg-up{from{opacity:0;transform:translateY(4px)}}</style>`;
 const delay = (seconds: number) => `style="animation-delay:${seconds.toFixed(2)}s"`;
 
 export { BADGE_SHOWS, type BadgeShow, type CardLayout, type CardSide, MAX_SHOWS };
@@ -280,22 +276,9 @@ function image(source: BadgeImage, x: number, y: number, width: number, height: 
   return `<image href="${source.href}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${width.toFixed(1)}" height="${height.toFixed(1)}"/>`;
 }
 
-/**
- * The archetype's diorama in the box given: the still, and over it the dashboard's base and
- * animated overlay, cropped to the box the still was trimmed to so the two line up (#211).
- */
+/** The archetype's diorama in the box given: one Blender still (ADR-0039). */
 function diorama(id: ArchetypeId, x: number, y: number, width: number, height: number): string {
-  const { diorama: still, motion } = ARCHETYPE_ART[id];
-  const { crop } = motion;
-  const layer = (href: string) =>
-    `<image href="${href}" width="${motion.width}" height="${motion.height}"/>`;
-  return [
-    `<g class="ds">${image(still, x, y, width, height)}</g>`,
-    `<svg class="dm" aria-hidden="true" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${width.toFixed(1)}" height="${height.toFixed(1)}" viewBox="${crop.x} ${crop.y} ${crop.width} ${crop.height}" preserveAspectRatio="none">`,
-    layer(motion.base),
-    layer(motion.frames),
-    "</svg>",
-  ].join("");
+  return image(ARCHETYPE_ART[id].diorama, x, y, width, height);
 }
 
 function svg(width: number, height: number, label: string, body: string): string {

@@ -18,13 +18,18 @@ export const LOOP_FRAMES = LOOP_SECONDS * BAKE_FPS;
 /** Cell's poses for the web pages (cutout-cell-*). */
 export type CellPose = "wave" | "cheer" | "think" | "proud" | "sleep";
 
-/** Web art, 1200 × 900 compositions: `public/art/<id>.webp` (loop) and `<id>.png` (still); a `skin-*` also has `<id>-base.webp` (ADR-0022). */
+/**
+ * Web art, 1200 × 900 compositions: `public/art/<id>.webp` (loop) and `<id>.png` (still), baked
+ * here. A `skin-*` (an archetype's city block) is a Blender still with the same files, baked by
+ * scripts/render-archetypes.ts (ADR-0039).
+ */
 export type WebArtId =
   | `cutout-cell-${CellPose}`
   | `cutout-${ArchetypeId}`
   | `skin-${ArchetypeId}`
   | "hero-cast";
 
+/** The web art baked from the three.js rig (scripts/render-art.ts). */
 export const WEB_ART_IDS = [
   "hero-cast",
   "cutout-cell-wave",
@@ -33,7 +38,6 @@ export const WEB_ART_IDS = [
   "cutout-cell-proud",
   "cutout-cell-sleep",
   ...archetypeIdSchema.options.map((id) => `cutout-${id}` as const),
-  ...archetypeIdSchema.options.map((id) => `skin-${id}` as const),
 ] as const satisfies readonly WebArtId[];
 
 /** Cell's head alone, for the letterhead: `public/art/head-cell.webp` and `.png`. */
