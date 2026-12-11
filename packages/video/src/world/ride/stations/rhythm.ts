@@ -12,10 +12,35 @@ const LOAD = { landscape: 1.6, portrait: 1.1, compact: 1.1 };
 /** How high the back row's siding is lifted when the wagons stand in two rows. */
 const TIER = 2.2;
 const easeOut = (t: number) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3;
+/** A crate in a load: about this tall, and how wide the seam between two crates is drawn. */
+const CRATE = 0.5;
+const SEAM = 0.025;
+
+/**
+ * The seams that make a load `tall` high read as a stack of crates, as in the approved render
+ * (rhythm2): three crates side by side and two deep, a row of them to each half unit of height.
+ * Paint, not boxes, so a full week of loads costs no more to draw than one block each.
+ */
+function crates(tall: number, seam: string): Decal[] {
+  const rows = Math.max(1, Math.round(tall / CRATE));
+  const out: Decal[] = [];
+  for (let k = 1; k < rows; k++) {
+    const v = k / rows;
+    out.push({ on: "sides", rect: [0, v - SEAM, 1, v + SEAM], fill: seam });
+  }
+  for (const u of [1 / 3, 2 / 3]) {
+    out.push({ on: "sides", rect: [u - SEAM / 2, 0, u + SEAM / 2, 1], fill: seam });
+    out.push({ on: "top", rect: [u - SEAM / 2, 0, u + SEAM / 2, 1], fill: seam });
+  }
+  out.push({ on: "top", rect: [0, 0.5 - SEAM, 1, 0.5 + SEAM], fill: seam });
+  out.push({ on: "front", rect: [0.5 - SEAM, 0, 0.5 + SEAM, 1], fill: seam });
+  out.push({ on: "back", rect: [0.5 - SEAM, 0, 0.5 + SEAM, 1], fill: seam });
+  return out;
+}
 
 /**
  * The week's rhythm: a siding with seven wagons, Sunday to Saturday. Each wagon's side carries
- * its day and its count, and its load is as tall as that weekday's share of the busiest one,
+ * its day and its count, and its load of crates is as tall as that weekday's share of the busiest one,
  * which is the bright one. A weekday with nothing carries nothing: an empty wagon, and a true 0.
  * The wagons are lowered on one after another as the train comes in, and the counts rise with
  * them. A wide frame keeps them in one row; a narrow one stands four on a siding behind and
@@ -123,6 +148,7 @@ export const rhythm: Station = (ctx) => {
       );
     }
     if (car.fill > 0) {
+      const high = LOAD[layout] * car.fill * landed;
       out.push(
         part(
           c,
@@ -130,21 +156,20 @@ export const rhythm: Station = (ctx) => {
           dx,
           dy,
           floor + 0.3 + BODY.tall + drop,
-          [BODY.long - 0.3, BODY.deep - 0.3, LOAD[layout] * car.fill * landed],
+          [BODY.long - 0.3, BODY.deep - 0.3, high],
           toneOf(car.busiest ? LIT : (GREENS[1] ?? LIT)),
           {
             tag: "cargo",
             lit: car.busiest,
-            // Strapped down: two bands over the load, and a lighter panel on its top.
+            // A stack of crates, a lighter green on its top.
             decals: fine
               ? [
-                  { on: "all", rect: [0.26, 0, 0.32, 1], fill: "#0e4429" },
-                  { on: "all", rect: [0.68, 0, 0.74, 1], fill: "#0e4429" },
                   {
                     on: "top",
-                    rect: [0.08, 0.1, 0.92, 0.9],
+                    rect: [0, 0, 1, 1],
                     fill: car.busiest ? "#56e070" : "#26a641",
                   },
+                  ...crates(high, "#0e4429"),
                 ]
               : [],
           },
