@@ -141,34 +141,59 @@ test("languages: the monitor stands on the plaza in every frame shape", () => {
   }
 });
 
-test("projects: one container per repository, stacked with the first at the bottom", () => {
+test("projects: one folder per repository, a shelf level each with the first at the bottom", () => {
   const stacks = projectsModel(sampleRecap).stacks;
   for (const layout of ["portrait", "compact", "landscape"] as const) {
     const city = buildCity(sampleRecap);
     const stop = rideStops(sampleRecap, city).find((x) => x.kind === "projects");
     if (!stop) throw new Error("no stop");
     const station = STATIONS.projects as NonNullable<typeof STATIONS.projects>;
-    const containers = boxes(
-      station(stationContext(sampleRecap, city, stop, 1, 0, 0, layout)),
-      "container",
-    );
-    expect(containers).toHaveLength(stacks.length);
-    // Each stands on the one before it: nothing floats and nothing shares space.
-    containers.forEach((box, i) => {
-      const below = containers[i - 1];
-      if (below) expect(box.at[2]).toBeCloseTo(below.at[2] + below.size[2]);
+    const solids = station(stationContext(sampleRecap, city, stop, 1, 0, 0, layout));
+    const folders = boxes(solids, "folder");
+    expect(folders).toHaveLength(stacks.length);
+    // A board under every level and one on top; each level stands on the board below it.
+    const boards = boxes(solids, "shelf-board").sort((a, b) => a.at[2] - b.at[2]);
+    expect(boards).toHaveLength(stacks.length + 1);
+    folders.forEach((box, i) => {
+      const board = boards[i] as Box;
+      expect(box.at[2]).toBeCloseTo(board.at[2] + board.size[2]);
+      expect((boards[i + 1] as Box).at[2]).toBeCloseTo(box.at[2] + box.size[2]);
     });
-    expect(printed([containers[0] as Box])).toContain(clip(stacks[0]?.label ?? "", 14));
+    // Four posts carry the shelf, as tall as it is.
+    const posts = boxes(solids, "shelf-post");
+    expect(posts).toHaveLength(4);
+    const top = boards.at(-1) as Box;
+    for (const post of posts)
+      expect(post.at[2] + post.size[2]).toBeCloseTo(top.at[2] + top.size[2]);
+    expect(printed([folders[0] as Box])).toContain(clip(stacks[0]?.label ?? "", 14));
   }
 });
 
-test("projects: a container's lit band is as long as its share of the largest repository", () => {
+test("projects: a folder is as long as its share of the largest repository", () => {
   const stacks = projectsModel(sampleRecap).stacks;
   const most = Math.max(...stacks.map((stack) => stack.commits));
-  boxes(build("projects", sampleRecap), "container").forEach((box, i) => {
-    const band = (box.decals ?? []).find((d) => d.on === "sides" && d.rect[0] === 0);
-    expect(band?.rect[2] ?? 0).toBeCloseTo((stacks[i]?.commits ?? 0) / most);
+  boxes(build("projects", sampleRecap), "folder").forEach((box, i) => {
+    const folder = (box.decals ?? []).find((d) => d.on === "sides" && d.rect[0] === 0);
+    expect(folder?.rect[2] ?? 0).toBeCloseTo((stacks[i]?.commits ?? 0) / most);
   });
+});
+
+test("projects: the shelf grows up out of the plaza and the folders slide in along it", () => {
+  const height = (progress: number) =>
+    Math.max(
+      0,
+      ...boxes(build("projects", sampleRecap, progress), "shelf-post").map(
+        (b) => b.at[2] + b.size[2],
+      ),
+    );
+  expect(height(0.1)).toBeLessThan(height(0.25));
+  expect(height(0.25)).toBeLessThan(height(1));
+  const length = (progress: number) => {
+    const first = boxes(build("projects", sampleRecap, progress), "folder")[0];
+    return (first?.decals ?? []).find((d) => d.on === "sides" && d.rect[0] === 0)?.rect[2] ?? 0;
+  };
+  expect(length(0.35)).toBeGreaterThan(0);
+  expect(length(0.35)).toBeLessThan(length(1));
 });
 
 test("languages: the monitor grows up out of the plaza and stands on its neck at rest", () => {
@@ -197,17 +222,17 @@ test("projects: every stack's label and exact commits are printed at rest, and c
   expect(printed(build("projects", sampleRecap, 0.3))).not.toContain(figure);
 });
 
-test("projects: no container is there before it lands, and none ever reads zero", () => {
-  expect(boxes(build("projects", sampleRecap, 0), "container")).toHaveLength(0);
+test("projects: no folder is there before it slides in, and none ever reads zero", () => {
+  expect(printed(boxes(build("projects", sampleRecap, 0), "folder"))).toEqual([]);
   for (const progress of [0.05, 0.2, 0.5, 0.8]) {
-    for (const text of printed(boxes(build("projects", sampleRecap, progress), "container"))) {
+    for (const text of printed(boxes(build("projects", sampleRecap, progress), "folder"))) {
       expect(text).not.toBe("0");
     }
   }
 });
 
 test("projects: long names are cut, an empty shelf says so", () => {
-  const labels = boxes(build("projects", busyRecap), "container").flatMap((b) =>
+  const labels = boxes(build("projects", busyRecap), "folder").flatMap((b) =>
     (b.texts ?? []).map((t) => t.text),
   );
   for (const label of labels.filter((text) => !/ commits?$/.test(text)))
@@ -217,7 +242,7 @@ test("projects: long names are cut, an empty shelf says so", () => {
     ...emptyRecap,
     repositories: { ...emptyRecap.repositories, top: [] },
   });
-  expect(boxes(empty, "container")).toHaveLength(0);
+  expect(boxes(empty, "folder")).toHaveLength(0);
   // The sign may break a long title over two rows.
   expect(printed(empty).join(" ")).toContain(none.empty ? none.title : "No repository commits yet");
 });
@@ -225,8 +250,8 @@ test("projects: long names are cut, an empty shelf says so", () => {
 test("projects: no station names a repository the data hides", () => {
   const hidden = withoutPrivateNames(sampleRecap);
   const model = projectsModel(hidden);
-  const text = printed(boxes(build("projects", hidden), "container"));
-  // A container prints on both of its long sides, so every name appears twice; the commits are not names.
+  const text = printed(boxes(build("projects", hidden), "folder"));
+  // A level prints on both of its long sides, so every name appears twice; the commits are not names.
   const names = [...new Set(text.filter((t) => !/ commits?$/.test(t)))].sort();
   expect(names).toEqual(model.stacks.map((stack) => clip(stack.label, 14)).sort());
 });
@@ -462,7 +487,7 @@ test("first-day: a year with no contributions has a wall of empty days, no calen
   expect(printed(all).join(" ")).toContain("A blank graph: no contributions this year");
 });
 
-test("the stations' fittings: a siding and couplings, a yard, a stepped fulcrum and spare weights", () => {
+test("the stations' fittings: a siding and couplings, folder tabs, a stepped fulcrum and spare weights", () => {
   // rhythm: one length of track for the one row, and a coupling between each pair of wagons.
   const week = build("rhythm", sampleRecap);
   expect(boxes(week, "siding")).toHaveLength(1);
@@ -473,10 +498,11 @@ test("the stations' fittings: a siding and couplings, a yard, a stepped fulcrum 
   const link = boxes(week, "coupling").sort((a, b) => a.at[0] - b.at[0])[0] as Box;
   expect(link.at[0]).toBeGreaterThan((wagons[0]?.at[0] ?? 0) + (wagons[0]?.size[0] ?? 0));
   expect(link.at[0] + link.size[0]).toBeLessThan(wagons[1]?.at[0] ?? 0);
-  // projects: a yard under the stack, and ribs on every container's painted side.
-  const yard = build("projects", sampleRecap);
-  expect(boxes(yard, "yard")).toHaveLength(1);
-  for (const box of boxes(yard, "container")) expect((box.decals ?? []).length).toBeGreaterThan(5);
+  // projects: every folder has a tab.
+  for (const box of boxes(build("projects", sampleRecap), "folder"))
+    expect(
+      (box.decals ?? []).some((d) => d.on === "sides" && d.rect[0] > 0 && d.rect[1] > 0.5),
+    ).toBe(true);
   // versus: the fulcrum is a foot and a post, and three small weights stand by, largest first.
   const scale = build("versus", sampleRecap);
   expect(boxes(scale, "fulcrum")).toHaveLength(2);
