@@ -39,6 +39,12 @@ export const emptyRecap: RecapData = {
     externalRepos: 0,
   },
   previousYear: { status: "unavailable", reason: "Last year could not be read from GitHub" },
+  moments: {
+    firstDay: null,
+    favoriteWeekday: null,
+    commitPeak: { status: "unavailable", reason: "No commits found on default branches of top repos" },
+    growth: { status: "unavailable", reason: "Last year could not be read from GitHub" },
+  },
   identity: { archetype: null, scores: {}, reasons: [] },
 };
 
@@ -88,6 +94,15 @@ export const busyRecap: RecapData = {
     reviews: 2_877,
     externalRepos: 64,
   },
+  // 48,211 against last year's 1,031.
+  moments: {
+    ...sampleRecap.moments,
+    growth: {
+      status: "ok",
+      estimated: false,
+      value: { percent: 4576, versus: 1031, through: "2025-12-31" },
+    },
+  },
   identity: {
     archetype: "collaborator",
     scores: { collaborator: 0.99 },
@@ -104,13 +119,15 @@ const provisionalBusiest = provisionalCalendar.reduce((best, day) =>
   day.count > best.count ? day : best,
 );
 
+const provisionalTotal = provisionalCalendar.reduce((sum, day) => sum + day.count, 0);
+
 /** A year still running: the period ends Nov 9, later days are not in the calendar yet. */
 export const provisionalRecap: RecapData = {
   ...sampleRecap,
   meta: { ...sampleRecap.meta, isFinal: false, periodEnd: PROVISIONAL_END },
   contributions: {
     ...sampleRecap.contributions,
-    total: provisionalCalendar.reduce((sum, day) => sum + day.count, 0),
+    total: provisionalTotal,
     activeDays: provisionalCalendar.filter((day) => day.count > 0).length,
     busiestDay: { date: provisionalBusiest.date, count: provisionalBusiest.count },
     calendar: provisionalCalendar,
@@ -130,4 +147,16 @@ export const provisionalRecap: RecapData = {
           },
         }
       : sampleRecap.previousYear,
+  moments: {
+    ...sampleRecap.moments,
+    growth: {
+      status: "ok",
+      estimated: false,
+      value: {
+        percent: Math.round(((provisionalTotal - 912) / 912) * 100),
+        versus: 912,
+        through: "2025-11-09",
+      },
+    },
+  },
 };

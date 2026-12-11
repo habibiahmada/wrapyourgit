@@ -5,7 +5,7 @@ import { z } from "zod";
  * presentation surface (web story, video, PNG, public page).
  * Change it deliberately: bump SCHEMA_VERSION and update docs/analytics/metrics.md.
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 export const EDITION_YEAR = 2026;
 
 /**
@@ -29,6 +29,10 @@ export type Metric<T> =
 export const NOT_SHARED_PUBLICLY = "Not shared publicly";
 
 const isoDate = z.iso.date();
+
+/** Parts of the day for the commit peak (docs/analytics/metrics.md "Moments"). */
+export const PARTS_OF_DAY = ["morning", "afternoon", "evening", "night"] as const;
+export type PartOfDay = (typeof PARTS_OF_DAY)[number];
 
 export const calendarDaySchema = z.object({
   date: isoDate,
@@ -175,6 +179,20 @@ export const recapDataSchema = z.object({
       fullYear: z.object({ contributions: count, activeDays: count, longestStreak: count }),
     }),
   ),
+  /**
+   * Values the ride's moments say, derived from the fields above (metrics.md "Moments").
+   * `commitPeak` is always estimated, like `hourly`, and never public.
+   */
+  moments: z.object({
+    firstDay: isoDate.nullable(),
+    /** Index 0 = Sunday. */
+    favoriteWeekday: z.number().int().min(0).max(6).nullable(),
+    commitPeak: metric(z.object({ part: z.enum(PARTS_OF_DAY), share: z.number().min(0).max(1) })),
+    /** `versus` is last year's same-span total; `through` is that span's last day. */
+    growth: metric(
+      z.object({ percent: z.number().int(), versus: z.number().int(), through: isoDate }),
+    ),
+  }),
   identity: z.object({
     /** Null when there is not enough activity to classify fairly. */
     archetype: archetypeIdSchema.nullable(),

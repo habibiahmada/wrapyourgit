@@ -80,6 +80,12 @@ const recap = (): RecapData => ({
       languages: [{ name: "TypeScript", count: 2 }],
     },
   },
+  moments: {
+    firstDay: "2026-01-01",
+    favoriteWeekday: 1,
+    commitPeak: { status: "ok", value: { part: "night", share: 0.6 }, estimated: true },
+    growth: { status: "unavailable", reason: "Last year could not be read from GitHub" },
+  },
   identity: { archetype: "builder", scores: { builder: 0.7 }, reasons: ["80 commits"] },
 });
 
