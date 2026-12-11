@@ -43,13 +43,16 @@ Issue: "Compute the ride's moments: first day, favourite weekday, commit peak, g
 ### Task 1: schema v6 with `moments`
 
 **Files:**
+
 - Modify: `packages/schema/src/recap.ts` (add `moments`, bump `SCHEMA_VERSION` to 6)
 - Modify: `docs/analytics/metrics.md` (new section "Moments")
 - Modify: `packages/video/src/fixtures/sample-recap.ts`, `packages/video/src/fixtures/edge-recaps.ts`, `apps/web/src/badge/samples.ts`, and any other `RecapData` literal the typechecker names
 - Test: `packages/schema/src/recap.test.ts` (create if absent)
 
 **Interfaces:**
+
 - Produces:
+
   ```ts
   export const PARTS_OF_DAY = ["morning", "afternoon", "evening", "night"] as const;
   export type PartOfDay = (typeof PARTS_OF_DAY)[number];
@@ -61,6 +64,7 @@ Issue: "Compute the ride's moments: first day, favourite weekday, commit peak, g
     growth: metric(z.object({ percent: z.number().int(), versus: z.number().int(), through: isoDate })),
   }),
   ```
+
   `growth.versus` is last year's number, `growth.through` is `previousYear.sameSpan.through`.
 
 - [ ] **Step 1: Write the failing test** `recapDataSchema accepts moments and rejects a weekday of 7`: parse `sampleRecap` (with the new fields filled: `firstDay: "2026-01-02"`, `favoriteWeekday: 2`, `commitPeak: { status: "unavailable", reason: "Not computed in fixture" }`, `growth: { status: "ok", estimated: false, value: { percent: 25, versus: 1031, through: "2025-12-31" } }`) and expect success; the same with `favoriteWeekday: 7` expects failure; `SCHEMA_VERSION` is 6.
@@ -72,12 +76,15 @@ Issue: "Compute the ride's moments: first day, favourite weekday, commit peak, g
 ### Task 2: compute the moments
 
 **Files:**
+
 - Create: `packages/analytics/src/moments.ts`, `packages/analytics/src/moments.test.ts`
 - Modify: `packages/analytics/src/recap.ts` (fill `moments` in `buildRecap`), `packages/analytics/src/index.ts` (export), `packages/analytics/src/public.ts` (`toPublicRecap` sets `moments.commitPeak` unavailable with `NOT_SHARED_PUBLICLY`)
 - Test: `packages/analytics/src/public.test.ts`
 
 **Interfaces:**
+
 - Produces (all pure):
+
   ```ts
   firstDay(calendar: readonly CalendarDay[]): string | null
   favoriteWeekday(weekday: readonly number[]): number | null
@@ -106,12 +113,15 @@ Issue: "Ride framework for Wrapped moments: 18 stops, headline layer, soundtrack
 ### Task 3: the 18 stops and their skip rules
 
 **Files:**
+
 - Modify: `packages/video/src/world/stops.ts` (`STOP_KINDS`, `buildStops`, new `stopShows`), `packages/video/src/world/ride/stops.ts` (`RIDE_KINDS`, `NO_PLAZA`, drop the `city` special case), `packages/video/src/world/sound.ts` (`arrivalSound`), `packages/video/src/copy.ts` (`STOP_TITLES`), `packages/video/src/world/ride/camera.ts`, `model.ts`, `timeline.ts` (remove the `city` branches; `busiest` → `busiest-day`), `packages/video/src/world/ride/stations/index.ts` (HEROES)
 - Create: `packages/video/src/world/ride/stations/platform.ts` (the placeholder station)
 - Modify tests: `world/stops.test.ts`, `world/sound.test.ts`, `ride/stops.test.ts`, `ride/model.test.ts`, `ride/timeline.test.ts`, `ride/readable.test.ts`, `ride/stations/stations.test.ts`, `ride/stations/scenery.test.ts`, `ride/frames.test.ts` (hashes), `apps/web/src/app/recap/controller.test.ts`
 
 **Interfaces:**
+
 - Produces:
+
   ```ts
   export const STOP_KINDS = [
     "hello", "first-day", "active-days", "streak", "busiest-month", "busiest-day",
@@ -140,37 +150,40 @@ Issue: "Ride framework for Wrapped moments: 18 stops, headline layer, soundtrack
 ### Task 4: the words of each stop
 
 **Files:**
+
 - Create: `packages/video/src/world/ride/headlines.ts`, `headlines.test.ts`
 
 **Interfaces:**
+
 - Consumes: `stopShows`, `STOP_KINDS` (Task 3); `formatCount` (`theme.ts`), `formatDay`/`WEEKDAYS` (`world/fade.ts`), `ARCHETYPE_LABELS` (`copy.ts`).
 - Produces:
+
   ```ts
   export type Headline = { kicker: string; big: string; line: string; estimated: boolean; accent: string };
   export function headlineFor(stop: Stop, data: RecapData): Headline | null // null for "letter"
   ```
 - Exact copy (sample values in brackets; `Y` = `meta.year`, `span` = "Jan to {Mon} {Y}" when not final):
 
-  | kind | kicker | big | line |
-  |---|---|---|---|
-  | hello | `Welcome back` | `@{login}` | `Let's ride through your {Y}.` |
-  | first-day | `It all started on` | `{formatDay(firstDay)}` [Jan 2] | `Your first contribution of {Y}.` |
-  | active-days | `Days you showed up` | `{n}` [186] | final: `Out of {days in year} days in {Y}.`; else `Out of {days so far} days so far.` |
-  | streak | `Your longest streak` | `{n} days` | `In a row, {start} to {end}.` |
-  | busiest-month | `Your busiest month` | `{Month}` | `{n} contributions.` |
-  | busiest-day | `Your biggest day` | `{date}` | `{n} contributions in one day.` |
-  | weekday | `Your favourite day` | `{Weekday}` | `{n} contributions landed on {Weekday}s.` |
-  | hours | `Your commits peaked` | `in the {part}` / `at night` | `{share}% of sampled commits.` (estimated) |
-  | private | `Behind the scenes` | `{n}` | `Contributions nobody else could see.` |
-  | languages | `You spoke` | `{top.name}` | `{round(share*100)}% of your code.` |
-  | top-repo | `Your top repository` | `{repo name without owner}` | `{n} commits` + (`, {stars} stars` if > 0) + `.` |
-  | starred | `Repos you loved` | `{n} starred` | `Most of them {top language}.` (omit if no languages: `Your corner of GitHub.`) |
-  | stars | `Stars earned` | `{n}` | `New stars this year. People noticed.` |
-  | reviews | `Helping others` | `{n} reviews` | `You had their back.` |
-  | prs | `Pull requests merged` | `{n}` | externalRepos > 0: `Your work reached {k} other people's repos.`; else `Shipped and merged.` |
-  | growth | `Compared with {Y-1}` (not final: `Compared with {span-1}`) | ≥ +5: `+{p}%`; within ±4: `Steady`; ≤ −5: `Calmer` | `More contributions than last time.` / `About the same as last time.` / `A quieter year than last time.` |
-  | archetype | `You are` | `{ARCHETYPE_LABELS[id]}` | `{identity.reasons[0]}` |
-  | closing | `That was your {Y}` | `{total}` | `Contributions, all yours.` |
+  | kind          | kicker                                                      | big                                                | line                                                                                                     |
+  | ------------- | ----------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+  | hello         | `Welcome back`                                              | `@{login}`                                         | `Let's ride through your {Y}.`                                                                           |
+  | first-day     | `It all started on`                                         | `{formatDay(firstDay)}` [Jan 2]                    | `Your first contribution of {Y}.`                                                                        |
+  | active-days   | `Days you showed up`                                        | `{n}` [186]                                        | final: `Out of {days in year} days in {Y}.`; else `Out of {days so far} days so far.`                    |
+  | streak        | `Your longest streak`                                       | `{n} days`                                         | `In a row, {start} to {end}.`                                                                            |
+  | busiest-month | `Your busiest month`                                        | `{Month}`                                          | `{n} contributions.`                                                                                     |
+  | busiest-day   | `Your biggest day`                                          | `{date}`                                           | `{n} contributions in one day.`                                                                          |
+  | weekday       | `Your favourite day`                                        | `{Weekday}`                                        | `{n} contributions landed on {Weekday}s.`                                                                |
+  | hours         | `Your commits peaked`                                       | `in the {part}` / `at night`                       | `{share}% of sampled commits.` (estimated)                                                               |
+  | private       | `Behind the scenes`                                         | `{n}`                                              | `Contributions nobody else could see.`                                                                   |
+  | languages     | `You spoke`                                                 | `{top.name}`                                       | `{round(share*100)}% of your code.`                                                                      |
+  | top-repo      | `Your top repository`                                       | `{repo name without owner}`                        | `{n} commits` + (`, {stars} stars` if > 0) + `.`                                                         |
+  | starred       | `Repos you loved`                                           | `{n} starred`                                      | `Most of them {top language}.` (omit if no languages: `Your corner of GitHub.`)                          |
+  | stars         | `Stars earned`                                              | `{n}`                                              | `New stars this year. People noticed.`                                                                   |
+  | reviews       | `Helping others`                                            | `{n} reviews`                                      | `You had their back.`                                                                                    |
+  | prs           | `Pull requests merged`                                      | `{n}`                                              | externalRepos > 0: `Your work reached {k} other people's repos.`; else `Shipped and merged.`             |
+  | growth        | `Compared with {Y-1}` (not final: `Compared with {span-1}`) | ≥ +5: `+{p}%`; within ±4: `Steady`; ≤ −5: `Calmer` | `More contributions than last time.` / `About the same as last time.` / `A quieter year than last time.` |
+  | archetype     | `You are`                                                   | `{ARCHETYPE_LABELS[id]}`                           | `{identity.reasons[0]}`                                                                                  |
+  | closing       | `That was your {Y}`                                         | `{total}`                                          | `Contributions, all yours.`                                                                              |
 
   `estimated` is true for `hours`, and wherever the source metric is `estimated` (stars, prs, starred, growth, private). `accent` is one colour per kind from the soft-look palette (`ride/palette.ts`), checked ≥ 4.5:1 against the scrim in Task 5.
 
@@ -183,12 +196,15 @@ Issue: "Ride framework for Wrapped moments: 18 stops, headline layer, soundtrack
 ### Task 5: the headline layer
 
 **Files:**
+
 - Create: `packages/video/src/world/ride/Headline.tsx`, `packages/video/src/world/ride/headline.ts` (beat and layout, pure), `headline.test.ts`
 - Modify: `packages/video/src/world/ride/RideStory.tsx` (render `<Headline>` between the canvas and `Chrome`; update the component's doc comment, which says no text is laid over the scene), `packages/video/src/world/ride/readable.test.ts`
 
 **Interfaces:**
+
 - Consumes: `headlineFor` (Task 4); `RideModel.timeline` (`stopFrames`, `holdFrames`, `restFrames`, `moveFrames`).
 - Produces:
+
   ```ts
   export type HeadlineBeat = { stop: number; opacity: number; rise: number } | null; // rise 0..1
   export function headlineBeat(model: RideModel, frame: number): HeadlineBeat
@@ -212,6 +228,7 @@ Issue: "Ride framework for Wrapped moments: 18 stops, headline layer, soundtrack
 ### Task 6: soundtrack on the dev page, story checks, PR
 
 **Files:**
+
 - Modify: `apps/web/src/app/recap/ride/ride-gate.tsx` (`PROPS.music: true`)
 - Modify: `apps/web/src/app/recap/controller.test.ts` (new kinds), any web test the suite names
 
@@ -226,25 +243,25 @@ Issue: "Ride framework for Wrapped moments: 18 stops, headline layer, soundtrack
 
 Each scene PR: its own issue and branch from `dev`; build the scene in `packages/video/src/world/ride/stations/<kind>.ts` from the spec table, replace `platform` for that kind in HEROES, add its tags to `HERO_TAGS` where the camera should frame it, delete the old station file it replaces with its tests, add `stations.test.ts` cases (the scene's parts scale with the data, caps hold, nothing drawn when the data's part is zero), update frame hashes, send stills in all four formats to the maintainer, merge to `dev` after their OK.
 
-| PR | Stop(s) | Scene essentials | Replaces |
-|---|---|---|---|
-| C1 | hello | platform at the edge of the town, avatar and name board, train lights up; camera comes down from above the town | `hello.ts` board |
-| C2 | first-day | dawn platform, first block on an empty foundation, open calendar page at the date | `firstDay.ts` |
-| C3 | active-days | 365 sleepers, active ones lit as the train passes (lit from frame and train position) | — |
-| C4 | streak | lamp posts, one per streak day (cap 60, headline carries the real number), lit in order | — |
-| C5 | busiest-month | 12 stalls, height by month, the busiest with flags | `busiest.ts` page |
-| C6 | busiest-day | one tall bright building with banners in the town | — |
-| C7 | weekday | seven wagons, the favourite one fullest and first | `rhythm.ts` |
-| C8 | hours | sky and window light set to the part of day; moon or sun | — |
-| C9 | private | dark tunnel with small nameless lamps | `private.ts` |
-| C10 | languages | tunnel bands in language colours, length by share | `languages.ts` |
-| C11 | top-repo | tower rising from the ground, name on roof sign, gold star; two smaller buildings | `projects.ts` |
-| C12 | starred | shop window with up to three starred repos' name signs | — |
-| C13 | stars | observatory, star lamps round the dome light in turn (cap 40) | `community.ts` |
-| C14 | reviews | junction with signals turning green (cap 30) | `engineering.ts` |
-| C15 | prs | pier, bridges to islands (one per external repo, cap 8), crate on each quay, lamps light | — |
-| C16 | growth | grey last-year tower, this year's tower growing past or stopping below it | `versus.ts` |
-| C17 | archetype | Cell large in the archetype's look from `cast.ts`; new ADR superseding ADR-0039 item 4 for the ride only; drop `archetypeFigures` from `RideStory` | `archetype.ts` |
-| C18 | closing | finish arch kept from PR #297, no podium, train passes under it | `closing.ts` podium |
+| PR  | Stop(s)       | Scene essentials                                                                                                                                   | Replaces            |
+| --- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| C1  | hello         | platform at the edge of the town, avatar and name board, train lights up; camera comes down from above the town                                    | `hello.ts` board    |
+| C2  | first-day     | dawn platform, first block on an empty foundation, open calendar page at the date                                                                  | `firstDay.ts`       |
+| C3  | active-days   | 365 sleepers, active ones lit as the train passes (lit from frame and train position)                                                              | —                   |
+| C4  | streak        | lamp posts, one per streak day (cap 60, headline carries the real number), lit in order                                                            | —                   |
+| C5  | busiest-month | 12 stalls, height by month, the busiest with flags                                                                                                 | `busiest.ts` page   |
+| C6  | busiest-day   | one tall bright building with banners in the town                                                                                                  | —                   |
+| C7  | weekday       | seven wagons, the favourite one fullest and first                                                                                                  | `rhythm.ts`         |
+| C8  | hours         | sky and window light set to the part of day; moon or sun                                                                                           | —                   |
+| C9  | private       | dark tunnel with small nameless lamps                                                                                                              | `private.ts`        |
+| C10 | languages     | tunnel bands in language colours, length by share                                                                                                  | `languages.ts`      |
+| C11 | top-repo      | tower rising from the ground, name on roof sign, gold star; two smaller buildings                                                                  | `projects.ts`       |
+| C12 | starred       | shop window with up to three starred repos' name signs                                                                                             | —                   |
+| C13 | stars         | observatory, star lamps round the dome light in turn (cap 40)                                                                                      | `community.ts`      |
+| C14 | reviews       | junction with signals turning green (cap 30)                                                                                                       | `engineering.ts`    |
+| C15 | prs           | pier, bridges to islands (one per external repo, cap 8), crate on each quay, lamps light                                                           | —                   |
+| C16 | growth        | grey last-year tower, this year's tower growing past or stopping below it                                                                          | `versus.ts`         |
+| C17 | archetype     | Cell large in the archetype's look from `cast.ts`; new ADR superseding ADR-0039 item 4 for the ride only; drop `archetypeFigures` from `RideStory` | `archetype.ts`      |
+| C18 | closing       | finish arch kept from PR #297, no podium, train passes under it                                                                                    | `closing.ts` podium |
 
 Last scene PR also deletes `city.ts` and any station file no kind uses, and renders one MP4 per format with sound for the maintainer.
