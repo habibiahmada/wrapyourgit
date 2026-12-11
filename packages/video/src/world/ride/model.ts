@@ -77,7 +77,10 @@ export const HERO_TAGS = [
   "pr-board",
   "pr-merged",
   "pr-open",
-  "weight",
+  "year-sign",
+  "pan",
+  "beam",
+  "load",
   "stage",
 ];
 

@@ -1,47 +1,56 @@
 import { formatCount } from "../../../theme";
 import { MAX_TILT, seesawModel } from "../../scenes/seesaw.model";
-import { GREENS, LIT, TONE, toneOf } from "../palette";
-import type { Decal, FaceText, Solid } from "../prims";
+import { GREENS, LIT, toneOf } from "../palette";
+import type { Decal, Solid } from "../prims";
 import { PLAZA } from "../track";
 import { board, NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
 
-/** How far each pan's middle is from the fulcrum, along the rail. */
-const ARM = 2.05;
-const PAN = { long: 3.0, deep: 2.3, thick: 0.22 };
-const WEIGHT = { long: 2.8, deep: 1.9 };
-/** How high the beam's middle rests, and how far an end drops at full tilt. */
-const PIVOT = 1.0;
-const DROP = 0.6;
-/** A weight's height: room for its year and its figure, plus its share of the larger year. */
-const LOWEST = 2.1;
-const RISE = 1.0;
-/** Down a weight's side, in world units from its top: the year, then the figure. */
-const YEAR = { top: 0.16, bottom: 0.7 };
-const FIGURE = { top: 0.8, bottom: 1.9 };
-/** The beam between the pans, drawn as short level steps: every face stays flat and square. */
-const STEPS = 5;
-const LAST = toneOf("#545d68");
+/** How far each pan hangs from the post, along the rail. */
+const ARM = 2.6;
+/** The post: how high the beam turns on it, and how wide it and its foot are. */
+const POST = { tall: 3.9, wide: 0.34, foot: 1.1 };
+/** A pan, and how far it hangs under the beam. */
+const PAN = { long: 2.4, deep: 1.9, thick: 0.16, hang: 1.35 };
+/** How far an end of the beam drops at full tilt. */
+const DROP = 0.55;
+/** The beam between its two ends, drawn as short level steps: every face stays flat and square. */
+const STEPS = 7;
+/** The blocks on a pan: a grid of 4 along by 3 across, two layers at most. */
+const BLOCK = { size: 0.4, gap: 0.05, along: 4, across: 3, most: 24 };
+/** What one block stands for: the least of these that keeps the larger year's pile on its pan. */
+const UNITS = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10_000, 25_000, 50_000, 100_000];
+/** The change's plaque on the post: how high its foot is, and how tall. */
+const PLAQUE = { lift: 2.45, tall: 0.95 };
+/** Where the years' signs stand: before each pan, toward the rail, and how wide. */
+const SIGN = { toward: 1.75, wide: 2.9, lift: 0.25 };
+const BRASS = toneOf("#d4a72c");
+const LAST = toneOf("#8b949e");
 const THIS = toneOf(GREENS[1]);
 /** The sign: long enough for "Contributions, year over year" on one row, and short enough to end before the month sign behind it. */
 const SIGN_WIDE = 7.4;
-/** How high the readout hangs: over the taller weight on the higher end of the beam. */
-const READOUT = PLAZA_TOP + PIVOT + DROP + LOWEST + RISE + 0.35;
 const easeOut = (t: number) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3;
 
+/** How many contributions one block stands for, so that `most` fills no more than a pan holds. */
+export const blockUnit = (most: number) =>
+  UNITS.find((unit) => Math.ceil(most / unit) <= BLOCK.most) ?? (UNITS.at(-1) as number);
+
 /**
- * This year against last year: a seesaw with one weight per year. Each weight wears its year and
- * its contributions on every side and is as tall as its share of the larger year; the heavier
- * one's end of the beam hangs lower, by the model's angle. The weights are lowered on one after
- * the other as the train comes in, the figures rise with them and are exact when it stops, and
- * the beam then tips and keeps a slow sway. The change is printed large on a board held
- * over the seesaw; the sign carries the title and the span both years cover. When last year could not be read its weight stays
- * under a cover with no figure, the beam stays level, and the sign says so: that is not a zero.
+ * This year against last year on a classic balance scale (the approved render, versus5). A brass
+ * post carries a beam with a pan hung from each end; each pan holds a pile of blocks, one for
+ * every so many contributions (the same for both years, so the piles compare truly), and the
+ * heavier year's end hangs lower, by the model's angle. The figures are on a sign before each
+ * pan: its year, and its contributions in the model's words, at headline size. The change is on
+ * a board before the post; the station's sign carries the title and the span both years cover.
+ * The scale grows up out of the plaza, the blocks come on one by one, then the beam tips and keeps
+ * a slow sway. When last year could not be read its pan holds a covered load with no sign, the
+ * beam stays level, and the sign says so: that is not a zero.
  */
 export const versus: Station = (ctx) => {
   const { data, c, yaw, build, frame, stop } = ctx;
   const fine = ctx.overview < NEAR_ENOUGH;
   const model = seesawModel(data);
   const known = !("unavailable" in model);
+  const side = stop.side;
   const out: Solid[] = plaza(ctx);
   out.push(
     ...nameBoard(
@@ -49,89 +58,21 @@ export const versus: Station = (ctx) => {
       known
         ? ["Contributions, year over year", { text: model.span, tall: 0.4 }]
         : ["Year over year", { text: "Last year couldn't be read from GitHub", tall: 0.4 }],
-      // Wide enough for each line on one row: two rows stand lower than the beam, so the seesaw
-      // shows over the sign.
+      // Wide enough for each line on one row: two rows stand lower than the scale.
       { deep: PLAZA.deep, fit: true, wide: SIGN_WIDE, scale: 1.25 },
     ),
   );
-  // What the weighing says, on a board held over the seesaw like a scale's readout. It is the
-  // station's finding, so it gets headline size, and up there nothing stands in front of it.
-  if (known) {
-    out.push(
-      ...board(
-        c,
-        yaw,
-        0,
-        -stop.side * (WEIGHT.deep / 2 + 0.25),
-        Math.max(2.6, model.change.length * 0.46),
-        [{ text: model.change, tall: 0.8, fill: LIT }],
-        "along",
-        READOUT,
-      ),
-    );
-  }
 
-  // The beam tips once both weights are on, then sways a little; the sway repeats every 60 frames.
-  const settle = easeOut((build - 0.6) / 0.4);
-  const sway = build >= 1 ? Math.sin((frame / 60) * Math.PI * 2) * 0.035 : 0;
-  const tilt = known ? (model.angle / MAX_TILT) * DROP * settle + sway * Math.sign(model.angle) : 0;
-  /** The beam's top at `dx` along it: this year's end (ahead) goes down when this year is heavier. */
-  const beamTop = (dx: number) => PLAZA_TOP + PIVOT - tilt * (dx / ARM);
-
-  out.push(
-    // The scale's bed, as long as the beam, with a mark for every step of its length.
-    part(c, yaw, 0, 0, PLAZA_TOP, [2 * ARM + PAN.long + 0.4, PAN.deep + 0.5, 0.1], TONE.dark, {
-      tag: "bed",
-      under: 2,
-      decals: fine
-        ? Array.from(
-            { length: 21 },
-            (_, k): Decal => ({
-              on: "top",
-              rect: [
-                0.04 + k * 0.046 - 0.003,
-                k % 5 === 0 ? 0.04 : 0.07,
-                0.04 + k * 0.046 + 0.003,
-                k % 5 === 0 ? 0.2 : 0.14,
-              ],
-              fill: k % 5 === 0 ? "#e3b341" : "#8b949e",
-            }),
-          )
-        : [],
-    }),
-    part(c, yaw, 0, 0, PLAZA_TOP + 0.1, [1.5, PAN.deep + 0.3, 0.2], TONE.dark, {
-      tag: "base",
-      under: 1,
-    }),
-    // The fulcrum: a wide foot and a narrower post, a brass pin where the beam turns.
-    part(c, yaw, 0, 0, PLAZA_TOP + 0.3, [1.1, PAN.deep - 0.3, 0.22], TONE.mid, { tag: "fulcrum" }),
-    part(c, yaw, 0, 0, PLAZA_TOP + 0.52, [0.6, PAN.deep - 0.6, PIVOT - 0.52 - 0.2], TONE.mid, {
-      tag: "fulcrum",
-      decals: [
-        { on: "all", rect: [0, 0.82, 1, 1], fill: "#8b949e" },
-        ...(fine
-          ? [
-              {
-                on: "sides",
-                rect: [0.36, 0.3, 0.64, 0.72],
-                fill: "#e3b341",
-                round: true,
-              } satisfies Decal,
-            ]
-          : []),
-      ],
-    }),
-  );
   // A set of small weights at the plaza's far end, largest to smallest: what a scale is kept with.
-  [0.7, 0.52, 0.38].forEach((side, k) => {
+  [0.7, 0.52, 0.38].forEach((size, k) => {
     out.push(
       part(
         c,
         yaw,
-        ARM + PAN.long / 2 + 0.75,
-        -stop.side * (0.9 - k * 0.75),
+        ARM + PAN.long / 2 + 0.7,
+        -side * (0.9 - k * 0.75),
         PLAZA_TOP,
-        [side, side, side * 0.9],
+        [size, size, size * 0.9],
         toneOf("#545d68"),
         {
           tag: "spare-weight",
@@ -145,11 +86,40 @@ export const versus: Station = (ctx) => {
       ),
     );
   });
-  const inner = ARM - PAN.long / 2;
+
+  const up = easeOut(build / 0.35);
+  if (up <= 0) return out;
+
+  // The beam tips once both piles are on, then sways a little; the sway repeats every 60 frames.
+  const settle = easeOut((build - 0.7) / 0.3);
+  const sway = build >= 1 ? Math.sin((frame / 60) * Math.PI * 2) * 0.03 : 0;
+  const tilt = known ? (model.angle / MAX_TILT) * DROP * settle + sway * Math.sign(model.angle) : 0;
+  /** The beam's middle, and its top at `dx` along it: this year's end (ahead) goes down when heavier. */
+  const pivot = PLAZA_TOP + POST.tall * up;
+  const beamTop = (dx: number) => pivot + 0.12 - tilt * (dx / ARM) * up;
+
+  // The post: a foot on the plaza and a column up to the beam, which grow up together.
+  out.push(
+    part(c, yaw, 0, 0, PLAZA_TOP, [POST.foot, POST.foot, 0.24], BRASS, { tag: "fulcrum" }),
+    part(
+      c,
+      yaw,
+      0,
+      0,
+      PLAZA_TOP + 0.24,
+      [POST.wide, POST.wide, pivot - PLAZA_TOP - 0.24 + 0.1],
+      BRASS,
+      {
+        tag: "fulcrum",
+        edge: false,
+      },
+    ),
+  );
+  const reach = ARM + 0.15;
   for (let i = 0; i < STEPS; i++) {
-    const dx = -inner + ((i + 0.5) * (2 * inner)) / STEPS;
+    const dx = -reach + ((i + 0.5) * (2 * reach)) / STEPS;
     out.push(
-      part(c, yaw, dx, 0, beamTop(dx) - 0.2, [(2 * inner) / STEPS, 0.9, 0.2], TONE.rail, {
+      part(c, yaw, dx, 0, beamTop(dx) - 0.24, [(2 * reach) / STEPS, 0.24, 0.24], BRASS, {
         tag: "beam",
         edge: false,
       }),
@@ -157,79 +127,132 @@ export const versus: Station = (ctx) => {
   }
 
   const most = known ? Math.max(model.last.value, model.current.value) : model.current.value;
-  const sides = [
+  const unit = blockUnit(most);
+  const ends = [
     { dx: -ARM, year: known ? model.last : null, tone: LAST, order: 0 },
     { dx: ARM, year: model.current, tone: THIS, order: 1 },
   ];
-  for (const side of sides) {
-    const foot = beamTop(side.dx);
+  for (const end of ends) {
+    // The pan hangs on a rod from the beam's end, a yoke, and a chain to each of its ends.
+    const top = beamTop(end.dx) - 0.24;
+    const pan = top - PAN.hang * up;
+    const yoke = pan + PAN.hang * 0.45 * up;
+    const chain = (dx: number, from: number, to: number) =>
+      part(c, yaw, dx, 0, from, [0.06, 0.06, Math.max(0.01, to - from)], toneOf("#30363d"), {
+        tag: "chain",
+        edge: false,
+      });
     out.push(
-      part(c, yaw, side.dx, 0, foot - PAN.thick, [PAN.long, PAN.deep, PAN.thick], TONE.rail, {
+      chain(end.dx, yoke, top),
+      part(c, yaw, end.dx, 0, yoke - 0.06, [PAN.long - 0.3, 0.08, 0.08], toneOf("#30363d"), {
+        tag: "chain",
+        edge: false,
+      }),
+      chain(end.dx - (PAN.long / 2 - 0.15), pan + PAN.thick, yoke),
+      chain(end.dx + (PAN.long / 2 - 0.15), pan + PAN.thick, yoke),
+      part(c, yaw, end.dx, 0, pan, [PAN.long, PAN.deep, PAN.thick], BRASS, {
         tag: "pan",
-        decals: [{ on: "all", rect: [0, 0, 1, 0.3], fill: "#545d68" }],
+        decals: [{ on: "top", rect: [0.05, 0.06, 0.95, 0.94], fill: "#b08a24" }],
       }),
     );
-    if (!side.year) {
-      // Last year's weight under its cover: something is there, and nobody could read it.
+    const floor = pan + PAN.thick;
+    if (!end.year) {
+      // Last year's load under its cover: something is there, and nobody could read it.
       out.push(
-        part(c, yaw, side.dx, 0, foot, [WEIGHT.long, WEIGHT.deep, LOWEST], TONE.dark, {
-          tag: "covered",
-          decals: [0.2, 0.4, 0.6, 0.8].map(
-            (v): Decal => ({ on: "all", rect: [0.06, v - 0.03, 0.94, v + 0.03], fill: "#545d68" }),
-          ),
-        }),
+        part(
+          c,
+          yaw,
+          end.dx,
+          0,
+          floor,
+          [PAN.long - 0.4, PAN.deep - 0.4, 0.9 * up],
+          toneOf("#30363d"),
+          {
+            tag: "covered",
+            decals: [0.25, 0.5, 0.75].map(
+              (v): Decal => ({
+                on: "all",
+                rect: [0.06, v - 0.04, 0.94, v + 0.04],
+                fill: "#545d68",
+              }),
+            ),
+          },
+        ),
       );
       continue;
     }
-    const landed = easeOut((build - side.order * 0.2) / 0.45);
-    if (landed <= 0) continue;
-    const { value } = side.year;
-    const tall = LOWEST + (most > 0 ? value / most : 0) * RISE;
-    // Before a weight has landed its figure rises (never below 1 for a year that has some); at rest it is exact.
+
+    // The blocks, one by one, filling a layer before the next.
+    const count = end.year.value > 0 ? Math.ceil(end.year.value / unit) : 0;
+    const pitch = BLOCK.size + BLOCK.gap;
+    for (let k = 0; k < count; k++) {
+      const on = easeOut((build - 0.35 - end.order * 0.15 - k * 0.012) / 0.2);
+      if (on <= 0) continue;
+      const layer = Math.floor(k / (BLOCK.along * BLOCK.across));
+      const at = k % (BLOCK.along * BLOCK.across);
+      const ax = ((at % BLOCK.along) - (BLOCK.along - 1) / 2) * pitch;
+      const ay = (Math.floor(at / BLOCK.along) - (BLOCK.across - 1) / 2) * pitch;
+      out.push(
+        part(
+          c,
+          yaw,
+          end.dx + ax,
+          ay,
+          floor + layer * BLOCK.size,
+          [BLOCK.size, BLOCK.size, BLOCK.size * on],
+          end.tone,
+          { tag: "load", lit: true },
+        ),
+      );
+    }
+
+    // Before the pile is on the figure rises (never below 1 for a year that has some); at rest it is exact.
+    const { value } = end.year;
     const rising = Math.max(1, Math.round(value * Math.min(1, build) * 0.9));
     const shown = build >= 1 || value === 0 ? value : Math.min(rising, Math.max(1, value - 1));
-    const row = (band: { top: number; bottom: number }): [number, number, number, number] => [
-      0.05,
-      1 - band.bottom / tall,
-      0.95,
-      1 - band.top / tall,
-    ];
-    const texts: FaceText[] = [
-      { on: "all", rect: row(YEAR), text: String(side.year.year), fill: "#e6edf3", weight: 700 },
-      { on: "all", rect: row(FIGURE), text: formatCount(shown), fill: "#ffffff" },
-    ];
+    out.push(
+      ...board(
+        c,
+        yaw,
+        end.dx,
+        side * SIGN.toward,
+        SIGN.wide,
+        [
+          { text: String(end.year.year), tall: 0.5, fill: "#ffd866", weight: 700 },
+          { text: formatCount(shown), tall: 1.05 },
+        ],
+        "along",
+        PLAZA_TOP + SIGN.lift,
+        "year-sign",
+      ),
+    );
+  }
+
+  // What the weighing says, on a plaque hung on the post under the beam, between the pans and
+  // over the years' signs: the station's finding, at headline size. It goes up with the post.
+  if (known)
     out.push(
       part(
         c,
         yaw,
-        side.dx,
         0,
-        foot + (1 - landed) * 5,
-        [WEIGHT.long, WEIGHT.deep, tall],
-        side.tone,
+        side * (POST.wide / 2 + 0.1),
+        PLAZA_TOP + PLAQUE.lift * up,
+        [Math.max(2.0, model.change.length * 0.42), 0.14, PLAQUE.tall],
+        toneOf("#0d1117"),
         {
-          tag: "weight",
+          tag: "board",
           lit: true,
-          texts,
-          // A cast-iron weight: a dark foot and a lifting bar across the top.
-          decals: [
-            { on: "all", rect: [0, 0, 1, 0.1 / tall], fill: "#161b22" },
-            { on: "top", rect: [0.2, 0.4, 0.8, 0.6], fill: "#161b22" },
-            // A bolt in each upper corner of every side, clear of the year and the figure.
-            ...(fine
-              ? [0.03, 0.94].map(
-                  (u): Decal => ({
-                    on: "all",
-                    rect: [u, 1 - 0.13 / tall, u + 0.03, 1 - 0.05 / tall],
-                    fill: "#c9d1d9",
-                    round: true,
-                  }),
-                )
-              : []),
-          ],
+          texts: (["left", "right"] as const).map((on) => ({
+            on,
+            rect: [0.06, 0.12, 0.94, 0.88] as [number, number, number, number],
+            text: model.change,
+            fill: LIT,
+            weight: 800,
+          })),
+          decals: [{ on: "sides", rect: [0, 0, 1, 0.07], fill: LIT }],
         },
       ),
     );
-  }
   return out;
 };
