@@ -5,7 +5,7 @@
  */
 import type { LayoutFamily, RecapData } from "@wyg/schema";
 import type { City } from "../../city";
-import { INK, LIT, TONE } from "../palette";
+import { INK, LIT, TONE, toneOf } from "../palette";
 import { part } from "../place";
 import type { Decal, FaceName, FaceText, Solid } from "../prims";
 import type { V3 } from "../project";
@@ -192,6 +192,73 @@ export function board(
         decals: faces.map((on) => ({ on, rect: [0, 0, 1, Math.min(0.08, 0.1 / tall)], fill: LIT })),
       },
     ),
+  ];
+}
+
+/** A calendar page's size: how wide, how thick and how tall, and how much of it the month's band takes. */
+export type PageSize = { wide: number; thick: number; tall: number; band: number };
+
+/**
+ * A tear-off calendar page on a low foot, `dx` along and `dy` across from `c`, its foot at `z`:
+ * the month on a red band with two ring holes, the day large under it, and, when given, the
+ * weekday in red at its foot. It prints on its two long faces.
+ */
+export function calendarPage(
+  c: V3,
+  yaw: number,
+  dx: number,
+  dy: number,
+  z: number,
+  size: PageSize,
+  words: { month: string; day: string; weekday?: string },
+): Solid[] {
+  const hole = (u: number): Decal => ({
+    on: "sides",
+    rect: [u, 1 - size.band * 0.62, u + 0.2 / size.wide, 1 - size.band * 0.62 + 0.2 / size.tall],
+    fill: "#0d1117",
+    round: true,
+  });
+  const foot = words.weekday ? 0.3 : 0;
+  const texts: FaceText[] = [
+    {
+      on: "sides",
+      rect: [0.24, 1 - size.band + 0.02, 0.76, 0.985],
+      text: words.month.toUpperCase(),
+      fill: "#ffffff",
+      weight: 800,
+    },
+    {
+      on: "sides",
+      rect: [0.1, 0.05 + foot, 0.9, 1 - size.band - 0.03],
+      text: words.day,
+      fill: "#0d1117",
+      weight: 800,
+    },
+  ];
+  if (words.weekday)
+    texts.push({
+      on: "sides",
+      rect: [0.16, 0.05, 0.84, 0.05 + foot - 0.02],
+      text: words.weekday,
+      fill: "#da3633",
+      weight: 800,
+    });
+  return [
+    part(c, yaw, dx, dy, z, [size.wide + 0.3, size.thick + 0.5, 0.18], TONE.mid, {
+      tag: "calendar",
+      lit: true,
+    }),
+    part(c, yaw, dx, dy, z + 0.18, [size.wide, size.thick, size.tall], toneOf("#e6edf3"), {
+      tag: "calendar",
+      lit: true,
+      decals: [
+        { on: "all", rect: [0, 1 - size.band, 1, 1], fill: "#da3633" },
+        { on: "top", rect: [0, 0, 1, 1], fill: "#b62324" },
+        hole(0.1),
+        hole(0.9 - 0.2 / size.wide),
+      ],
+      texts,
+    }),
   ];
 }
 
