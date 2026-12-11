@@ -2,7 +2,8 @@
  * From solids to a picture: boxes (with detail and words painted on their faces) and balls go
  * through the camera and come out as flat primitives, far to near, ready to paint in order.
  * A box face is dropped when it looks away or crosses the lens; what is left keeps the landing's
- * crisp look: one flat colour per facing, a hairline edge, fog with distance.
+ * look, softened (ADR-0038): one colour per facing, upright faces shaded toward the ground with a
+ * lit line along their top, lamps glowing, fog with distance.
  */
 import { mixHex, type Tone } from "./palette";
 import { type Frame, NEAR, projector, type RideCamera, type V3 } from "./project";
@@ -37,7 +38,7 @@ export type Box = {
   /** Turn about the vertical through `pivot` (the box's centre when left out), radians. */
   yaw?: number;
   pivot?: [number, number];
-  /** A hairline edge in a lighter shade of the face. Default true. */
+  /** A lit line along the top edge of each upright face. Default true. */
   edge?: boolean;
   /** Skip the fog: lit things stay bright far away. */
   lit?: boolean;
