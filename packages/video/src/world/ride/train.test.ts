@@ -70,6 +70,21 @@ test("nothing stands behind Cell's seat, and the tail lamps are on the frame's b
   expect(lamps).toHaveLength(2);
 });
 
+test("the engine's front is a dark smokebox with the chimney on it, behind a red buffer beam", () => {
+  const parts = train(40);
+  const [box] = tagged(parts, "smokebox");
+  const [beam] = tagged(parts, "buffer");
+  const [chimney] = tagged(parts, "chimney");
+  if (!box || !beam || !chimney) throw new Error("missing part");
+  const mid = (p: { at: number[]; size: number[] }) => (p.at[0] ?? 0) + (p.size[0] ?? 0) / 2;
+  // The chimney stands on the smokebox, and the beam is the frontmost part.
+  expect(mid(chimney)).toBeGreaterThan(box.at[0] ?? 0);
+  expect(mid(chimney)).toBeLessThan((box.at[0] ?? 0) + (box.size[0] ?? 0));
+  expect(mid(beam)).toBeGreaterThan(mid(box));
+  expect(beam.tone.top).toMatch(/^#[c-f]/i);
+  expect(tagged(parts, "dome")).toHaveLength(1);
+});
+
 test("a wheel's tyre stands out from the skirt it is painted on", () => {
   // In INK on the near-black skirt the tyre vanished, and what was left of a wheel was no bigger
   // than the sleeper ends under the train, which then read as square wheels (issue #143).
