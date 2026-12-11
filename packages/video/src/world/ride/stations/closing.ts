@@ -3,7 +3,7 @@ import { formatCount } from "../../../theme";
 import { closingModel } from "../../scenes/closing.model";
 import { GREENS, LIT, TONE, toneOf } from "../palette";
 import { placed } from "../place";
-import type { FaceText, Solid } from "../prims";
+import type { Box, Decal, FaceText, Solid } from "../prims";
 import type { V3 } from "../project";
 import type { RideStop } from "../stops";
 import { at, heading } from "../track";
@@ -12,6 +12,21 @@ import { board, PLAZA_TOP, part, type Station } from "./kit";
 const GOLD = toneOf("#ffd866");
 const GOLD_LIGHT = toneOf("#ffe9a3");
 const CARPET = toneOf("#c23b22");
+/** The finish (the approved render, closing5): white steps, green pillars, checkered edges. */
+const PODIUM = toneOf("#e6e9ec");
+const PILLAR = toneOf("#2ea043");
+const CHECK = "#f0f3f6";
+/** A row of `n` checks along a face or a top, between `v0` and `v1`, the first light when `odd` is false. */
+const checks = (
+  on: "left" | "right" | "top",
+  n: number,
+  v0: number,
+  v1: number,
+  odd: boolean,
+): Decal[] =>
+  Array.from({ length: n }, (_, k) => k)
+    .filter((k) => (k % 2 === 1) === odd)
+    .map((k): Decal => ({ on, rect: [k / n, v0, (k + 1) / n, v1], fill: CHECK }));
 /** Balloons, bunting, gifts and confetti: the ride's green, gold, paper and the brand's persimmon. */
 const PARTY = [LIT, "#ffd866", "#f4efe3", "#e4572e"] as const;
 
@@ -67,9 +82,10 @@ export function closingPerch(stop: RideStop): V3 {
 }
 
 /**
- * The terminus is a party on a plaza beyond the rail. At its back a gate carries the date and the
- * year, crowned by twelve bars as tall as each month's contributions, with bunches of balloons on
- * strings at its ends. In front, a podium: the archetype on its top step with a gold trophy (and
+ * The terminus is a party on a plaza beyond the rail, at a finish (the approved render,
+ * closing5). At its back a finish arch, a checkered banner on two green pillars, carries the date
+ * and the year, crowned by twelve bars as tall as each month's contributions, with bunches of balloons on
+ * strings at its ends. In front, a white podium: the archetype on its top step with a gold trophy (and
  * Cell, who hops off the train to stand by it), the contributions on the left step, the active
  * days on the right. A red carpet runs to it from the rail, gifts are stacked at its feet, two
  * spotlights face it, and strings of flags and bulbs run from the plaza's back corners to the
@@ -90,22 +106,52 @@ export const closing: Station = ({ data, stop, c, yaw, frame, build }) => {
   // The gate: a banner on two posts, the months on its crown, balloons at its ends.
   if (landed(0.1) > 0) {
     const z = PLAZA_TOP + drop(0.1);
-    out.push(
-      ...board(
-        [pc[0], pc[1], pc[2] + z],
-        pyaw,
-        0,
-        GATE.dy,
-        GATE.wide,
-        [
-          { text: model.date, tall: 0.6, fill: "#c9d1d9", weight: 700 },
-          { text: String(model.year), tall: 1.3, fill: LIT },
-        ],
-        "along",
-        GATE.lift,
-        "gate",
-      ),
+    // The banner is a finish line's: checks along its top and bottom edges.
+    const edge = 0.15 / BANNER_TALL;
+    const banner = board(
+      [pc[0], pc[1], pc[2] + z],
+      pyaw,
+      0,
+      GATE.dy,
+      GATE.wide,
+      [
+        { text: model.date, tall: 0.6, fill: "#c9d1d9", weight: 700 },
+        { text: String(model.year), tall: 1.3, fill: LIT },
+      ],
+      "along",
+      GATE.lift,
+      "gate",
+    ).map(
+      (solid): Solid =>
+        solid.kind === "box" && solid.tag === "gate"
+          ? ({
+              ...solid,
+              decals: [
+                ...(solid.decals ?? []),
+                ...(["left", "right"] as const).flatMap((on) => [
+                  ...checks(on, 24, 1 - edge, 1, false),
+                  ...checks(on, 24, 0, edge, true),
+                ]),
+              ],
+            } satisfies Box)
+          : solid,
     );
+    out.push(...banner);
+    // The arch's pillars, one past each end of the banner, up to its top.
+    for (const side of [-1, 1])
+      out.push(
+        put(
+          side * (GATE.wide / 2 + 0.35),
+          GATE.dy,
+          z,
+          [0.5, 0.5, GATE.lift + BANNER_TALL + 0.15],
+          PILLAR,
+          {
+            tag: "arch-pillar",
+            lit: true,
+          },
+        ),
+      );
     const top = z + GATE.lift + BANNER_TALL;
     const monthly = data.contributions.monthly;
     const most = Math.max(0, ...monthly);
@@ -129,7 +175,7 @@ export const closing: Station = ({ data, stop, c, yaw, frame, build }) => {
         ...balloons(
           pc,
           pyaw,
-          side * (GATE.wide / 2 + 0.25),
+          side * (GATE.wide / 2 + 0.85),
           GATE.dy,
           top - 0.6,
           4,
@@ -157,16 +203,16 @@ export const closing: Station = ({ data, stop, c, yaw, frame, build }) => {
     STEPS.forEach((step, i) => {
       const [big, small] = labels[i] ?? ["", ""];
       const texts: FaceText[] = (["left", "right"] as const).flatMap((on): FaceText[] => [
-        { on, rect: [0.05, 0.5, 0.95, 0.92], text: big, fill: "#ffffff", weight: 800 },
-        { on, rect: [0.02, 0.06, 0.98, 0.48], text: small, fill: "#c9d1d9", weight: 700 },
+        { on, rect: [0.05, 0.5, 0.95, 0.92], text: big, fill: "#24292f", weight: 800 },
+        { on, rect: [0.02, 0.06, 0.98, 0.48], text: small, fill: "#57606a", weight: 700 },
       ]);
       out.push(
-        put(step.dx, PODIUM_DY, z, [step.wide, STEP_DEEP, step.tall], TONE.dark, {
+        put(step.dx, PODIUM_DY, z, [step.wide, STEP_DEEP, step.tall], PODIUM, {
           lit: true,
           tag: "podium",
           texts,
           decals: [
-            { on: "top", rect: [0, 0, 1, 1], fill: i === 1 ? "#ffd866" : "#3a424d" },
+            { on: "top", rect: [0, 0, 1, 1], fill: i === 1 ? "#ffd866" : "#f6f8fa" },
             // A gold rim along the step's top edge.
             { on: "all", rect: [0, 0.94, 1, 1], fill: "#ffd866" },
           ],
@@ -338,6 +384,15 @@ function slab(c: V3, yaw: number): Solid[] {
       ],
     }),
   ];
+  // The finish line, two rows of checks across the plaza between the rail and the podium.
+  out.push(
+    part(c, yaw, 0, -SLAB.deep / 2 + 1.25, PLAZA_TOP, [SLAB.long - 1.2, 0.56, 0.05], TONE.ink, {
+      tag: "finish-line",
+      under: 1,
+      edge: false,
+      decals: [...checks("top", 40, 0, 0.5, false), ...checks("top", 40, 0.5, 1, true)],
+    }),
+  );
   for (const dx of [-(SLAB.long / 2 - 0.3), SLAB.long / 2 - 0.3]) {
     for (const dy of [-(SLAB.deep / 2 - 0.3), SLAB.deep / 2 - 0.3]) {
       out.push(
