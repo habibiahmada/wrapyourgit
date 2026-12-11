@@ -48,7 +48,9 @@ test("a box standing on the floor gets a slightly larger shadow under it", () =>
   const [shadow] = contactShadows([standing], floor);
   expect(shadow?.at).toEqual([1.88, 2.88, floor + 0.005]);
   expect(shadow?.size).toEqual([1.24, 2.24, 0.01]);
-  expect(shadow?.under).toBe(1);
+  // After the plaza (under 3), before any slab standing on it (tiers and stages are under 2).
+  expect(shadow?.under).toBeLessThan(3);
+  expect(shadow?.under).toBeGreaterThan(2);
   expect(shadow?.edge).toBe(false);
   expect(shadow?.tag).toBe("shadow");
 });
@@ -69,4 +71,17 @@ test("a turned box's shadow turns with it, about the same point", () => {
   expect(shadow?.pivot).toEqual([5, 5]);
   const [plain] = contactShadows([{ ...standing, yaw: 0, pivot: undefined }], floor);
   expect(plain?.pivot).toEqual([2.5, 4]);
+});
+
+test("a falling box's shadow grows as it comes down, so it never pops in", () => {
+  const full = contactShadows([standing], floor)[0];
+  const half = contactShadows([{ ...standing, at: [2, 3, floor + 0.5] }], floor)[0];
+  expect(half?.size[0]).toBeCloseTo((full?.size[0] ?? 0) / 2);
+  expect(half?.size[1]).toBeCloseTo((full?.size[1] ?? 0) / 2);
+  // Still under the box's middle, and still on the floor.
+  expect((half?.at[0] ?? 0) + (half?.size[0] ?? 0) / 2).toBeCloseTo(2.5);
+  expect(half?.at[2]).toBeCloseTo(floor + 0.005);
+  // Just short of the fade height it is tiny, so its first frame is all but invisible.
+  const first = contactShadows([{ ...standing, at: [2, 3, floor + 0.99] }], floor)[0];
+  expect(first?.size[0] ?? 0).toBeLessThan(0.02);
 });

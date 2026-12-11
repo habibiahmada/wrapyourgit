@@ -44,6 +44,16 @@ const SHADOW_SPREAD = 0.12;
 const SHADOW = toneOf("#1a2029");
 /** A box narrower than this (a pole, a post) casts no shadow worth drawing. */
 const SHADOW_MIN_SIDE = 0.3;
+/**
+ * A box lowered onto the plaza casts its shadow from this high up, growing from nothing to full
+ * size as it lands, so the shadow never appears all at once (the ride's "nothing pops" rule).
+ */
+const SHADOW_FADE = 1;
+/**
+ * Where shadows come in the painting order: after the plaza (under 3), before any slab that stands
+ * on it (tiers and stages are under 2), which must cover a shadow's edge, not lie under it.
+ */
+const SHADOW_UNDER = 2.5;
 
 /**
  * A dark footprint under every box that stands on the floor at `floorZ`, a little larger than
@@ -57,17 +67,22 @@ export function contactShadows(solids: readonly Solid[], floorZ: number): Box[] 
     if (s.tag === "plaza" || s.tag === "step" || s.tag === "shadow") continue;
     const [x, y, z] = s.at;
     const [w, d] = s.size;
-    if (Math.abs(z - floorZ) >= 0.01 || w < SHADOW_MIN_SIDE || d < SHADOW_MIN_SIDE) continue;
+    const lift = z - floorZ;
+    if (lift <= -0.01 || lift >= SHADOW_FADE || w < SHADOW_MIN_SIDE || d < SHADOW_MIN_SIDE)
+      continue;
+    const grown = 1 - Math.max(0, lift) / SHADOW_FADE;
+    const sw = (w + 2 * SHADOW_SPREAD) * grown;
+    const sd = (d + 2 * SHADOW_SPREAD) * grown;
     out.push({
       kind: "box",
-      at: [x - SHADOW_SPREAD, y - SHADOW_SPREAD, floorZ + 0.005],
-      size: [w + 2 * SHADOW_SPREAD, d + 2 * SHADOW_SPREAD, 0.01],
+      at: [x + w / 2 - sw / 2, y + d / 2 - sd / 2, floorZ + 0.005],
+      size: [sw, sd, 0.01],
       tone: SHADOW,
       yaw: s.yaw ?? 0,
       // The box's own turning point, so the shadow turns with it and stays under it.
       pivot: s.pivot ?? [x + w / 2, y + d / 2],
       edge: false,
-      under: 1,
+      under: SHADOW_UNDER,
       tag: "shadow",
     });
   }
