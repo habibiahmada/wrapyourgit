@@ -22,9 +22,10 @@ import type { Box, Solid } from "../prims";
 import { rideStops } from "../stops";
 import { archetype, archetypeFigures } from "./archetype";
 import { monthDays } from "./busiest";
+import { GRAPH_CAP } from "./engineering";
 import { firstWeeks } from "./firstDay";
 import { STATIONS } from "./index";
-import { clip, flow, PLAZA_TOP, stationContext } from "./kit";
+import { clip, PLAZA_TOP, stationContext } from "./kit";
 import { blockName } from "./languages";
 
 const oneLanguage: RecapData = {
@@ -788,30 +789,40 @@ test("engineering: the board carries the model's three rows", () => {
   }
 });
 
-test("engineering: a wagon on the main line for each pull request merged, one on a branch for each open", () => {
+test("engineering: a git graph: grey commits on main, a purple branch merged back for each merged, a green one left open for each open", () => {
   const model = planesModel(sampleRecap);
+  const city = buildCity(sampleRecap);
+  const stop = rideStops(sampleRecap, city).find((x) => x.kind === "engineering");
+  if (!stop) throw new Error("no stop");
+  const c = stationContext(sampleRecap, city, stop, 1, 0, 0).c;
+  // A part's box is stored unturned about its pivot, so its offset across is read straight off.
+  const across = (box: Box) => (box.at[1] + box.size[1] / 2 - c[1]) * stop.side;
   const all = build("engineering", sampleRecap);
+  const main = boxes(all, "main-commit");
   const merged = boxes(all, "pr-merged");
   const open = boxes(all, "pr-open");
-  expect(merged).toHaveLength(model.drawnLanded);
-  expect(open).toHaveLength(model.drawnFlying);
-  // The merged stand in one row along the main line; the open ones are askew, on the branches.
-  const main = boxes(all, "main-line")[0] as Box;
-  const across = main.at[1] + main.size[1] / 2;
-  for (const wagon of merged) {
-    expect(wagon.at[1] + wagon.size[1] / 2).toBeCloseTo(across);
-    expect(wagon.yaw).toBe(main.yaw);
-  }
-  for (const wagon of open) expect(wagon.yaw).not.toBe(main.yaw);
-  // Three branches come in to the main line. A wagon comes out of a shed and goes into one:
-  // two on the main line, and on each branch a shed at its far end and a cabin before the main line.
-  expect(boxes(all, "branch")).toHaveLength(3);
-  expect(boxes(all, "shed")).toHaveLength(5);
-  expect(boxes(all, "cabin")).toHaveLength(3);
-  // The lines are there before anything is built: a junction from the first frame.
+  expect(main.length).toBeGreaterThan(model.drawnLanded);
+  const branches = {
+    merged: Math.min(model.drawnLanded, GRAPH_CAP.merged),
+    open: Math.min(model.drawnFlying, GRAPH_CAP.open),
+  };
+  expect(branches.merged).toBeGreaterThan(0);
+  expect(merged).toHaveLength(branches.merged);
+  // An open branch has two commits on it.
+  expect(open).toHaveLength(branches.open * 2);
+  // Main runs in one row by the rail; merged commits lie behind it, open ones further back still.
+  const line = across(main[0] as Box);
+  for (const commit of main) expect(across(commit)).toBeCloseTo(line);
+  for (const commit of merged) expect(across(commit)).toBeLessThan(line);
+  for (const commit of open) expect(across(commit)).toBeLessThan(Math.min(...merged.map(across)));
+  // A merged branch leaves main and comes back to it; an open one only leaves.
+  expect(boxes(all, "merged-edge")).toHaveLength(branches.merged * 2);
+  expect(boxes(all, "open-edge")).toHaveLength(branches.open * 2);
+  expect(printed([...main, ...merged, ...open])).toEqual([]);
+  // Main is there before anything is built; the branches are not.
   const bare = build("engineering", sampleRecap, 0);
-  expect(boxes(bare, "main-line")).toHaveLength(1);
-  expect(boxes(bare, "branch")).toHaveLength(3);
+  expect(boxes(bare, "main-commit")).toHaveLength(main.length);
+  expect(boxes(bare, "pr-merged")).toHaveLength(0);
   expect(boxes(bare, "pr-board")).toHaveLength(0);
 });
 
@@ -849,73 +860,13 @@ test("engineering: merged unknown puts no wagon on the main line and says so in 
   expect(text.filter((line) => /^[\d,.k]+$/.test(line))).toHaveLength(2);
 });
 
-test("engineering: the wagons travel: out of one shed, along the line, into the other, and the loop closes", () => {
-  const model = planesModel(sampleRecap);
-  const main = boxes(build("engineering", sampleRecap), "main-line")[0] as Box;
-  const mids = (frame: number, tag: string) =>
-    boxes(build("engineering", sampleRecap, 1, frame), tag).map((b) => b.at[0] + b.size[0] / 2);
-  // Every merged wagon moves the same way along the main line, and a good way: not a nudge.
-  const start = mids(0, "pr-merged");
-  const soon = mids(4, "pr-merged");
-  start.forEach((x, i) => {
-    expect((soon[i] ?? 0) - x).toBeGreaterThan(0.05);
-  });
-  // By half a loop one has gone into the far shed and come out of the near one.
-  const half = mids(30, "pr-merged");
-  expect(half.some((x, i) => x < (start[i] ?? 0))).toBe(true);
-  // As many wagons on the line at every moment as there are pull requests merged, each inside
-  // the stretch between the sheds; and after 60 frames the line is as it was.
-  for (const frame of [0, 7, 15, 22, 31, 45, 59]) {
-    const all = build("engineering", sampleRecap, 1, frame);
-    expect(boxes(all, "pr-merged")).toHaveLength(model.drawnLanded);
-    expect(boxes(all, "pr-open")).toHaveLength(model.drawnFlying);
-    for (const box of [...boxes(all, "pr-merged"), ...boxes(all, "pr-merged-part")]) {
-      expect(box.at[0]).toBeGreaterThanOrEqual(main.at[0] + 0.9 - 1e-6);
-      expect(box.at[0] + box.size[0]).toBeLessThanOrEqual(main.at[0] + main.size[0] - 0.9 + 1e-6);
-    }
-  }
-  const sorted = (frame: number, tag: string) => mids(frame, tag).sort((x, y) => x - y);
-  sorted(60, "pr-merged").forEach((x, i) => {
-    expect(x).toBeCloseTo(sorted(0, "pr-merged")[i] ?? 0);
-  });
-  // While it is still being built nothing travels: a wagon is set down where it will stand.
-  expect(
-    boxes(build("engineering", sampleRecap, 0.95, 20), "pr-merged").map((b) => b.at[0]),
-  ).toEqual(boxes(build("engineering", sampleRecap, 0.95, 0), "pr-merged").map((b) => b.at[0]));
-});
-
-const WAGON = { long: 0.6, pitch: 0.68, travel: 2.1 };
-
-test("flow: wagons are spaced evenly, wrap from one end to the other, and never crowd a short line", () => {
-  // Twelve asked for on a line with room for five: five, never overlapping.
-  expect(flow(12, 0, 3.5, 0, WAGON)).toHaveLength(5);
-  expect(flow(0, 0, 3.5, 0, WAGON)).toHaveLength(0);
-  // At the loop's start every wagon is whole; mid-loop one is in two parts, at the two ends.
-  expect(flow(5, 0, 3.5, 0, WAGON).every((parts) => parts.length === 1 && parts[0]?.whole)).toBe(
-    true,
-  );
-  const total = (loop: number) =>
-    flow(5, 0, 3.5, loop, WAGON).reduce(
-      (sum, parts) => sum + parts.reduce((n, p) => n + p.long, 0),
-      0,
-    );
-  // Whatever the moment, the wagons on the line add up to five whole ones.
-  for (const loop of [0, 0.13, 0.37, 0.5, 0.81]) expect(total(loop)).toBeCloseTo(5 * 0.6);
-  // After a whole loop each wagon stands where another stood: the same line, wagon for wagon.
-  const places = (loop: number) =>
-    flow(5, 0, 3.5, loop, WAGON)
-      .map((parts) => parts[0]?.mid ?? 0)
-      .sort((x, y) => x - y);
-  places(1).forEach((x, i) => {
-    expect(x).toBeCloseTo(places(0)[i] ?? 0);
-  });
-});
-
-test("engineering: the wagons on the branches travel too, and the figures rise as the board lands", () => {
-  const where = (frame: number) =>
-    boxes(build("engineering", sampleRecap, 1, frame), "pr-open").map((b) => b.pivot?.[0]);
-  expect(where(10)).not.toEqual(where(25));
-  expect(where(70)).toEqual(where(10));
+test("engineering: the branches grow out of the plaza, and the figures rise as the board lands", () => {
+  const height = (progress: number, tag: string) =>
+    Math.max(0, ...boxes(build("engineering", sampleRecap, progress), tag).map((b) => b.size[2]));
+  expect(height(0.4, "pr-merged")).toBeGreaterThan(0);
+  expect(height(0.4, "pr-merged")).toBeLessThan(height(1, "pr-merged"));
+  expect(boxes(build("engineering", sampleRecap, 0.45), "pr-open")).toHaveLength(0);
+  expect(height(1, "pr-open")).toBeCloseTo(height(1, "pr-merged"));
   const sent = planesModel(sampleRecap).rows[0].value ?? "";
   expect(boxes(build("engineering", sampleRecap, 0), "pr-board")).toHaveLength(0);
   expect(printed(build("engineering", sampleRecap, 0.5))).not.toContain(sent);
