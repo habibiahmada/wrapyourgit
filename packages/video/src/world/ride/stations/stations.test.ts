@@ -274,6 +274,22 @@ test("hello prints the year and the login, and the scope line when the recap is 
   expect(open.join(" ")).toContain("Public GitHub activity only");
 });
 
+test("hello stands its board on a platform beside the rail, under a canopy, with a bench", () => {
+  const solids = build("hello", sampleRecap);
+  const [deck] = boxes(solids, "platform");
+  if (!deck) throw new Error("no platform");
+  const top = deck.at[2] + deck.size[2];
+  expect(boxes(solids, "canopy").length).toBeGreaterThan(0);
+  expect(boxes(solids, "bench").length).toBeGreaterThan(0);
+  // The board's posts stand on the deck, not through it.
+  for (const post of boxes(solids, "board-post")) expect(post.at[2]).toBeCloseTo(top, 5);
+  // The canopy's roof is over the board, so it never hides the year or the login.
+  const board = boxes(solids, "board")[0];
+  const roof = Math.max(...boxes(solids, "canopy").map((b) => b.at[2] + b.size[2]));
+  if (!board) throw new Error("no board");
+  expect(roof).toBeGreaterThan(board.at[2] + board.size[2]);
+});
+
 test("hello breaks a long login over rows instead of printing it small", () => {
   const login = `@${busyRecap.profile.login}`;
   const text = [...new Set(printed(build("hello", busyRecap)))];
