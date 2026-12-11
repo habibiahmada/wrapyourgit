@@ -345,6 +345,29 @@ test("closing is a party: the gate carries the date and the year, the podium the
   expect(boxes(all, "board")).toEqual([]);
 });
 
+test("closing's gate is a finish arch, a checkered line crosses the plaza, and the podium is white", () => {
+  const all = build("closing", sampleRecap);
+  const banner = boxes(all, "gate")[0] as Box;
+  // Two green pillars, one past each end of the banner.
+  const pillars = boxes(all, "arch-pillar");
+  expect(pillars).toHaveLength(2);
+  const mid = (b: Box) => b.at[0] + b.size[0] / 2;
+  const ends = pillars.map(mid).sort((a, b) => a - b);
+  expect(ends[0] ?? 0).toBeLessThan(banner.at[0]);
+  expect(ends[1] ?? 0).toBeGreaterThan(banner.at[0] + banner.size[0]);
+  // The banner's checkered edges, and the finish line's squares.
+  const squares = (box: Box) => (box.decals ?? []).filter((d) => d.fill === "#f0f3f6").length;
+  expect(squares(banner)).toBeGreaterThanOrEqual(16);
+  const line = boxes(all, "finish-line");
+  expect(line).toHaveLength(1);
+  expect(squares(line[0] as Box)).toBeGreaterThanOrEqual(8);
+  // White steps, with their words in dark ink so they read.
+  for (const step of boxes(all, "podium")) {
+    expect(step.tone.left).toBe("#e6e9ec");
+    for (const text of step.texts ?? []) expect(text.fill).not.toBe("#ffffff");
+  }
+});
+
 test("closing's twelve month bars stand as tall as each month's contributions", () => {
   const bars = boxes(build("closing", sampleRecap), "month");
   expect(bars).toHaveLength(12);
