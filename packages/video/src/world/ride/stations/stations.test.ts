@@ -21,6 +21,7 @@ import { TONE } from "../palette";
 import type { Box, Solid } from "../prims";
 import { rideStops } from "../stops";
 import { archetype, archetypeFigures } from "./archetype";
+import { monthDays } from "./busiest";
 import { firstWeeks } from "./firstDay";
 import { STATIONS } from "./index";
 import { clip, flow, stationContext } from "./kit";
@@ -589,43 +590,53 @@ test("private: the count rises as the vault lands and never reads zero", () => {
   expect(boxes(build("private", sampleRecap, 0), "vault")).toHaveLength(0);
 });
 
-test("busiest: the base carries the count, the sign the day, the calendar its month and number", () => {
+test("busiest: the month lies on the plaza as a page, its days as blocks, the busiest day a tower", () => {
   const model = busiestModel(sampleRecap);
   if (!model) throw new Error("the sample has a busiest day");
   const all = build("busiest", sampleRecap);
-  const base = printed(boxes(all, "record-base"));
-  expect(base).toContain(formatCount(model.count));
-  expect(base).toContain("contributions");
+  const days = monthDays(sampleRecap);
+  const busy = sampleRecap.contributions.busiestDay?.date ?? "";
+  // Every day of the month is on the page, in its weekday's column.
+  expect(days.length).toBe(new Date(Date.UTC(2026, Number(busy.slice(5, 7)), 0)).getUTCDate());
+  for (const day of days) expect(day.col).toBe(new Date(`${day.date}T00:00:00Z`).getUTCDay());
+  expect(boxes(all, "month-floor")).toHaveLength(1);
+  // A block for each other day with contributions; the busiest day is the tower instead.
+  const others = days.filter((day) => day.count > 0 && day.date !== busy);
+  expect(boxes(all, "day-block")).toHaveLength(others.length);
+  const tower = boxes(all, "record-tower");
+  const top = Math.max(...tower.map((b) => b.at[2] + b.size[2]));
+  for (const block of boxes(all, "day-block"))
+    expect(block.at[2] + block.size[2]).toBeLessThan(top);
+  // The month's name on the band behind, the day and its count on the sign and the tag.
+  const month = new Date(`${busy}T00:00:00Z`)
+    .toLocaleString("en-US", { month: "long", timeZone: "UTC" })
+    .toUpperCase();
+  expect(printed(boxes(all, "calendar"))).toContain(month);
   const text = printed(all);
   expect(text).toContain(model.headline);
   expect(text).toContain(`${model.weekday}, ${model.date}`);
-  // The page says the same day as the sign: its month in capitals, its number large.
-  const [month = "", day = ""] = model.date.split(" ");
-  const page = printed(boxes(all, "calendar"));
-  expect(page).toContain(month.toUpperCase());
-  expect(page).toContain(day);
+  expect(text).toContain(`${formatCount(model.count)} contributions`);
+  expect(printed(boxes(all, "count-tag"))).toContain(formatCount(model.count));
 });
 
-test("busiest: one contribution is said in the singular", () => {
+test("busiest: the sign says one contribution in the singular", () => {
   const one: RecapData = {
     ...sampleRecap,
-    contributions: {
-      ...sampleRecap.contributions,
-      busiestDay: { date: "2026-03-04", count: 1 },
-    },
+    contributions: { ...sampleRecap.contributions, busiestDay: { date: "2026-03-04", count: 1 } },
   };
-  expect(printed(boxes(build("busiest", one), "record-base"))).toContain("contribution");
+  const text = printed(build("busiest", one));
+  expect(text).toContain("1 contribution");
+  expect(text.join(" ")).not.toContain("1 contributions");
 });
 
-test("busiest: the tower goes up on the way in, the count rises with it and never reads zero", () => {
+test("busiest: the tower goes up on the way in, and the count block only ever shows the exact count", () => {
   const model = busiestModel(sampleRecap);
   expect(boxes(build("busiest", sampleRecap, 0), "record-tower")).toHaveLength(0);
   const half = boxes(build("busiest", sampleRecap, 0.5), "record-tower").length;
   expect(half).toBeLessThan(boxes(build("busiest", sampleRecap, 1), "record-tower").length);
-  for (const progress of [0.1, 0.5, 0.9]) {
-    const base = printed(boxes(build("busiest", sampleRecap, progress), "record-base"));
-    expect(base).not.toContain("0");
-    expect(base).not.toContain(formatCount(model?.count ?? 0));
+  for (const progress of [0.4, 0.7, 1]) {
+    const tag = printed(boxes(build("busiest", sampleRecap, progress), "count-tag"));
+    for (const text of tag) expect(text).toBe(formatCount(model?.count ?? 0));
   }
 });
 
