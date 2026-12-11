@@ -157,10 +157,22 @@ right = Vector((1, 1, 0)).normalized()
 up = right.cross(view).normalized() * -1
 xs = [(p - mid).dot(right) for p in pts]
 ys = [(p - mid).dot(up) for p in pts]
-# An orthographic camera's scale spans the wider side of the frame; the block fits both sides.
+# Framed on the island, not on what stands on it: every archetype's island is the same square, so
+# each sheet puts the island, and the plaza with Cell in its middle, at the same place. The ride
+# places all six with one set of numbers (stations/archetype.ts FIGURE). The island spans
+# 1 / ISLAND_FILL of the width (an orthographic camera's scale spans the wider side), and its
+# near corner stands BOTTOM_PX over the frame's foot; towers and cranes rise into the room above.
+ISLAND_FILL = 1.3
+BOTTOM_PX = 40
 aspect = height / width
-cam_data.ortho_scale = max(max(xs) - min(xs), (max(ys) - min(ys)) / aspect) * 1.1
-cam.location += right * (max(xs) + min(xs)) / 2 + up * (max(ys) + min(ys)) / 2
+base = [p for p in pts if p.z < lo.z + 0.05]
+bx = [(p - mid).dot(right) for p in base]
+cam_data.ortho_scale = (max(bx) - min(bx)) * ISLAND_FILL
+half = cam_data.ortho_scale * aspect / 2
+margin = BOTTOM_PX / height * 2 * half
+# `up` above points down the frame (right x view, negated): the island's near corner, the lowest
+# point on screen, has the largest coordinate along it.
+cam.location += right * (max(bx) + min(bx)) / 2 + up * (max(ys) - half + margin)
 cam_data.clip_end = 200
 scene.camera = cam
 
