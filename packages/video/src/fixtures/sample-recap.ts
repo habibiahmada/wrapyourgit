@@ -121,6 +121,18 @@ export const sampleRecap: RecapData = {
       fullYear: { contributions: 1031, activeDays: 162, longestStreak: 14 },
     },
   },
+  // By hand from the fields above (metrics.md "Moments"): Jan 1 has no contribution, Tuesday
+  // carries the most, and 1,284 against 1,031 is 25% more.
+  moments: {
+    firstDay: "2026-01-02",
+    favoriteWeekday: 2,
+    commitPeak: { status: "unavailable", reason: "Not computed in fixture" },
+    growth: {
+      status: "ok",
+      estimated: false,
+      value: { percent: 25, versus: 1031, through: "2025-12-31" },
+    },
+  },
   identity: {
     archetype: "builder",
     scores: { builder: 0.72, consistent: 0.55 },
