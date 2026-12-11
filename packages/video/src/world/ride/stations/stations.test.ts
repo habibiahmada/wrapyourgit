@@ -24,7 +24,7 @@ import { archetype, archetypeFigures } from "./archetype";
 import { monthDays } from "./busiest";
 import { firstWeeks } from "./firstDay";
 import { STATIONS } from "./index";
-import { clip, flow, stationContext } from "./kit";
+import { clip, flow, PLAZA_TOP, stationContext } from "./kit";
 import { blockName } from "./languages";
 
 const oneLanguage: RecapData = {
@@ -725,10 +725,21 @@ const withCommunity = (community: Partial<RecapData["community"]>): RecapData =>
   community: { ...sampleRecap.community, ...community },
 });
 
-test("community: the observatory carries the stars, the sign says what they are and the forks", () => {
+test("community: a plinth before the observatory carries the stars, the sign says what they are and the forks", () => {
   const model = skyModel(sampleRecap);
   const all = build("community", sampleRecap);
-  expect(printed(boxes(all, "observatory"))).toContain(countText(model.stars.value, false));
+  expect(printed(boxes(all, "plinth"))).toContain(countText(model.stars.value, false));
+  expect(printed(boxes(all, "observatory"))).toEqual([]);
+  // The plinth stands between the hall and the rail, on the plaza.
+  const city = buildCity(sampleRecap);
+  const stop = rideStops(sampleRecap, city).find((x) => x.kind === "community");
+  if (!stop) throw new Error("no stop");
+  const c = stationContext(sampleRecap, city, stop, 1, 0, 0).c;
+  // A part's box is stored unturned about its pivot, so its offset across is read straight off.
+  const across = (box: Box) => (box.at[1] + box.size[1] / 2 - c[1]) * stop.side;
+  const plinth = boxes(all, "plinth")[0] as Box;
+  expect(across(plinth)).toBeGreaterThan(across(boxes(all, "observatory")[0] as Box));
+  expect(plinth.at[2]).toBeCloseTo(c[2] + PLAZA_TOP);
   const text = printed(all).join(" ");
   expect(text).toContain(model.stars.label);
   expect(text).toContain(`${countText(model.forks.value, false)} ${model.forks.label}`);
@@ -753,10 +764,10 @@ test("community: one small star per star earned, up to a sky that still reads", 
   expect(boxes(build("community", few), "star")).toHaveLength(5);
 });
 
-test("community: no stars is said in words, with no figure on the observatory and no small stars", () => {
+test("community: no stars is said in words, with no figure on the plinth and no small stars", () => {
   const none = withCommunity({ starsGained: { status: "ok", value: 0, estimated: false } });
   const all = build("community", none);
-  expect(printed(boxes(all, "observatory"))).toEqual([]);
+  expect(printed(boxes(all, "plinth"))).toEqual([]);
   expect(boxes(all, "star")).toHaveLength(0);
   expect(printed(all).join(" ")).toContain("No stars this year");
 });
@@ -765,9 +776,7 @@ test("community: a total is never passed off as this year's gain, and an estimat
   const totals = withCommunity({ starsGained: { status: "unavailable", reason: "no history" } });
   expect(printed(build("community", totals)).join(" ")).toContain("stars on your repositories");
   const rough = withCommunity({ starsGained: { status: "ok", value: 12_900, estimated: true } });
-  expect(printed(boxes(build("community", rough), "observatory"))).toContain(
-    countText(12_900, true),
-  );
+  expect(printed(boxes(build("community", rough), "plinth"))).toContain(countText(12_900, true));
 });
 
 test("engineering: the board carries the model's three rows", () => {
