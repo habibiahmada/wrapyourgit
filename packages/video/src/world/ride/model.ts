@@ -4,8 +4,11 @@
  * what `rideFrame` returns, and the web reads stop frames from `buildRide` without React.
  */
 import { layoutForSize, type RecapData, VIDEO_FPS } from "@wyg/schema";
+import { staticFile } from "remotion";
+import { languageIcon } from "../../languages";
 import { congratsLetter } from "../../letter";
 import { buildCity, type City } from "../city";
+import { gardenModel } from "../scenes/garden.model";
 import { paginateLetter } from "../scenes/letter.model";
 import { easeInOutCubic, type WorldMode } from "../timeline";
 import { rideCamera, stationShot } from "./camera";
@@ -17,7 +20,7 @@ import type { Fog, Solid } from "./prims";
 import type { Frame, RideCamera, V3 } from "./project";
 import { STATIONS } from "./stations";
 import { closingPerch } from "./stations/closing";
-import { stationContext } from "./stations/kit";
+import { avatarSrc, stationContext } from "./stations/kit";
 import { deskShot } from "./stations/letter";
 import { type RideStop, rideStops } from "./stops";
 import {
@@ -279,6 +282,24 @@ function risen(solid: Solid, floor: number, grown: number): Solid {
   };
 }
 
+/**
+ * How far the train's lamps are lit at `tick`: they come on in the second half of the opening, as
+ * the camera comes down to the platform, and are fully on by the welcome stop's frame.
+ */
+function lampsAt(tick: number, opening: number): number {
+  if (opening <= 0) return 1;
+  return easeInOutCubic(clamp01((tick / opening - 0.45) / 0.45));
+}
+
+/** Every picture the ride may draw, by the `href` its primitives carry: the user's avatar and the languages' logos. */
+export function rideImages(data: RecapData): string[] {
+  const logos = gardenModel(data)
+    .trees.map((tree) => languageIcon(tree.name))
+    .filter((icon): icon is string => icon !== null)
+    .map((file) => staticFile(file));
+  return [avatarSrc(data.profile.avatarUrl), ...logos];
+}
+
 /** Everything on screen at a frame: what RideStory draws and what the tests read. */
 export function rideFrame(
   model: RideModel,
@@ -345,7 +366,7 @@ export function rideFrame(
   const yaw =
     heading(trainS) + (turnTo ? stationShot(turnTo).theta * turnTo.side * 0.85 * turn : 0);
 
-  objects.push(...train(trainS));
+  objects.push(...train(trainS, lampsAt(tick, timeline.stopFrames[0] ?? 0)));
   objects.push(...smoke(frameIndex, trainS, speed));
   // At the closing stop Cell hops off in the train's last second and lands by the trophy just as
   // the train stops: the stop's rest (the web's rest loop) then only ever shows it standing there.

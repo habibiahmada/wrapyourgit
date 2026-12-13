@@ -33,7 +33,11 @@ export const sampleRecap: RecapData = {
     timezone: "Asia/Jakarta",
     scope: "full",
   },
-  profile: { login: "octo-sample", name: "Sample Dev", avatarUrl: "https://github.com/ghost.png" },
+  profile: {
+    login: "octo-sample",
+    name: "Sample Dev",
+    avatarUrl: "https://avatars.githubusercontent.com/u/10137?v=4",
+  },
   contributions: {
     total: 1284,
     commits: 942,

@@ -171,6 +171,11 @@ describe("headlineFor gives the sample's words", () => {
   });
 });
 
+test("a public recap says so in its welcome", () => {
+  const open: RecapData = { ...sample, meta: { ...sample.meta, scope: "public" } };
+  expect(words("hello", open)?.line).toBe("Public GitHub activity only. Let's ride through 2026.");
+});
+
 test("the letter has no headline: its page is the words", () => {
   expect(words("letter")).toBeNull();
 });

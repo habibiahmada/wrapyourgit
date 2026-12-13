@@ -32,6 +32,11 @@ export const SHOTS = {
   ISO: { theta: Math.PI * 0.25, radius: 19.5, height: 11.3, fov: 22, look: "hero" },
   /** hello: from the front and a little to the side, Cell and the platform board in frame. */
   HELLO: { theta: 1.0, radius: 3.2, height: 1.9, fov: 56, look: "cell" },
+  /**
+   * The ride's first frame: high over the year's town on hello's side of the train, so the glide
+   * down to the hello shot only comes nearer and lower, never round.
+   */
+  TOWN: { theta: 1.0, radius: 26, height: 21, fov: 42, look: "ahead" },
 } as const satisfies Record<string, Shot>;
 
 /** Where Cell sits on the engine, from its nose. */
@@ -345,7 +350,16 @@ export function rideCamera(
   const start = arrive - move;
 
   let pose: Pose;
-  if (!from) {
+  const first = stops[0];
+  const opening = timeline.stopFrames[0] ?? 0;
+  if (first && frameIndex < opening) {
+    // The opening (timeline.ts OPENING_SECONDS): one glide down from over the town to hello.
+    pose = blend(
+      shotPose(SHOTS.TOWN, trainS, first, 1),
+      restPoseAt(first, frame, trainS),
+      easeInOutCubic(Math.max(0, frameIndex) / opening),
+    );
+  } else if (!from) {
     pose = shotPose(SHOTS.RIDE, trainS, stops[0] as RideStop, 1);
   } else if (!dest || frameIndex <= start || move === 0) {
     pose = restPose(from, frame);

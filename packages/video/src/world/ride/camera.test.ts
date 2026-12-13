@@ -150,3 +150,31 @@ test("a frame narrower than its format sees as wide as the format does, and the 
     }
   }
 });
+
+test("the ride opens with one glide down from over the town to the hello shot", () => {
+  const hello = stops[0] as RideStop;
+  const arrive = t.stopFrames[0] ?? 0;
+  expect(arrive).toBeGreaterThan(0);
+  const rail = at(hello.s);
+  const h = heading(hello.s);
+  // The camera's angle round the train, seen from above.
+  const angle = (pos: readonly number[]) =>
+    Math.atan2((pos[1] ?? 0) - rail[1], (pos[0] ?? 0) - rail[0]) - h;
+  const rest = restCamera(hello, landscape);
+  const first = rideCamera(0, stops, t, landscape).cam;
+  expect(first.pos[2]).toBeGreaterThan(rest.pos[2] + 10);
+  let prev = first.pos[2];
+  for (let f = 1; f <= arrive; f++) {
+    const cam = rideCamera(f, stops, t, landscape).cam;
+    // Only ever down, and from the same side: no swing round the train.
+    expect(cam.pos[2]).toBeLessThanOrEqual(prev + 1e-9);
+    expect(Math.abs(angle(cam.pos) - angle(rest.pos))).toBeLessThan(0.05);
+    prev = cam.pos[2];
+  }
+  const landed = rideCamera(arrive, stops, t, landscape).cam;
+  for (const k of [0, 1, 2] as const) {
+    expect(landed.pos[k]).toBeCloseTo(rest.pos[k]);
+    expect(landed.look[k]).toBeCloseTo(rest.look[k]);
+  }
+  expect(landed.fov).toBeCloseTo(rest.fov);
+});

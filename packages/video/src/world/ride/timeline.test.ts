@@ -8,6 +8,7 @@ import {
   buildProgress,
   buildRideTimeline,
   idleClock,
+  OPENING_SECONDS,
   PAGE_SECONDS,
   trainAt,
 } from "./timeline";
@@ -24,7 +25,7 @@ test("video mode holds three seconds, interactive holds the rest loop", () => {
 });
 
 test("moves take between 1.6 and 4.2 seconds", () => {
-  expect(video.moveFrames[0]).toBe(0);
+  expect(video.moveFrames[0]).toBe(Math.round(OPENING_SECONDS * 30));
   video.moveFrames.slice(1).forEach((move, k) => {
     // The letter's time at the desk is part of the move into its first page, and the camera's
     // way back out part of the move away from its last: the ride itself is what is measured here.
@@ -44,7 +45,7 @@ test("moves take between 1.6 and 4.2 seconds", () => {
 });
 
 test("each stop comes one hold and one move after the last", () => {
-  expect(video.stopFrames[0]).toBe(0);
+  expect(video.stopFrames[0]).toBe(video.moveFrames[0] as number);
   for (let i = 1; i < stops.length; i++) {
     expect(video.stopFrames[i]).toBe(
       (video.stopFrames[i - 1] ?? 0) + video.holdFrames + (video.moveFrames[i] ?? 0),
@@ -67,7 +68,7 @@ test("the train only ever moves forward, and eases out of and into a stop", () =
     expect(s).toBeGreaterThanOrEqual(last);
     last = s;
   }
-  const leave = video.holdFrames;
+  const leave = (video.stopFrames[0] ?? 0) + video.holdFrames;
   const firstStep = trainAt(leave + 1, stops, video) - trainAt(leave, stops, video);
   const midStep = trainAt(leave + 30, stops, video) - trainAt(leave + 29, stops, video);
   expect(firstStep).toBeLessThan(midStep);
@@ -142,4 +143,15 @@ test("the train cruises: its top speed on a move is little more than its average
       top = Math.max(top, trainAt(f + 1, stops, video) - trainAt(f, stops, video));
     expect(top / (distance / move)).toBeLessThan(1.4);
   });
+});
+
+test("the ride opens with three seconds at the first platform before its stop's frame", () => {
+  expect(OPENING_SECONDS).toBe(3);
+  const opening = video.stopFrames[0] ?? 0;
+  expect(opening).toBe(90);
+  // The train stands at the platform while the camera comes down to it.
+  for (const f of [0, 45, opening - 1, opening]) {
+    expect(trainAt(f, stops, video)).toBe(stops[0]?.s as number);
+  }
+  expect(buildProgress(0, 0, video, 30)).toBe(1);
 });
