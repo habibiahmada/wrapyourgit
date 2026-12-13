@@ -5,7 +5,7 @@
  * dome and a red buffer beam. Other detail is painted on the faces (a stripe, a headlamp, tail
  * lamps, the wheels), not added as more boxes.
  */
-import { heat, TONE, toneOf } from "./palette";
+import { heat, mixHex, TONE, toneOf } from "./palette";
 import { type BoxExtra, part } from "./place";
 import type { Decal, Solid } from "./prims";
 import type { V3 } from "./project";
@@ -60,8 +60,15 @@ function running(long: number, tall: number, axles: readonly number[]): Decal[] 
   return out;
 }
 
-/** The engine with its nose at `s`, and two wagons behind it. */
-export function train(s: number): Solid[] {
+/** The headlamp unlit, and lit: it warms from one to the other as the train's lamps come on. */
+const LAMP_OFF = "#7d6a35";
+const LAMP_ON = "#ffd866";
+
+/**
+ * The engine with its nose at `s`, and two wagons behind it. `lamps` is how far its headlamp is
+ * lit, 0 to 1: it comes on at the opening (model.ts) and stays on for the rest of the ride.
+ */
+export function train(s: number, lamps = 1): Solid[] {
   const c = at(s);
   const yaw = heading(s);
   const e = (
@@ -103,6 +110,15 @@ export function train(s: number): Solid[] {
         { on: "front", rect: [0.38, 0.5, 0.62, 0.72], fill: "#ffd866", round: true },
       ],
     }),
+    // The headlamp itself, just proud of the smokebox's door where the door's lamp is painted.
+    e(
+      SMOKEBOX.at + SMOKEBOX.long / 2 + 0.02,
+      0,
+      0.72,
+      [0.04, 0.2, 0.11],
+      toneOf(mixHex(LAMP_OFF, LAMP_ON, lamps)),
+      { tag: "headlamp", lit: true, glow: true, glowStrength: lamps, edge: false },
+    ),
     e(CHIMNEY, 0, 0.96, [0.24, 0.24, 0.44], TONE.dark, { tag: "chimney" }),
     e(CHIMNEY, 0, 1.4, [0.34, 0.34, 0.08], TONE.mid, { tag: "chimney" }),
   ];
