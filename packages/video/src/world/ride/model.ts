@@ -82,6 +82,7 @@ export const HERO_TAGS = [
   "beam",
   "load",
   "stage",
+  "platform-canopy",
 ];
 
 export function buildRide(
@@ -159,20 +160,6 @@ const AHEAD = 56;
 const TURN_FRAMES = 20;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-
-/** 0 on the ride, 1 while the camera rests high above the whole rail, eased in and out with its moves. */
-function overviewAt(frame: number, model: RideModel): number {
-  const { stops, timeline } = model;
-  const i = stops.findIndex((stop) => stop.kind === "city");
-  if (i === -1) return 0;
-  const arrive = timeline.stopFrames[i] ?? 0;
-  const leave = arrive + timeline.holdFrames;
-  const next = timeline.stopFrames[i + 1] ?? leave;
-  if (frame <= arrive)
-    return easeInOutCubic(clamp01(1 - (arrive - frame) / Math.max(1, timeline.moveFrames[i] ?? 1)));
-  if (frame <= leave) return 1;
-  return easeInOutCubic(clamp01(1 - (frame - leave) / Math.max(1, next - leave)));
-}
 
 /** The share of a hero's build over which it grows out of the ground. */
 const RISE_UNTIL = 0.5;
@@ -313,7 +300,6 @@ export function rideFrame(
   const riding = rideCamera(tick, stops, timeline, format);
   const { speed } = riding;
   let { cam, roll } = riding;
-  const overview = overviewAt(tick, model);
   const layout = layoutForSize(format.width, format.height);
   const weeks = Math.max(...city.plots.map((plot) => plot.col)) + 1;
   // The whole year is always on the ground: the rail doubles back, so a run the train is not on
@@ -323,7 +309,7 @@ export function rideFrame(
     trainS,
     from: 0,
     to: railEnd(weeks),
-    overview,
+    overview: 0,
     detail: [trainS - BEHIND, trainS + AHEAD] as [number, number],
   };
   const { ground, objects } = land(city, model.gates, stops, view);
@@ -338,8 +324,7 @@ export function rideFrame(
 
   // Cell faces forward on the ride. At a station it turns to the camera across the rail as the
   // train pulls in, and turns back as it leaves.
-  const facesCamera = (stop: RideStop | undefined) =>
-    stop && stop.kind !== "hello" && stop.kind !== "city";
+  const facesCamera = (stop: RideStop | undefined) => stop && stop.kind !== "hello";
   let turn = 0;
   let turnTo: RideStop | undefined;
   if (moving && facesCamera(dest) && arrive - tick <= TURN_FRAMES) {
@@ -394,7 +379,7 @@ export function rideFrame(
     const first = stop.kind === "letter";
     const build = buildProgress(i, frameIndex + (first ? timeline.letterIntro : 0), timeline, fps);
     const ctx = {
-      ...stationContext(data, city, stop, build, clock, overview, layout),
+      ...stationContext(data, city, stop, build, clock, 0, layout),
       letterOpen: first ? beat.open : 0,
     };
     // At the letter the camera leaves the station's shot for the desk, and comes back to it.
@@ -413,7 +398,7 @@ export function rideFrame(
       roll *= 1 - beat.push;
     }
     const solids = station(ctx);
-    if (build <= 0 || build >= RISE_UNTIL || stop.kind === "city") {
+    if (build <= 0 || build >= RISE_UNTIL) {
       objects.push(...solids);
       return;
     }

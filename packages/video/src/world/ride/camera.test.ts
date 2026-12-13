@@ -3,7 +3,6 @@ import { VIDEO_FORMATS } from "@wyg/schema";
 import { sampleRecap } from "../../fixtures/sample-recap";
 import { buildCity } from "../city";
 import { restCamera, rideCamera, SHOTS } from "./camera";
-import { projectPoint } from "./project";
 import { type RideStop, rideStops } from "./stops";
 import { buildRideTimeline, trainAt } from "./timeline";
 import { at, FIRST_PLATFORM, heading } from "./track";
@@ -30,7 +29,7 @@ test("the camera does not move during a hold", () => {
 
 test("a station's rest frame is the rest camera", () => {
   const i = stopOf("languages");
-  const rest = restCamera(stops[i] as RideStop, stops, landscape);
+  const rest = restCamera(stops[i] as RideStop, landscape);
   const cam = rideCamera(t.stopFrames[i] ?? 0, stops, t, landscape).cam;
   for (const k of [0, 1, 2] as const) {
     expect(cam.pos[k]).toBeCloseTo(rest.pos[k]);
@@ -41,7 +40,7 @@ test("a station's rest frame is the rest camera", () => {
 
 test("the camera sits across the rail from the plaza", () => {
   for (const stop of stops.filter((s) => s.plaza)) {
-    const cam = restCamera(stop, stops, landscape);
+    const cam = restCamera(stop, landscape);
     const rail = at(stop.s);
     const h = heading(stop.s);
     const lateral = (cam.pos[0] - rail[0]) * Math.sin(h) - (cam.pos[1] - rail[1]) * Math.cos(h);
@@ -50,7 +49,7 @@ test("the camera sits across the rail from the plaza", () => {
 });
 
 test("hello rests in front of the engine, not behind it", () => {
-  const cam = restCamera(stops[0] as RideStop, stops, landscape);
+  const cam = restCamera(stops[0] as RideStop, landscape);
   const rail = at(FIRST_PLATFORM);
   const h = heading(FIRST_PLATFORM);
   const ahead = (cam.pos[0] - rail[0]) * Math.cos(h) + (cam.pos[1] - rail[1]) * Math.sin(h);
@@ -85,7 +84,7 @@ test("the camera never jumps", () => {
 });
 
 test("in the middle of a move the camera is ahead of the train, looking back at it, and does not sway", () => {
-  const i = stopOf("projects");
+  const i = stopOf("top-repo");
   const mid = (t.stopFrames[i] ?? 0) - Math.round((t.moveFrames[i] ?? 0) * 0.5);
   const { cam, roll, speed } = rideCamera(mid, stops, t, landscape);
   const s = trainAt(mid, stops, t);
@@ -106,7 +105,7 @@ test("on a move between two stations the camera turns one way round the train, a
   const turn = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
   stops.forEach((stop, i) => {
     const before = stops[i - 1];
-    if (!before || stop.kind === "city" || before.kind === "city" || stop.kind === "hello") return;
+    if (!before || stop.kind === "hello") return;
     if (before.kind === "hello") return;
     const arrive = t.stopFrames[i] ?? 0;
     const start = arrive - (t.moveFrames[i] ?? 0);
@@ -131,22 +130,6 @@ test("on a move between two stations the camera turns one way round the train, a
   });
 });
 
-test("the city shot holds the whole rail in every format", () => {
-  const i = stopOf("city");
-  const end = (stops.at(-1)?.s ?? 0) + 4;
-  for (const format of Object.values(VIDEO_FORMATS)) {
-    const cam = restCamera(stops[i] as RideStop, stops, format);
-    for (const p of [at(FIRST_PLATFORM), at(end)]) {
-      const s = projectPoint(p, cam, format);
-      expect(s).not.toBeNull();
-      expect(s?.[0] ?? -1).toBeGreaterThan(0);
-      expect(s?.[0] ?? 1e9).toBeLessThan(format.width);
-      expect(s?.[1] ?? -1).toBeGreaterThan(0);
-      expect(s?.[1] ?? 1e9).toBeLessThan(format.height);
-    }
-  }
-});
-
 test("the same frame gives the same camera", () => {
   expect(rideCamera(333, stops, t, landscape)).toEqual(rideCamera(333, stops, t, landscape));
 });
@@ -158,11 +141,11 @@ test("a frame narrower than its format sees as wide as the format does, and the 
     [VIDEO_FORMATS["9x16"], { width: 1080, height: 2336 }],
     [VIDEO_FORMATS["16x9"], { width: 1728, height: 1080 }],
   ] as const;
-  for (const kind of ["hello", "busiest", "languages"] as const) {
+  for (const kind of ["hello", "busiest-day", "languages"] as const) {
     const stop = stops[stopOf(kind)] as RideStop;
     for (const [format, narrow] of pairs) {
-      const wide = restCamera(stop, stops, format);
-      const cam = restCamera(stop, stops, narrow);
+      const wide = restCamera(stop, format);
+      const cam = restCamera(stop, narrow);
       expect(across(cam.fov, narrow)).toBeCloseTo(across(wide.fov, format), 6);
     }
   }

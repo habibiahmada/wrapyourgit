@@ -11,7 +11,7 @@ import { useEffect, useId, useState } from "react";
 /** Remotion's Free License, as in recap/exports.ts (ADR-0016). */
 const LICENSE_KEY = "free-license";
 const FORMAT_IDS = Object.keys(VIDEO_FORMATS) as VideoFormatId[];
-const PROPS = { data: sampleRecap, mode: "video" as const, music: false };
+const PROPS = { data: sampleRecap, mode: "video" as const, music: true };
 
 /**
  * The phase 1 gate: no more than 1.5 times the old story's time a frame. That story is gone; it

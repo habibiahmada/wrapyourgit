@@ -12,11 +12,12 @@ import { videoSounds } from "../sound";
 import type { WorldMode } from "../timeline";
 import { WorldSfx } from "../WorldSfx";
 import { backdrop } from "./backdrop";
+import { Headline } from "./Headline";
+import { headlineBeat } from "./headline.model";
 import { buildRide, letterBeat, rideFrame } from "./model";
 import { SKY } from "./palette";
 import { scenePrims } from "./prims";
 import { RideCanvas } from "./RideCanvas";
-import { archetypeFigures } from "./stations/archetype";
 
 export type RideStoryProps = {
   data: RecapData;
@@ -39,10 +40,10 @@ export type RideStoryProps = {
 
 /**
  * The story as a train ride (spec 2026-11-11-story-ride-design.md). Everything on screen comes
- * from `rideFrame`, a pure function of the frame; this component only paints it on one canvas
- * (the backdrop, the ground, then the objects), with the chrome over it. No text is laid over
- * the scene: every number is printed on a solid inside it. The one exception is the letter,
- * whose sheet of paper comes up over the scene at its stops (model.ts `letterBeat`).
+ * from the frame: `rideFrame` gives the scene, painted on one canvas (the backdrop, the ground,
+ * then the objects). Over it, the stop's headline (headline.ts `headlineBeat`, spec
+ * 2026-12-11-ride-wrapped-moments-design.md) says the moment in large type, and at the letter's
+ * stops its sheet of paper comes up instead (model.ts `letterBeat`). The chrome is on top.
  */
 export function RideStory({
   data,
@@ -60,13 +61,12 @@ export function RideStory({
     [data, size, mode, fps, letter],
   );
   const { cam, roll, fog, ground, objects } = rideFrame(model, data, frame, size, fps, idle);
-  // Every picture the scene draws: the languages' logos and the archetype's figure.
+  // Every picture the scene draws: the languages' logos.
   const logos = useMemo(() => {
     return [
       ...gardenModel(data)
         .trees.map((tree) => languageIcon(tree.name))
         .filter((icon): icon is string => icon !== null),
-      ...archetypeFigures(data),
     ].map((file) => staticFile(file));
   }, [data]);
   const { sheet } = letterBeat(model, frame);
@@ -87,6 +87,8 @@ export function RideStory({
         logos={logos}
         roll={roll}
       />
+      {/* The moment's words, over the scene while the train rests. */}
+      <Headline model={model} data={data} beat={headlineBeat(model, frame)} size={size} />
       {/* The letter: today's sheet of paper over the scene, a page to a stop. */}
       {sheet && (
         <AbsoluteFill style={{ opacity: sheet.opacity }}>

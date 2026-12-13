@@ -8,7 +8,7 @@ import { TONE } from "./palette";
 import { type Box, type Solid, scenePrims } from "./prims";
 import type { RideCamera } from "./project";
 import { rideStops } from "./stops";
-import { at, dayPlace, PLAZA_AHEAD, turning, weekS } from "./track";
+import { at, dayPlace, weekS } from "./track";
 
 const city = buildCity(sampleRecap);
 const stops = rideStops(sampleRecap, city);

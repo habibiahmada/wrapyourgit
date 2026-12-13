@@ -41,10 +41,6 @@ test("moves take between 1.6 and 4.2 seconds", () => {
     expect(ride).toBeGreaterThanOrEqual(48);
     expect(ride).toBeLessThanOrEqual(126);
   });
-  // The moves up to the overview and down from it take the longest time, however near the stops.
-  const overview = stops.findIndex((stop) => stop.kind === "city");
-  expect(video.moveFrames[overview]).toBe(126);
-  expect(video.moveFrames[overview + 1]).toBe(126);
 });
 
 test("each stop comes one hold and one move after the last", () => {
