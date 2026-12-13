@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { RecapData } from "@wyg/schema";
 import { emptyRecap } from "../../../fixtures/edge-recaps";
 import { sampleRecap } from "../../../fixtures/sample-recap";
@@ -9,6 +9,7 @@ import { STOP_KINDS, type StopKind, stopShows } from "../../stops";
 import { TONE } from "../palette";
 import type { Box, Solid } from "../prims";
 import { rideStops } from "../stops";
+import { PLAZA } from "../track";
 import { STATIONS } from "./index";
 import { avatarSrc, stationContext } from "./kit";
 
@@ -25,7 +26,8 @@ const printed = (solids: Solid[]) =>
   solids.flatMap((s) => (s.kind === "box" ? (s.texts ?? []).map((t) => t.text) : []));
 
 /** Moments whose own scene is not built yet: they stand on a plain platform. */
-const PLAIN = STOP_KINDS.filter((kind) => !["hello", "letter", "closing"].includes(kind));
+const BUILT = ["hello", "first-day", "active-days", "streak", "letter", "closing"];
+const PLAIN = STOP_KINDS.filter((kind) => !BUILT.includes(kind));
 
 test("every moment has a station", () => {
   expect(Object.keys(STATIONS).sort()).toEqual([...STOP_KINDS].sort());
@@ -218,4 +220,131 @@ test("plaza lamps glow, and only lamp-coloured boxes do", () => {
 
 test("a station's hero casts contact shadows on its plaza", () => {
   expect(boxes(build("stars", sampleRecap), "shadow").length).toBeGreaterThan(0);
+});
+
+const glows = (solids: Solid[], tag: string) => boxes(solids, tag).map((b) => b.glowStrength ?? 1);
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+test("the first days' stops are only their plaza until the train pulls in, so their hero grows out of the ground", () => {
+  const heroes = {
+    "first-day": ["foundation", "foundation-cell", "first-block", "calendar"],
+    "active-days": ["graph-frame", "graph-day"],
+    streak: ["streak-post", "streak-lamp"],
+  } as const;
+  for (const [kind, tags] of Object.entries(heroes)) {
+    const before = build(kind as StopKind, sampleRecap, 0);
+    const there = tags.filter((tag) => boxes(before, tag).length > 0);
+    expect({ kind, there }).toEqual({ kind, there: [] });
+    const after = build(kind as StopKind, sampleRecap, 1);
+    expect(tags.filter((tag) => boxes(after, tag).length === 0)).toEqual([]);
+  }
+});
+
+test("the first days' plazas are no bigger than a standard one, so they stay clear of the next stop", () => {
+  for (const kind of ["first-day", "active-days", "streak"] as const) {
+    const [slab] = boxes(build(kind, sampleRecap), "plaza");
+    if (!slab) throw new Error(`no plaza at ${kind}`);
+    expect({ kind, long: slab.size[0] <= PLAZA.long + 1e-9 }).toEqual({ kind, long: true });
+    expect({ kind, deep: slab.size[1] <= PLAZA.deep + 1e-9 }).toEqual({ kind, deep: true });
+  }
+});
+
+describe("first day", () => {
+  test("an empty foundation with the first block on it, and a calendar page open at the date", () => {
+    const solids = build("first-day", sampleRecap);
+    const cells = boxes(solids, "foundation-cell");
+    expect(cells).toHaveLength(9);
+    for (const cell of cells) expect(cell.outline).toBe(true);
+    const [block] = boxes(solids, "first-block");
+    if (!block) throw new Error("no first block");
+    const [slab] = boxes(solids, "foundation");
+    if (!slab) throw new Error("no foundation");
+    expect(block.at[2]).toBeCloseTo(slab.at[2] + slab.size[2], 5);
+    const text = printed(solids);
+    expect(text).toContain("JAN");
+    expect(text).toContain("2");
+  });
+
+  test("at rest the first block breathes, in a loop of 60 frames", () => {
+    const tone = (frame: number) =>
+      boxes(build("first-day", sampleRecap, 1, frame), "first-block")[0]?.tone.top;
+    expect(tone(0)).not.toBe(tone(30));
+    expect(tone(0)).toBe(tone(60));
+  });
+});
+
+describe("active days", () => {
+  const days = sampleRecap.contributions.calendar;
+
+  test("the year's contribution graph lies beside the rail, a lit tile for each day with a contribution", () => {
+    const solids = build("active-days", sampleRecap);
+    const tiles = boxes(solids, "graph-day");
+    expect(tiles).toHaveLength(days.length);
+    expect(tiles.filter((t) => t.lit)).toHaveLength(days.filter((d) => d.count > 0).length);
+  });
+
+  test("a week is a column and a weekday a row, as on a GitHub profile", () => {
+    const tiles = boxes(build("active-days", sampleRecap), "graph-day");
+    const [jan1, jan2, jan8] = [tiles[0], tiles[1], tiles[7]];
+    if (!jan1 || !jan2 || !jan8) throw new Error("no tiles");
+    const d = (a: Box, b: Box) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]);
+    // The next day is the next row down; the same weekday a week later is the next column.
+    expect(d(jan1, jan2)).toBeCloseTo(d(jan1, jan8), 5);
+    expect(d(jan2, jan8)).toBeGreaterThan(d(jan1, jan2));
+  });
+
+  test("the active days light from the year's start to its end as the train arrives", () => {
+    const lit = (progress: number) =>
+      sum(glows(build("active-days", sampleRecap, progress), "graph-day").filter((g) => g > 0));
+    expect(lit(0.3)).toBeLessThan(lit(0.7));
+    expect(lit(0.7)).toBeLessThan(lit(1));
+  });
+});
+
+describe("streak", () => {
+  const withStreak = (n: number): RecapData => ({
+    ...sampleRecap,
+    contributions: {
+      ...sampleRecap.contributions,
+      longestStreak: { days: n, start: "2026-03-01", end: "2026-04-29" },
+    },
+  });
+
+  test("a lane of lamp posts, one per day of the streak", () => {
+    const solids = build("streak", sampleRecap);
+    expect(boxes(solids, "streak-post")).toHaveLength(24);
+    expect(boxes(solids, "streak-lamp")).toHaveLength(24);
+  });
+
+  test("a long streak stops at 60 posts; the headline carries the real number", () => {
+    expect(boxes(build("streak", withStreak(200)), "streak-post")).toHaveLength(60);
+  });
+
+  test("the lane stays short enough to stand by its own stop", () => {
+    for (const n of [2, 24, 60]) {
+      const posts = boxes(build("streak", withStreak(n)), "streak-post");
+      const first = posts[0];
+      const last = posts.at(-1);
+      if (!first || !last) throw new Error("no posts");
+      expect(Math.hypot(last.at[0] - first.at[0], last.at[1] - first.at[1])).toBeLessThanOrEqual(
+        PLAZA.long - 1,
+      );
+    }
+  });
+
+  test("the lamps light in order as the train arrives, and the last is the largest", () => {
+    const half = glows(build("streak", sampleRecap, 0.5), "streak-lamp");
+    expect(half[0]).toBeGreaterThan(0);
+    expect(half.at(-1)).toBe(0);
+    const lamps = boxes(build("streak", sampleRecap), "streak-lamp");
+    const size = (b: Box | undefined) => b?.size[2] ?? 0;
+    expect(size(lamps.at(-1))).toBeGreaterThan(size(lamps[0]));
+  });
+
+  test("at rest a light runs along the lane, in a loop of 60 frames", () => {
+    const at = (frame: number) => glows(build("streak", sampleRecap, 1, frame), "streak-lamp");
+    expect(at(0)).not.toEqual(at(20));
+    for (const [i, g] of at(0).entries()) expect(g).toBeCloseTo(at(60)[i] ?? 0, 6);
+    for (const g of at(13)) expect(g).toBeGreaterThan(0);
+  });
 });

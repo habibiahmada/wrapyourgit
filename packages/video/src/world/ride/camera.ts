@@ -39,6 +39,20 @@ export const SHOTS = {
   TOWN: { theta: 1.0, radius: 26, height: 21, fov: 42, look: "ahead" },
 } as const satisfies Record<string, Shot>;
 
+/**
+ * Stops with an angle of their own, so the ride does not rest on one view (maintainer,
+ * 2026-12-13). All keep the iso shot's long lens and stand across the rail from the plaza; only
+ * how far round, how high and how far away changes, so the glide between two stays one move.
+ */
+const STOP_SHOTS: Partial<Record<RideStop["kind"], Shot>> = {
+  /** Low in front of the train, the foundation and its calendar at eye level. */
+  "first-day": { theta: Math.PI * 0.14, radius: 16, height: 5.2, fov: 22, look: "hero" },
+  /** High over the graph and square to the rail, so the year runs across the frame as on a profile. */
+  "active-days": { theta: Math.PI * 0.42, radius: 11, height: 16, fov: 22, look: "hero" },
+  /** Raised to one side of the lane, so the posts run along the frame from one end to the other. */
+  streak: { theta: Math.PI * 0.32, radius: 18, height: 8, fov: 22, look: "hero" },
+};
+
 /** Where Cell sits on the engine, from its nose. */
 const CELL_SEAT = -0.35;
 /** The frame height the shots' lenses are written for (16:9). */
@@ -68,8 +82,8 @@ const logLerp = (a: number, b: number, t: number) => Math.exp(lerp(Math.log(a), 
 
 /** The centre of a stop's hero: its plaza, or for closing the party's plaza beyond the rail. */
 /** The shot a station rests on. */
-export function stationShot(_stop: RideStop): Shot {
-  return SHOTS.ISO;
+export function stationShot(stop: RideStop): Shot {
+  return STOP_SHOTS[stop.kind] ?? SHOTS.ISO;
 }
 
 function heroPoint(stop: RideStop): V3 {

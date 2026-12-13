@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { VIDEO_FORMATS } from "@wyg/schema";
 import { sampleRecap } from "../../fixtures/sample-recap";
 import { buildCity } from "../city";
-import { restCamera, rideCamera, SHOTS } from "./camera";
+import { restCamera, rideCamera, SHOTS, stationShot } from "./camera";
 import { type RideStop, rideStops } from "./stops";
 import { buildRideTimeline, trainAt } from "./timeline";
 import { at, FIRST_PLATFORM, heading } from "./track";
@@ -177,4 +177,20 @@ test("the ride opens with one glide down from over the town to the hello shot", 
     expect(landed.look[k]).toBeCloseTo(rest.look[k]);
   }
   expect(landed.fov).toBeCloseTo(rest.fov);
+});
+
+test("the first days' stops each rest on a camera of their own, not the one angle of every other stop", () => {
+  const shots = (["first-day", "active-days", "streak"] as const).map((kind) => {
+    const stop = stops[stopOf(kind)];
+    if (!stop) throw new Error(`no ${kind}`);
+    return stationShot(stop);
+  });
+  const key = (s: { theta: number; height: number; radius: number }) =>
+    `${s.theta.toFixed(2)}|${s.height.toFixed(1)}|${s.radius.toFixed(1)}`;
+  expect(new Set([...shots, SHOTS.ISO].map(key)).size).toBe(4);
+  // All on the side away from the plaza, as the iso shot is.
+  for (const s of shots) {
+    expect(s.theta).toBeGreaterThan(0);
+    expect(s.theta).toBeLessThan(Math.PI);
+  }
 });

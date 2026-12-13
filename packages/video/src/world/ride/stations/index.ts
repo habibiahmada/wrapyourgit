@@ -2,17 +2,23 @@ import type { StopKind } from "../../stops";
 import { STOP_KINDS } from "../../stops";
 import type { Box } from "../prims";
 import { contactShadows } from "../soft";
+import { activeDays } from "./activeDays";
 import { closing } from "./closing";
+import { firstDay } from "./firstDay";
 import { hello } from "./hello";
 import type { Station } from "./kit";
 import { letter } from "./letter";
 import { platform } from "./platform";
 import { scenery } from "./scenery";
+import { streak } from "./streak";
 
 /** The hero each stop builds: a moment without its own scene yet stands on a plain platform. */
 const HEROES: Record<StopKind, Station> = {
   ...(Object.fromEntries(STOP_KINDS.map((kind) => [kind, platform])) as Record<StopKind, Station>),
   hello,
+  "first-day": firstDay,
+  "active-days": activeDays,
+  streak,
   letter,
   closing,
 };
