@@ -50,8 +50,11 @@ describe("headlineBeat", () => {
     });
   });
 
-  test("the welcome is there from the first frame", () => {
-    expect(headlineBeat(video, 0)).toMatchObject({ stop: 0, opacity: 1 });
+  test("the welcome comes in at the end of the opening glide, not before", () => {
+    const arrive = video.timeline.stopFrames[0] ?? 0;
+    expect(headlineBeat(video, 0)?.opacity ?? 0).toBe(0);
+    expect(headlineBeat(video, Math.round(arrive / 2))?.opacity ?? 0).toBe(0);
+    expect(headlineBeat(video, arrive)).toMatchObject({ stop: 0, opacity: 1 });
   });
 });
 

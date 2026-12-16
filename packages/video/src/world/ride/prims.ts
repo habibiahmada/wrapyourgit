@@ -47,6 +47,8 @@ export type Box = {
    * the trophy) would glow far too much, and the first Blender take was rejected as too bright.
    */
   glow?: boolean;
+  /** How strongly a `glow` lamp shines, 0 (off: no halo) to 1, the default. */
+  glowStrength?: number;
   /** Edges only, no fill: a day that has not happened. */
   outline?: boolean;
   decals?: Decal[];
@@ -325,7 +327,8 @@ export function scenePrims(
       }
     }
 
-    if (solid.glow && middle[2] > reach) {
+    const shine = solid.glowStrength ?? 1;
+    if (solid.glow && shine > 0 && middle[2] > reach) {
       const r = (HALO_REACH * reach * lens.focal) / middle[2];
       if (2 * r >= HALO_MIN_PX) {
         const [hx, hy] = lens.toScreen(middle);
@@ -335,7 +338,7 @@ export function scenePrims(
           y: hy,
           r,
           color: solid.tone.top,
-          alpha: HALO_ALPHA,
+          alpha: HALO_ALPHA * shine,
           // Behind every face of its own box, so the lamp is drawn over its glow.
           depth: middle[2] + reach + 0.01,
         });

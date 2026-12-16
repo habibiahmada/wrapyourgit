@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { RecapData } from "@wyg/schema";
-import { busyRecap, emptyRecap } from "../../../fixtures/edge-recaps";
+import { emptyRecap } from "../../../fixtures/edge-recaps";
 import { sampleRecap } from "../../../fixtures/sample-recap";
 import { formatCount } from "../../../theme";
 import { buildCity } from "../../city";
@@ -10,7 +10,7 @@ import { TONE } from "../palette";
 import type { Box, Solid } from "../prims";
 import { rideStops } from "../stops";
 import { STATIONS } from "./index";
-import { stationContext } from "./kit";
+import { avatarSrc, stationContext } from "./kit";
 
 function build(kind: StopKind, data: RecapData, progress = 1, frame = 10): Solid[] {
   const city = buildCity(data);
@@ -47,14 +47,41 @@ test("a moment without its own scene yet is a plain platform with a shelter, and
   }
 });
 
-test("hello prints the year and the login, and the scope line when the recap is public", () => {
-  const text = printed(build("hello", sampleRecap));
+test("hello's board shows the user's avatar and the year; the login is the headline's", () => {
+  const solids = build("hello", sampleRecap);
+  const text = printed(solids);
   expect(text).toContain("2026");
-  expect(text).toContain(`@${sampleRecap.profile.login}`);
-  const open = printed(
-    build("hello", { ...sampleRecap, meta: { ...sampleRecap.meta, scope: "public" } }),
+  expect(text.join(" ")).not.toContain(sampleRecap.profile.login);
+  const [board] = boxes(solids, "board");
+  expect(board?.logo).toBe(avatarSrc(sampleRecap.profile.avatarUrl));
+  // The avatar is large on the board, and stands above the year.
+  expect(board?.logoSide ?? 0).toBeGreaterThan(1.4);
+});
+
+test("in a wide frame hello's board stands further back, clear of the headline's scrim", () => {
+  const city = buildCity(sampleRecap);
+  const stop = rideStops(sampleRecap, city).find((s) => s.kind === "hello");
+  const station = STATIONS.hello;
+  if (!stop || !station) throw new Error("no hello");
+  const boardAt = (layout: "landscape" | "portrait") => {
+    const [board] = boxes(
+      station(stationContext(sampleRecap, city, stop, 1, 10, 0, layout)),
+      "board",
+    );
+    if (!board) throw new Error("no board");
+    return { x: board.at[0] + board.size[0] / 2, y: board.at[1] + board.size[1] / 2 };
+  };
+  const wide = boardAt("landscape");
+  const tall = boardAt("portrait");
+  expect(Math.hypot(wide.x - tall.x, wide.y - tall.y)).toBeGreaterThan(1);
+});
+
+test("a GitHub avatar is asked for at the size the board shows it; any other address is kept", () => {
+  expect(avatarSrc("https://avatars.githubusercontent.com/u/10137?v=4")).toBe(
+    "https://avatars.githubusercontent.com/u/10137?v=4&s=256",
   );
-  expect(open.join(" ")).toContain("Public GitHub activity only");
+  expect(avatarSrc("https://example.com/me.png")).toBe("https://example.com/me.png");
+  expect(avatarSrc("not a url")).toBe("not a url");
 });
 
 test("hello stands its board on a platform beside the rail, under a canopy, with a bench", () => {
@@ -71,15 +98,6 @@ test("hello stands its board on a platform beside the rail, under a canopy, with
   const roof = Math.max(...boxes(solids, "canopy").map((b) => b.at[2] + b.size[2]));
   if (!board) throw new Error("no board");
   expect(roof).toBeGreaterThan(board.at[2] + board.size[2]);
-});
-
-test("hello breaks a long login over rows instead of printing it small", () => {
-  const login = `@${busyRecap.profile.login}`;
-  const text = [...new Set(printed(build("hello", busyRecap)))];
-  const rows = text.filter((line) => line !== String(busyRecap.meta.year));
-  expect(rows.length).toBeGreaterThan(1);
-  expect(rows.join("")).toBe(login);
-  for (const row of rows) expect(row.length).toBeLessThanOrEqual(20);
 });
 
 test("a town lays no avenue of its own: the land's avenue runs through it", () => {

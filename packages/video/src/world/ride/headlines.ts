@@ -2,6 +2,7 @@ import type { PartOfDay, RecapData } from "@wyg/schema";
 import { ARCHETYPE_LABELS } from "../../copy";
 import { formatCount } from "../../theme";
 import { MONTHS, shortDay, WEEKDAYS } from "../fade";
+import { PUBLIC_ONLY_LINE } from "../scenes/hello.model";
 import type { Stop, StopKind } from "../stops";
 
 /**
@@ -82,7 +83,14 @@ export function headlineFor(stop: Stop, data: RecapData): Headline | null {
 
   switch (stop.kind) {
     case "hello":
-      return say("Welcome back", `@${data.profile.login}`, `Let's ride through your ${year}.`);
+      return say(
+        "Welcome back",
+        `@${data.profile.login}`,
+        // A recap from public data only says so where it opens (AGENTS.md rule 6).
+        meta.scope === "public"
+          ? `${PUBLIC_ONLY_LINE}. Let's ride through ${year}.`
+          : `Let's ride through your ${year}.`,
+      );
     case "first-day":
       return m.firstDay === null
         ? null

@@ -22,6 +22,9 @@ async function loadImage(href: string): Promise<CanvasImageSource> {
     src = URL.createObjectURL(new Blob([sized], { type: "image/svg+xml" }));
   }
   const image = new Image();
+  // A picture from another site (the user's GitHub avatar) must come with its CORS headers, or the
+  // canvas is tainted and the browser export cannot read its pixels back.
+  image.crossOrigin = "anonymous";
   await new Promise<void>((resolve, reject) => {
     image.onload = () => resolve();
     image.onerror = () => reject(new Error(`Could not load ${href}`));

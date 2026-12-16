@@ -1,24 +1,9 @@
 import { helloModel } from "../../scenes/hello.model";
 import { SHOTS } from "../camera";
 import { TONE, toneOf } from "../palette";
-import type { Solid } from "../prims";
+import type { Box, Solid } from "../prims";
 import type { V3 } from "../project";
-import { board, part, type Station, wrap } from "./kit";
-
-/** A login has no spaces to break at. Past this many letters it goes onto another row, after a hyphen when one is near. */
-const ROW = 20;
-
-function rows(login: string): string[] {
-  const out: string[] = [];
-  let rest = login;
-  while (rest.length > ROW) {
-    const hyphen = rest.lastIndexOf("-", ROW - 1);
-    const cut = hyphen >= ROW - 5 ? hyphen + 1 : ROW;
-    out.push(rest.slice(0, cut));
-    rest = rest.slice(cut);
-  }
-  return [...out, rest];
-}
+import { avatarSrc, board, part, type Station } from "./kit";
 
 /**
  * A board `dx` along and `dy` across from the train, turned square to the hello shot's camera.
@@ -114,40 +99,41 @@ function platform(c: V3, yaw: number): Solid[] {
   return out;
 }
 
+/** The avatar's side on the board, in world units. */
+const AVATAR = 1.45;
+/** The board is narrow: it holds the avatar and the year under it, nothing more. */
+const BOARD_WIDE = 3.2;
+/** How high the board's top stands: under the canopy's roof, and inside the hello shot. */
+const BOARD_TOP = 3.4;
+
 /**
- * The first platform: a board behind the train with whose year this is, standing on a platform
- * under a canopy.
+ * The first platform: a board behind the train with the user's avatar and the year, standing on
+ * a platform under a canopy. The login is the welcome headline's (headlines.ts), so it is not
+ * printed a second time here.
  */
-export const hello: Station = ({ data, c, yaw }) => {
+/**
+ * How far back along the rail the board stands. A wide frame keeps its left half for the welcome
+ * headline's scrim (headline.model.ts), so there the board stands further back, which this shot
+ * puts further right, clear of the scrim.
+ */
+const BOARD_BACK = { landscape: -5.0, compact: -3.6, portrait: -3.6 } as const;
+
+export const hello: Station = ({ data, c, yaw, layout }) => {
   const model = helloModel(data);
-  const login = rows(`@${model.login}`);
-  // A recap built from public data only says so on the same board: a second board beside the
-  // rail stood outside this shot's frame.
-  const scope = wrap(model.scopeLine ?? "", ROW).map((text) => ({
-    text,
-    tall: 0.44,
-    fill: "#7ee08f",
-    weight: 700,
-  }));
-  const main = facing(c, yaw, -3.6, -2.6);
-  // Rows past the usual two are set a little smaller and the board hangs lower, so its top stays in frame.
-  const extra = login.length - 1 + scope.length;
+  const main = facing(c, yaw, BOARD_BACK[layout], -2.6);
   const deck: V3 = [main.c[0], main.c[1], main.c[2] + PLATFORM.tall];
+  // A blank row as tall as the avatar keeps its place on the board; the year is printed under it.
+  const lines = [
+    { text: " ", tall: AVATAR * 1.2 },
+    { text: String(model.year), tall: 0.62, fill: "#ffffff", weight: 800 },
+  ];
+  const sign = (lift: number) => board(deck, main.yaw, 0, 0, BOARD_WIDE, lines, "across", lift);
+  const tall = sign(0).find((s): s is Box => s.kind === "box" && s.tag === "board")?.size[2] ?? 0;
+  const avatar = avatarSrc(data.profile.avatarUrl);
   return [
     ...platform(c, yaw),
-    ...board(
-      deck,
-      main.yaw,
-      0,
-      0,
-      4.8,
-      [
-        String(model.year),
-        ...(login.length > 1 ? login.map((text) => ({ text, tall: 0.44 })) : login),
-        ...scope,
-      ],
-      "across",
-      1.5 - 0.2 * extra,
+    ...sign(BOARD_TOP - PLATFORM.tall - tall).map((s) =>
+      s.kind === "box" && s.tag === "board" ? { ...s, logo: avatar, logoSide: AVATAR } : s,
     ),
   ];
 };

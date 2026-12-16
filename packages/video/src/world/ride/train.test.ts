@@ -120,3 +120,13 @@ test("smoke rises and fades", () => {
   if (low?.kind !== "ball" || high?.kind !== "ball") throw new Error("no puffs");
   expect(high.opacity ?? 1).toBeLessThan(low.opacity ?? 1);
 });
+
+test("the headlamp is a glowing lamp on the smokebox, as bright as the train's lamps are lit", () => {
+  for (const lit of [0, 0.4, 1]) {
+    const lamps = tagged(train(40, lit), "headlamp");
+    expect(lamps).toHaveLength(1);
+    expect(lamps[0]).toMatchObject({ glow: true, lit: true, glowStrength: lit });
+  }
+  // Lit unless told otherwise.
+  expect(tagged(train(40), "headlamp")[0]?.glowStrength).toBe(1);
+});

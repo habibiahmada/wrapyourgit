@@ -1,12 +1,10 @@
 import { layoutForSize, type RecapData } from "@wyg/schema";
 import { useMemo } from "react";
-import { AbsoluteFill, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { languageIcon } from "../../languages";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { fontFamily } from "../../theme";
 import { Chrome } from "../Chrome";
 import { reachedStop } from "../fade";
 import { StoryMusic } from "../StoryMusic";
-import { gardenModel } from "../scenes/garden.model";
 import { Letter } from "../scenes/Letter";
 import { videoSounds } from "../sound";
 import type { WorldMode } from "../timeline";
@@ -14,7 +12,7 @@ import { WorldSfx } from "../WorldSfx";
 import { backdrop } from "./backdrop";
 import { Headline } from "./Headline";
 import { headlineBeat } from "./headline.model";
-import { buildRide, letterBeat, rideFrame } from "./model";
+import { buildRide, letterBeat, rideFrame, rideImages } from "./model";
 import { SKY } from "./palette";
 import { scenePrims } from "./prims";
 import { RideCanvas } from "./RideCanvas";
@@ -61,14 +59,7 @@ export function RideStory({
     [data, size, mode, fps, letter],
   );
   const { cam, roll, fog, ground, objects } = rideFrame(model, data, frame, size, fps, idle);
-  // Every picture the scene draws: the languages' logos.
-  const logos = useMemo(() => {
-    return [
-      ...gardenModel(data)
-        .trees.map((tree) => languageIcon(tree.name))
-        .filter((icon): icon is string => icon !== null),
-    ].map((file) => staticFile(file));
-  }, [data]);
+  const logos = useMemo(() => rideImages(data), [data]);
   const { sheet } = letterBeat(model, frame);
   const layers = [
     backdrop(cam, size, model.city, frame + idle),

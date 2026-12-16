@@ -1,6 +1,12 @@
 import { easeInOutCubic, type Timeline, type WorldMode } from "../timeline";
 import type { RideStop } from "./stops";
 
+/**
+ * The ride opens at the first platform: the train stands there while the camera comes down from
+ * over the year's town to it (camera.ts), and its lamps come on (model.ts). The welcome stop's
+ * frame is the end of this.
+ */
+export const OPENING_SECONDS = 3;
 /** How long a stop holds in a video. */
 export const HOLD_SECONDS = 3;
 /**
@@ -76,7 +82,7 @@ export function buildRideTimeline(
     // A letter's pages share a place: nothing travels, so the move is the page sliding in alone.
     const page = Boolean(prev) && distance === 0 && stop.kind === "letter";
     const travel = !prev
-      ? 0
+      ? Math.round(OPENING_SECONDS * fps)
       : page
         ? Math.round(PAGE_SECONDS * fps)
         : distance === 0
@@ -86,7 +92,7 @@ export function buildRideTimeline(
     const opens = stop.kind === "letter" && (stop.page ?? 1) === 1 && Boolean(prev);
     const closes = prev?.kind === "letter" && stop.kind !== "letter";
     const move = travel + (opens ? letterIntro : 0) + (closes ? letterOutro : 0);
-    if (prev) frame += holdFrames + move;
+    frame += (prev ? holdFrames : 0) + move;
     stopFrames.push(frame);
     moveFrames.push(move);
     inPlace.push(Boolean(prev) && distance === 0);

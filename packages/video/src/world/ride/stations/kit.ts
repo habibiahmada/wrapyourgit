@@ -263,6 +263,21 @@ export function calendarPage(
 }
 
 /** `text` on lines of at most `max` characters: parts joined by " · " split first, then words. */
+/** Where GitHub serves avatars. It resizes one to the `s` asked for. */
+const AVATARS = "avatars.githubusercontent.com";
+
+/** The user's avatar at the size the hello board shows it; an address from elsewhere is kept as it is. */
+export function avatarSrc(url: string): string {
+  try {
+    const src = new URL(url);
+    if (src.hostname !== AVATARS) return url;
+    src.searchParams.set("s", "256");
+    return src.toString();
+  } catch {
+    return url;
+  }
+}
+
 export function wrap(text: string, max: number): string[] {
   const out: string[] = [];
   for (const part of text.split(" · ")) {

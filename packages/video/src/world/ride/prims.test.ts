@@ -347,6 +347,22 @@ test("a glowing box has a halo just behind it, in its top colour", () => {
   expect(halo.y).toBeCloseTo(centre?.[1] ?? Number.NaN, 0);
 });
 
+test("a lamp's halo is as strong as its glow says, and absent when it is off", () => {
+  const lamp = (glow: number): Box => ({
+    ...box,
+    tone: { ...tone, top: "#ffd866" },
+    lit: true,
+    glow: true,
+    glowStrength: glow,
+  });
+  const halo = (glow: number) =>
+    scenePrims([lamp(glow)], cam, frame, clear).filter((p) => p.kind === "halo");
+  const half = halo(0.5)[0];
+  if (half?.kind !== "halo") throw new Error("no halo");
+  expect(half.alpha).toBeCloseTo(HALO_ALPHA * 0.5);
+  expect(halo(0)).toHaveLength(0);
+});
+
 test("a halo too small to see is not drawn", () => {
   const small: Box = { ...box, size: [0.01, 0.01, 0.01], glow: true };
   expect(scenePrims([small], cam, frame, clear).filter((p) => p.kind === "halo")).toEqual([]);

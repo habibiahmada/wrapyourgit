@@ -5,10 +5,18 @@ import { sampleRecap } from "../../fixtures/sample-recap";
 import { congratsLetter } from "../../letter";
 import { paginateLetter } from "../scenes/letter.model";
 import { stopShows } from "../stops";
-import { buildRide, HERO_TAGS, letterBeat, rideClock, rideDuration, rideFrame } from "./model";
+import {
+  buildRide,
+  HERO_TAGS,
+  letterBeat,
+  rideClock,
+  rideDuration,
+  rideFrame,
+  rideImages,
+} from "./model";
 import { type Box, type Solid, scenePrims } from "./prims";
 import { closingPerch } from "./stations/closing";
-import { stationContext } from "./stations/kit";
+import { avatarSrc, stationContext } from "./stations/kit";
 import { RIDE_KINDS } from "./stops";
 import { buildFrames, trainAt } from "./timeline";
 import { at } from "./track";
@@ -372,4 +380,24 @@ test("Cell rides into the closing stop, then hops off to stand by the trophy bef
       expect(body(frame)[2] ?? 0).toBeGreaterThan(perch[2] - 0.2);
     }
   }
+});
+
+test("the train's lamps light up as the camera comes down at the opening, and stay lit", () => {
+  const m = buildRide(sampleRecap, f, "video", 30);
+  const arrive = m.timeline.stopFrames[0] ?? 0;
+  const glow = (frame: number) =>
+    tagged(rideFrame(m, sampleRecap, frame, f, 30).objects, "headlamp")[0]?.glowStrength;
+  expect(glow(0)).toBe(0);
+  let prev = 0;
+  for (let frame = 0; frame <= arrive; frame += 5) {
+    const g = glow(frame) ?? -1;
+    expect(g).toBeGreaterThanOrEqual(prev);
+    prev = g;
+  }
+  expect(glow(arrive)).toBe(1);
+  expect(glow(m.timeline.durationInFrames - 1)).toBe(1);
+});
+
+test("the ride loads the user's avatar with the scene's pictures", () => {
+  expect(rideImages(sampleRecap)).toContain(avatarSrc(sampleRecap.profile.avatarUrl));
 });
