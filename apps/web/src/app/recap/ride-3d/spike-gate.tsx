@@ -1,7 +1,7 @@
 "use client";
 
 import { Player, type PlayerRef } from "@remotion/player";
-import { renderMediaOnWeb } from "@remotion/web-renderer";
+import { renderMediaOnWeb, renderStillOnWeb } from "@remotion/web-renderer";
 import { VIDEO_FORMATS, VIDEO_FPS } from "@wyg/schema";
 import { sampleRecap } from "@wyg/video/sample";
 import { RideSpike3D, SPIKE_FRAMES } from "@wyg/video/spike3d";
@@ -44,6 +44,7 @@ export function Spike3DGate() {
   const [progress, setProgress] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const [failure, setFailure] = useState("");
+  const [still, setStill] = useState("");
   const [playing, setPlaying] = useState(false);
   const player = useRef<PlayerRef>(null);
   const formatId = useId();
@@ -64,6 +65,32 @@ export function Spike3DGate() {
       p.removeEventListener("pause", pause);
     };
   });
+
+  /** One frame through the same capture path as the MP4, to see the WebGL canvas makes it in. */
+  async function capture() {
+    setBusy(true);
+    setFailure("");
+    try {
+      const result = await renderStillOnWeb({
+        frame: SPIKE_FRAMES - 30,
+        inputProps: PROPS,
+        composition: {
+          id: `spike3d-${format}`,
+          width: size.width,
+          height: size.height,
+          fps: VIDEO_FPS,
+          durationInFrames: SPIKE_FRAMES,
+          defaultProps: PROPS,
+          component: RideSpike3D,
+        },
+      });
+      setStill(await result.url());
+    } catch (error) {
+      setFailure(`Capturing failed: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function render() {
     setBusy(true);
@@ -133,6 +160,14 @@ export function Spike3DGate() {
         >
           Render as MP4
         </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={capture}
+          className="min-h-11 cursor-pointer rounded-md border border-line bg-overlay px-4 font-semibold text-fg hover:bg-surface active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Capture one frame
+        </button>
         <output className="min-h-11 content-center text-sm tabular-nums">
           {playing && fps !== null ? `Playing at ${fps.toFixed(0)} fps` : "Press play to measure"}
         </output>
@@ -142,6 +177,17 @@ export function Spike3DGate() {
         {busy ? `Rendering (${format}): ${progress}` : ""}
         {failure}
       </div>
+
+      {still && (
+        // biome-ignore lint/performance/noImgElement: a blob URL made in the browser, not an asset
+        <img
+          src={still}
+          alt="The spike's frame as the MP4 export captures it"
+          width={size.width}
+          height={size.height}
+          className="h-auto w-full max-w-2xl"
+        />
+      )}
 
       {inBrowser ? (
         <Player
