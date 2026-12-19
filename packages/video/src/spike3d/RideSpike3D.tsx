@@ -53,9 +53,9 @@ const lerp3 = (a: V3, b: V3, t: number): V3 => [
 
 /** Where the camera rests at the stop, per layout: the headline takes the left or the top. */
 function restPose(family: "portrait" | "compact" | "landscape"): Pose {
-  if (family === "portrait") return { pos: [5.5, 7.2, 15.5], look: [-0.5, 0.2, -2.6], fov: 48 };
-  if (family === "compact") return { pos: [7.5, 5.2, 13.5], look: [-2.6, 0.8, -2.6], fov: 38 };
-  return { pos: [8.5, 3.9, 11.5], look: [-3.6, 1.0, -2.8], fov: 34 };
+  if (family === "portrait") return { pos: [4.2, 5.4, 12.0], look: [-0.2, 1.9, -2.4], fov: 46 };
+  if (family === "compact") return { pos: [5.6, 4.0, 10.0], look: [-1.6, 1.3, -2.6], fov: 36 };
+  return { pos: [6.0, 3.2, 8.6], look: [-2.0, 1.0, -3.0], fov: 34 };
 }
 
 function CameraRig({ pose }: { pose: Pose }) {
@@ -119,6 +119,9 @@ export function RideSpike3D({ data }: RideSpike3DProps) {
   });
   const lastLight = lights[n - 1] ?? 0;
   const wave = clamp01((frame - ARRIVE + 15) / 20);
+  // Only the streak's words: earlier frames of the ride still belong to the stop before.
+  const beat = headlineBeat(model, rideFrame);
+  const streakBeat = beat && beat.stop === index ? beat : null;
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.sky, fontFamily, overflow: "hidden" }}>
@@ -132,11 +135,11 @@ export function RideSpike3D({ data }: RideSpike3DProps) {
         <CameraRig pose={pose} />
         <color attach="background" args={[C.sky]} />
         <fog attach="fog" args={[C.sky, 24, 62]} />
-        <ambientLight intensity={0.35} color="#8fa3c7" />
-        <hemisphereLight args={["#6a86b8", "#16241d", 0.7]} />
+        <ambientLight intensity={0.5} color="#8fa3c7" />
+        <hemisphereLight args={["#7d97c4", "#1d2e25", 1.0]} />
         <directionalLight
           position={[-9, 15, 11]}
-          intensity={1.6}
+          intensity={2.1}
           color="#c3d0ff"
           castShadow
           shadow-mapSize-width={2048}
@@ -213,7 +216,7 @@ export function RideSpike3D({ data }: RideSpike3DProps) {
         <Wagon x={trainX - 1.75} travelled={travelled} seed="w1" />
         <Wagon x={trainX - 4.0} travelled={travelled} seed="w2" />
       </ThreeCanvas>
-      <Headline model={model} data={data} beat={headlineBeat(model, rideFrame)} size={size} />
+      <Headline model={model} data={data} beat={streakBeat} size={size} />
     </AbsoluteFill>
   );
 }

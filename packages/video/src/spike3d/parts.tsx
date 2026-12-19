@@ -93,14 +93,14 @@ export function YearSquares({ data, lit }: { data: RecapData; lit: number }) {
     const inStreak = start !== null && end !== null && day.date >= start && day.date <= end;
     return [
       {
-        at: [x, 0, 1.75 + row * step] as V3,
-        tall: level < 0 ? 0.35 : 1 + level * 1.4 + (inStreak ? 0.8 : 0),
+        at: [x, 0, 2.3 + row * step] as V3,
+        tall: level < 0 ? 1 : 1.6 + level * 1.1 + (inStreak ? 1.4 : 0),
         color: level < 0 ? "#1c2620" : (GREENS[level] ?? GREENS[0]),
         glow: inStreak ? 0.6 * lit : 0,
       },
     ];
   });
-  return <Blocks size={[0.52, 0.12, 0.52]} bevel={0.04} items={items} surface={S("#ffffff")} />;
+  return <Blocks size={[0.52, 0.06, 0.52]} bevel={0.02} items={items} surface={S("#ffffff")} />;
 }
 
 /** The plaza the station stands on, with its steps down toward the rail and a green kerb. */
