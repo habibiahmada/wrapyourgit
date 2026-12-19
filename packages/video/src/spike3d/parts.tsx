@@ -53,7 +53,11 @@ export function Rail({ x0, x1 }: { x0: number; x1: number }) {
         bevel={0.05}
         shadow={false}
       />
-      <Blocks size={[0.22, 0.08, 1.6]} items={sleepers} surface={S(C.sleeper, { roughness: 0.9 })} />
+      <Blocks
+        size={[0.22, 0.08, 1.6]}
+        items={sleepers}
+        surface={S(C.sleeper, { roughness: 0.9 })}
+      />
       {[-0.45, 0.45].map((z) => (
         <Block
           key={z}
@@ -169,11 +173,17 @@ export function Bench({ at }: { at: V3 }) {
 export function LampPost({ at, light, big }: { at: V3; light: number; big: boolean }) {
   const k = big ? 1.45 : 1;
   const tall = 1.7 * k;
-  const glass = light > 0 ? S(C.lamp, { glow: 0.6 + 2.4 * light }) : S(C.lampOff, { roughness: 0.4 });
+  const glass =
+    light > 0 ? S(C.lamp, { glow: 0.6 + 2.4 * light }) : S(C.lampOff, { roughness: 0.4 });
   return (
     <group position={at}>
       <Block at={[0, 0, 0]} size={[0.26 * k, 0.14, 0.26 * k]} surface={S(C.iron)} bevel={0.03} />
-      <Block at={[0, 0.14, 0]} size={[0.07 * k, tall, 0.07 * k]} surface={S(C.ironDark)} bevel={0.015} />
+      <Block
+        at={[0, 0.14, 0]}
+        size={[0.07 * k, tall, 0.07 * k]}
+        surface={S(C.ironDark)}
+        bevel={0.015}
+      />
       <Block
         at={[0, 0.14 + tall - 0.06, 0.12 * k]}
         size={[0.05, 0.05, 0.3 * k]}
@@ -183,7 +193,12 @@ export function LampPost({ at, light, big }: { at: V3; light: number; big: boole
       {/* The lantern hangs at the arm's end: cap, glass, base. */}
       <group position={[0, 0.14 + tall - 0.3 * k, 0.26 * k]}>
         <Block at={[0, 0.25 * k, 0]} size={[0.24 * k, 0.05, 0.24 * k]} surface={S(C.iron)} />
-        <Block at={[0, 0.05 * k, 0]} size={[0.16 * k, 0.2 * k, 0.16 * k]} surface={glass} bevel={0.02} />
+        <Block
+          at={[0, 0.05 * k, 0]}
+          size={[0.16 * k, 0.2 * k, 0.16 * k]}
+          surface={glass}
+          bevel={0.02}
+        />
         <Block at={[0, 0, 0]} size={[0.2 * k, 0.05 * k, 0.2 * k]} surface={S(C.iron)} />
         <Glow at={[0, 0.15 * k, 0]} size={1.4 * k} color={C.lamp} strength={0.75 * light} />
       </group>
@@ -192,7 +207,19 @@ export function LampPost({ at, light, big }: { at: V3; light: number; big: boole
 }
 
 /** A town block behind the station: a building with lit windows and a roof trim. */
-export function Building({ at, w, d, h, seed }: { at: V3; w: number; d: number; h: number; seed: string }) {
+export function Building({
+  at,
+  w,
+  d,
+  h,
+  seed,
+}: {
+  at: V3;
+  w: number;
+  d: number;
+  h: number;
+  seed: string;
+}) {
   const windows: { at: V3; color: string; glow: number }[] = [];
   const floors = Math.max(1, Math.floor(h / 0.9));
   const cols = Math.max(1, Math.floor(w / 0.7));
@@ -215,7 +242,13 @@ export function Building({ at, w, d, h, seed }: { at: V3; w: number; d: number; 
         surface={S("#323c48")}
         bevel={0.03}
       />
-      <Blocks size={[0.34, 0.44, 0.04]} bevel={0.01} items={windows} surface={S("#ffffff")} shadow={false} />
+      <Blocks
+        size={[0.34, 0.44, 0.04]}
+        bevel={0.01}
+        items={windows}
+        surface={S("#ffffff")}
+        shadow={false}
+      />
     </group>
   );
 }
@@ -228,7 +261,12 @@ function Wheel({ at, r, turn }: { at: V3; r: number; turn: number }) {
         <cylinderGeometry args={[r, r, 0.1, 18]} />
         <Material surface={S(C.ironDark, { metalness: 0.5, roughness: 0.4 })} />
       </mesh>
-      <Block at={[0, -r * 0.8, 0.06]} size={[0.05, r * 1.6, 0.02]} surface={S(C.iron)} bevel={0.01} />
+      <Block
+        at={[0, -r * 0.8, 0.06]}
+        size={[0.05, r * 1.6, 0.02]}
+        surface={S(C.iron)}
+        bevel={0.01}
+      />
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.06]}>
         <cylinderGeometry args={[r * 0.28, r * 0.28, 0.04, 10]} />
         <Material surface={S(C.brass, { metalness: 0.6, roughness: 0.35 })} />
@@ -264,29 +302,67 @@ export function Engine({
         )),
       )}
       {/* Boiler and its brass bands. */}
-      <Block at={[0.35, 0.44, 0]} size={[1.9, 0.72, 0.86]} surface={S(C.engine, { roughness: 0.45 })} bevel={0.12} />
+      <Block
+        at={[0.35, 0.44, 0]}
+        size={[1.9, 0.72, 0.86]}
+        surface={S(C.engine, { roughness: 0.45 })}
+        bevel={0.12}
+      />
       {[-0.3, 0.35, 1.0].map((bx) => (
-        <Block key={bx} at={[bx, 0.42, 0]} size={[0.06, 0.76, 0.9]} surface={S(C.brass, { metalness: 0.6, roughness: 0.35 })} bevel={0.02} />
+        <Block
+          key={bx}
+          at={[bx, 0.42, 0]}
+          size={[0.06, 0.76, 0.9]}
+          surface={S(C.brass, { metalness: 0.6, roughness: 0.35 })}
+          bevel={0.02}
+        />
       ))}
       <Block at={[1.38, 0.4, 0]} size={[0.2, 0.84, 0.92]} surface={S(C.iron)} bevel={0.05} />
       <Block at={[1.0, 1.16, 0]} size={[0.24, 0.5, 0.24]} surface={S(C.iron)} bevel={0.04} />
       <Block at={[1.0, 1.62, 0]} size={[0.34, 0.08, 0.34]} surface={S(C.iron)} bevel={0.02} />
-      <Block at={[0.25, 1.16, 0]} size={[0.32, 0.2, 0.36]} surface={S(C.brass, { metalness: 0.6, roughness: 0.3 })} bevel={0.08} />
+      <Block
+        at={[0.25, 1.16, 0]}
+        size={[0.32, 0.2, 0.36]}
+        surface={S(C.brass, { metalness: 0.6, roughness: 0.3 })}
+        bevel={0.08}
+      />
       {/* The cab: a low wall, four posts and an overhanging roof, open so Cell shows inside. */}
-      <Block at={[-0.95, 0.44, 0]} size={[0.9, 0.42, 1.02]} surface={S(C.engineDark, { roughness: 0.5 })} bevel={0.05} />
+      <Block
+        at={[-0.95, 0.44, 0]}
+        size={[0.9, 0.42, 1.02]}
+        surface={S(C.engineDark, { roughness: 0.5 })}
+        bevel={0.05}
+      />
       {[-0.42, 0.42].flatMap((dx) =>
         [-0.47, 0.47].map((z) => (
-          <Block key={`${dx}${z}`} at={[-0.95 + dx, 0.86, z]} size={[0.07, 0.66, 0.07]} surface={S(C.engineDark)} bevel={0.015} />
+          <Block
+            key={`${dx}${z}`}
+            at={[-0.95 + dx, 0.86, z]}
+            size={[0.07, 0.66, 0.07]}
+            surface={S(C.engineDark)}
+            bevel={0.015}
+          />
         )),
       )}
       <Block at={[-0.95, 1.52, 0]} size={[1.14, 0.08, 1.22]} surface={S(C.iron)} bevel={0.03} />
       <Block at={[-0.95, 1.58, 0]} size={[0.8, 0.05, 0.9]} surface={S(C.engineDark)} bevel={0.02} />
       {children}
       {/* Cowcatcher and buffer beam. */}
-      <Block at={[1.62, 0.12, 0]} size={[0.26, 0.24, 1.08]} surface={S(C.red, { roughness: 0.5 })} bevel={0.04} />
+      <Block
+        at={[1.62, 0.12, 0]}
+        size={[0.26, 0.24, 1.08]}
+        surface={S(C.red, { roughness: 0.5 })}
+        bevel={0.04}
+      />
       {/* Headlamp, lit by degrees. */}
       <Block at={[1.52, 0.86, 0]} size={[0.1, 0.22, 0.24]} surface={S(C.iron)} bevel={0.03} />
-      <Block at={[1.58, 0.89, 0]} size={[0.03, 0.16, 0.18]} surface={lamp > 0 ? S(C.lamp, { glow: 3 * lamp }) : S(C.lampOff)} bevel={0.01} shadow={false} />
+      <Block
+        at={[1.58, 0.89, 0]}
+        size={[0.03, 0.16, 0.18]}
+        surface={lamp > 0 ? S(C.lamp, { glow: 3 * lamp }) : S(C.lampOff)}
+        bevel={0.01}
+        shadow={false}
+      />
       <Glow at={[1.7, 0.97, 0]} size={1.6} color={C.lamp} strength={0.9 * lamp} />
       {lamp > 0 && (
         <spotLight
@@ -320,6 +396,8 @@ export function Wagon({ x, travelled, seed }: { x: number; travelled: number; se
       {stacks.flatMap(({ dx, h }) =>
         Array.from({ length: h }, (_, k) => (
           <Block
+            // A block's level in its stack is where it stands, not a place in a list that reorders.
+            // biome-ignore lint/suspicious/noArrayIndexKey: see above
             key={`${dx}-${k}`}
             at={[dx, 0.46 + k * 0.36, 0]}
             size={[0.5, 0.32, 0.8]}
@@ -347,24 +425,64 @@ export function Cell({ at, frame, wave }: { at: V3; frame: number; wave: number 
   return (
     <group position={[at[0], at[1] + hop, at[2]]}>
       {[-0.16, 0.16].map((x) => (
-        <Block key={x} at={[x * k, 0, 0]} size={[0.16 * k, leg, 0.16 * k]} surface={S(C.cellDark)} bevel={0.03} />
+        <Block
+          key={x}
+          at={[x * k, 0, 0]}
+          size={[0.16 * k, leg, 0.16 * k]}
+          surface={S(C.cellDark)}
+          bevel={0.03}
+        />
       ))}
-      <Block at={[0, leg, 0]} size={[0.64 * k, 0.62 * k, 0.6 * k]} surface={S(C.cell, { roughness: 0.5 })} bevel={0.09} />
+      <Block
+        at={[0, leg, 0]}
+        size={[0.64 * k, 0.62 * k, 0.6 * k]}
+        surface={S(C.cell, { roughness: 0.5 })}
+        bevel={0.09}
+      />
       {/* Face on the front (+z). */}
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 0.14 * k, leg + 0.37 * k, 0.301 * k]}>
           {blink ? (
-            <Block at={[0, 0, 0]} size={[0.11 * k, 0.025 * k, 0.012]} surface={S(C.ink)} bevel={0.004} shadow={false} />
+            <Block
+              at={[0, 0, 0]}
+              size={[0.11 * k, 0.025 * k, 0.012]}
+              surface={S(C.ink)}
+              bevel={0.004}
+              shadow={false}
+            />
           ) : (
             <>
-              <Block at={[0, -0.08 * k, 0]} size={[0.11 * k, 0.16 * k, 0.012]} surface={S(C.ink)} bevel={0.004} shadow={false} />
-              <Block at={[0.025 * k, 0.0, 0.007]} size={[0.035 * k, 0.04 * k, 0.006]} surface={S(C.white, { glow: 0.4 })} bevel={0.002} shadow={false} />
+              <Block
+                at={[0, -0.08 * k, 0]}
+                size={[0.11 * k, 0.16 * k, 0.012]}
+                surface={S(C.ink)}
+                bevel={0.004}
+                shadow={false}
+              />
+              <Block
+                at={[0.025 * k, 0.0, 0.007]}
+                size={[0.035 * k, 0.04 * k, 0.006]}
+                surface={S(C.white, { glow: 0.4 })}
+                bevel={0.002}
+                shadow={false}
+              />
             </>
           )}
         </group>
       ))}
-      <Block at={[0, leg + 0.17 * k, 0.301 * k]} size={[0.13 * k, 0.03 * k, 0.012]} surface={S(C.ink)} bevel={0.004} shadow={false} />
-      <Block at={[0, leg + 0.14 * k, -0.36 * k]} size={[0.42 * k, 0.36 * k, 0.14 * k]} surface={S(C.iron)} bevel={0.04} />
+      <Block
+        at={[0, leg + 0.17 * k, 0.301 * k]}
+        size={[0.13 * k, 0.03 * k, 0.012]}
+        surface={S(C.ink)}
+        bevel={0.004}
+        shadow={false}
+      />
+      <Block
+        at={[0, leg + 0.14 * k, -0.36 * k]}
+        size={[0.42 * k, 0.36 * k, 0.14 * k]}
+        surface={S(C.iron)}
+        bevel={0.04}
+      />
       {[-1, 1].map((side) => (
         <Block
           key={side}
@@ -387,17 +505,29 @@ export function Cell({ at, frame, wave }: { at: V3; frame: number; wave: number 
   );
 }
 
+const PUFFS = [0, 1, 2, 3] as const;
+
 /** Puffs of smoke from the chimney: boxes that rise, grow and fade, on a 60-frame loop. */
 export function Smoke({ at, frame }: { at: V3; frame: number }) {
   return (
     <group>
-      {[0, 1, 2, 3].map((i) => {
-        const t = (((frame + i * 15) % 60) + 60) % 60 / 60;
+      {PUFFS.map((i) => {
+        const t = ((((frame + i * 15) % 60) + 60) % 60) / 60;
         const s = 0.18 + t * 0.4;
         return (
-          <mesh key={i} position={[at[0] - t * 0.8, at[1] + t * 1.6, at[2]]} rotation={[t, t * 1.3, 0]}>
+          <mesh
+            key={i}
+            position={[at[0] - t * 0.8, at[1] + t * 1.6, at[2]]}
+            rotation={[t, t * 1.3, 0]}
+          >
             <boxGeometry args={[s, s, s]} />
-            <meshStandardMaterial color="#c9d1d9" transparent opacity={0.45 * (1 - t) ** 1.5} depthWrite={false} roughness={1} />
+            <meshStandardMaterial
+              color="#c9d1d9"
+              transparent
+              opacity={0.45 * (1 - t) ** 1.5}
+              depthWrite={false}
+              roughness={1}
+            />
           </mesh>
         );
       })}

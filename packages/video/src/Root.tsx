@@ -2,11 +2,11 @@ import { VIDEO_FORMATS, VIDEO_FPS, type VideoFormatId } from "@wyg/schema";
 import { Composition } from "remotion";
 import { BAKE_FPS, HEAD_ART_ID, LOOP_FRAMES, WEB_ART_IDS } from "./art";
 import { sampleRecap } from "./fixtures/sample-recap";
+import { RideSpike3D, SPIKE_FRAMES } from "./spike3d/RideSpike3D";
 import { type ArtId, ArtStill } from "./three/ArtStill";
 import { DioramaStill } from "./three/diorama/DioramaStill";
 import { DIORAMA_IDS, type LandingDioramaId } from "./three/diorama/scenes";
 import { rideDuration } from "./world/ride/model";
-import { RideSpike3D, SPIKE_FRAMES } from "./spike3d/RideSpike3D";
 import { RideStory, type RideStoryProps } from "./world/ride/RideStory";
 
 /** Every baked loop: web art and the letterhead head (art.ts). */

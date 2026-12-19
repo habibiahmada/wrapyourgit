@@ -155,7 +155,11 @@ export function Spike3DGate() {
           compositionHeight={size.height}
           controls
           loop
-          style={{ width: "100%", maxHeight: "70vh", aspectRatio: `${size.width} / ${size.height}` }}
+          style={{
+            width: "100%",
+            maxHeight: "70vh",
+            aspectRatio: `${size.width} / ${size.height}`,
+          }}
         />
       ) : (
         <p className="text-muted">Loading the player.</p>
@@ -165,16 +169,26 @@ export function Spike3DGate() {
         <caption className="pb-2 text-left font-semibold">Renders so far</caption>
         <thead>
           <tr className="border-b border-line">
-            <th scope="col" className="py-2 pr-4">Format</th>
-            <th scope="col" className="py-2 pr-4">Seconds</th>
-            <th scope="col" className="py-2 pr-4">ms a frame</th>
-            <th scope="col" className="py-2">File</th>
+            <th scope="col" className="py-2 pr-4">
+              Format
+            </th>
+            <th scope="col" className="py-2 pr-4">
+              Seconds
+            </th>
+            <th scope="col" className="py-2 pr-4">
+              ms a frame
+            </th>
+            <th scope="col" className="py-2">
+              File
+            </th>
           </tr>
         </thead>
         <tbody>
           {results.length === 0 ? (
             <tr>
-              <td colSpan={4} className="py-3 text-muted">Nothing rendered yet.</td>
+              <td colSpan={4} className="py-3 text-muted">
+                Nothing rendered yet.
+              </td>
             </tr>
           ) : (
             results.map((result) => (
@@ -185,7 +199,11 @@ export function Spike3DGate() {
                   {((result.seconds * 1000) / SPIKE_FRAMES).toFixed(1)}
                 </td>
                 <td className="py-2">
-                  <a href={result.url} download={`spike3d-${result.format}.mp4`} className="text-blue underline">
+                  <a
+                    href={result.url}
+                    download={`spike3d-${result.format}.mp4`}
+                    className="text-blue underline"
+                  >
                     Save the MP4
                   </a>
                 </td>

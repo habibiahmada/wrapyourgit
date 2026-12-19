@@ -11,8 +11,8 @@ import {
   type InstancedMesh,
   Matrix4,
   Quaternion,
-  Vector3,
   Color as ThreeColor,
+  Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 

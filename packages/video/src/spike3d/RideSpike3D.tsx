@@ -4,9 +4,10 @@
  * ride's model for the data, the timing and the words, and only replaces the picture. Not wired
  * into the story: it plays on /recap/ride-3d and in the `spike3d-*` compositions.
  */
+
+import { useThree } from "@react-three/fiber";
 import { ThreeCanvas } from "@remotion/three";
 import { layoutForSize, type RecapData } from "@wyg/schema";
-import { useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import type { PerspectiveCamera } from "three";
@@ -44,7 +45,11 @@ const RUN_IN = 30;
 type Pose = { pos: V3; look: V3; fov: number };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const lerp3 = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const lerp3 = (a: V3, b: V3, t: number): V3 => [
+  lerp(a[0], b[0], t),
+  lerp(a[1], b[1], t),
+  lerp(a[2], b[2], t),
+];
 
 /** Where the camera rests at the stop, per layout: the headline takes the left or the top. */
 function restPose(family: "portrait" | "compact" | "landscape"): Pose {
@@ -171,7 +176,13 @@ export function RideSpike3D({ data }: RideSpike3DProps) {
             color={C.lamp}
           />
         )}
-        <pointLight position={[0, 2.2, PLAZA.z + 1.2]} intensity={4 * build} distance={10} decay={1.6} color={C.lamp} />
+        <pointLight
+          position={[0, 2.2, PLAZA.z + 1.2]}
+          intensity={4 * build}
+          distance={10}
+          decay={1.6}
+          color={C.lamp}
+        />
         <Bench at={[-2.4, 0.38, PLAZA.z - 1.3]} />
         <Bench at={[2.4, 0.38, PLAZA.z - 1.3]} />
         <Tree at={[-PLAZA.long / 2 + 0.6, 0.38, PLAZA.z - 1.6]} scale={1.3} />
@@ -180,7 +191,16 @@ export function RideSpike3D({ data }: RideSpike3DProps) {
         {Array.from({ length: 14 }, (_, k) => {
           const x = -32 + k * 4.8;
           const h = 2.2 + Math.abs(Math.sin(k * 1.7)) * 4.5;
-          return <Building key={x} at={[x, 0, -13 - (k % 3) * 2.2]} w={3.4} d={2.6} h={h} seed={`b${k}`} />;
+          return (
+            <Building
+              key={x}
+              at={[x, 0, -13 - (k % 3) * 2.2]}
+              w={3.4}
+              d={2.6}
+              h={h}
+              seed={`b${k}`}
+            />
+          );
         })}
         {[-14, -10, 10, 14, 18].map((x) => (
           <Tree key={x} at={[x, 0, -8.5 - (x % 3)]} scale={1.5} />
