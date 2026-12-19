@@ -13,6 +13,7 @@
     "./present": "./src/present.ts",
     "./world": "./src/world/model.ts",
     "./ride": "./src/world/ride/model.ts",
+    "./spike3d": "./src/spike3d/RideSpike3D.tsx",
     "./export": "./src/world/export.ts",
     "./file-name": "./src/world/file-name.ts",
     "./city": "./src/world/city.ts",

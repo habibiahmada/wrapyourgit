@@ -6,6 +6,7 @@ import { type ArtId, ArtStill } from "./three/ArtStill";
 import { DioramaStill } from "./three/diorama/DioramaStill";
 import { DIORAMA_IDS, type LandingDioramaId } from "./three/diorama/scenes";
 import { rideDuration } from "./world/ride/model";
+import { RideSpike3D, SPIKE_FRAMES } from "./spike3d/RideSpike3D";
 import { RideStory, type RideStoryProps } from "./world/ride/RideStory";
 
 /** Every baked loop: web art and the letterhead head (art.ts). */
@@ -48,6 +49,19 @@ export function Root() {
           />
         );
       })}
+      {/* SPIKE (#311): the streak's stop in three.js, throwaway. */}
+      {(["16x9", "9x16"] as const).map((formatId) => (
+        <Composition
+          key={`spike3d-${formatId}`}
+          id={`spike3d-${formatId}`}
+          component={RideSpike3D}
+          durationInFrames={SPIKE_FRAMES}
+          fps={VIDEO_FPS}
+          width={VIDEO_FORMATS[formatId].width}
+          height={VIDEO_FORMATS[formatId].height}
+          defaultProps={{ data: sampleRecap }}
+        />
+      ))}
       {/* One loop of each baked animation: bun scripts/render-art.ts */}
       {ART_IDS.map((art) => (
         <Composition
