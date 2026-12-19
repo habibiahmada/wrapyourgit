@@ -2,6 +2,7 @@ import { VIDEO_FORMATS, VIDEO_FPS, type VideoFormatId } from "@wyg/schema";
 import { Composition } from "remotion";
 import { BAKE_FPS, HEAD_ART_ID, LOOP_FRAMES, WEB_ART_IDS } from "./art";
 import { sampleRecap } from "./fixtures/sample-recap";
+import { RideSpike3D, SPIKE_FRAMES } from "./spike3d/RideSpike3D";
 import { type ArtId, ArtStill } from "./three/ArtStill";
 import { DioramaStill } from "./three/diorama/DioramaStill";
 import { DIORAMA_IDS, type LandingDioramaId } from "./three/diorama/scenes";
@@ -48,6 +49,19 @@ export function Root() {
           />
         );
       })}
+      {/* SPIKE (#311): the streak's stop in three.js, throwaway. */}
+      {(["16x9", "9x16"] as const).map((formatId) => (
+        <Composition
+          key={`spike3d-${formatId}`}
+          id={`spike3d-${formatId}`}
+          component={RideSpike3D}
+          durationInFrames={SPIKE_FRAMES}
+          fps={VIDEO_FPS}
+          width={VIDEO_FORMATS[formatId].width}
+          height={VIDEO_FORMATS[formatId].height}
+          defaultProps={{ data: sampleRecap }}
+        />
+      ))}
       {/* One loop of each baked animation: bun scripts/render-art.ts */}
       {ART_IDS.map((art) => (
         <Composition
