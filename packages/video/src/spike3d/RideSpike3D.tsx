@@ -119,6 +119,10 @@ export function RideSpike3D({ data }: RideSpike3DProps) {
   });
   const lastLight = lights[n - 1] ?? 0;
   const wave = clamp01((frame - ARRIVE + 15) / 20);
+  // Cell faces the way the train goes while it rides, and turns once to the camera as it stops.
+  const cellX = trainX + 0.6 - 0.95;
+  const toCamera = Math.atan2(rest.pos[0] - cellX, rest.pos[2]);
+  const cellTurn = lerp(Math.PI / 2, toCamera, ease(clamp01((frame - ARRIVE + 30) / 30)));
   // Only the streak's words: earlier frames of the ride still belong to the stop before.
   const beat = headlineBeat(model, rideFrame);
   const streakBeat = beat && beat.stop === index ? beat : null;
@@ -142,13 +146,14 @@ export function RideSpike3D({ data }: RideSpike3DProps) {
           intensity={2.1}
           color="#c3d0ff"
           castShadow
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
-          shadow-bias={-0.0004}
-          shadow-camera-left={-20}
-          shadow-camera-right={20}
-          shadow-camera-top={20}
-          shadow-camera-bottom={-20}
+          shadow-mapSize-width={4096}
+          shadow-mapSize-height={4096}
+          shadow-bias={-0.0002}
+          shadow-normalBias={0.035}
+          shadow-camera-left={-12}
+          shadow-camera-right={12}
+          shadow-camera-top={12}
+          shadow-camera-bottom={-12}
           shadow-camera-near={1}
           shadow-camera-far={60}
         />
@@ -210,9 +215,9 @@ export function RideSpike3D({ data }: RideSpike3DProps) {
         ))}
         {/* The train: engine with Cell in the cab, and two wagons. */}
         <Engine x={trainX + 0.6} travelled={travelled} lamp={1}>
-          <Cell at={[-0.95, 0.44, 0]} frame={frame} wave={wave} />
+          <Cell at={[-0.95, 0.74, 0]} frame={frame} wave={wave} turn={cellTurn} />
         </Engine>
-        <Smoke at={[trainX + 1.6, 2.2, 0]} frame={frame} />
+        <Smoke at={[trainX + 1.6, 2.05, 0]} frame={frame} />
         <Wagon x={trainX - 1.75} travelled={travelled} seed="w1" />
         <Wagon x={trainX - 4.0} travelled={travelled} seed="w2" />
       </ThreeCanvas>

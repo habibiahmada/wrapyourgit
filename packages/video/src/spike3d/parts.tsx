@@ -304,7 +304,7 @@ export function Engine({
       {/* Boiler and its brass bands. */}
       <Block
         at={[0.35, 0.44, 0]}
-        size={[1.9, 0.72, 0.86]}
+        size={[1.9, 0.6, 0.86]}
         surface={S(C.engine, { roughness: 0.45 })}
         bevel={0.12}
       />
@@ -312,40 +312,55 @@ export function Engine({
         <Block
           key={bx}
           at={[bx, 0.42, 0]}
-          size={[0.06, 0.76, 0.9]}
+          size={[0.06, 0.64, 0.9]}
           surface={S(C.brass, { metalness: 0.6, roughness: 0.35 })}
           bevel={0.02}
         />
       ))}
       <Block at={[1.38, 0.4, 0]} size={[0.2, 0.84, 0.92]} surface={S(C.iron)} bevel={0.05} />
-      <Block at={[1.0, 1.16, 0]} size={[0.24, 0.5, 0.24]} surface={S(C.iron)} bevel={0.04} />
-      <Block at={[1.0, 1.62, 0]} size={[0.34, 0.08, 0.34]} surface={S(C.iron)} bevel={0.02} />
+      <Block at={[1.0, 1.04, 0]} size={[0.24, 0.5, 0.24]} surface={S(C.iron)} bevel={0.04} />
+      <Block at={[1.0, 1.5, 0]} size={[0.34, 0.08, 0.34]} surface={S(C.iron)} bevel={0.02} />
       <Block
-        at={[0.25, 1.16, 0]}
+        at={[0.25, 1.04, 0]}
         size={[0.32, 0.2, 0.36]}
         surface={S(C.brass, { metalness: 0.6, roughness: 0.3 })}
         bevel={0.08}
       />
-      {/* The cab: a low wall, four posts and an overhanging roof, open so Cell shows inside. */}
+      {/* An open footplate behind the boiler: a low rail round its back and sides, nothing over
+          it, so Cell stands in the open and shows whole (the maintainer, 2026-12-19). */}
+      {[-0.56, 0.56].map((z) => (
+        <Block
+          key={z}
+          at={[-0.95, 0.44, z]}
+          size={[1.0, 0.26, 0.05]}
+          surface={S(C.engineDark)}
+          bevel={0.02}
+        />
+      ))}
       <Block
-        at={[-0.95, 0.44, 0]}
-        size={[0.9, 0.42, 1.02]}
-        surface={S(C.engineDark, { roughness: 0.5 })}
-        bevel={0.05}
+        at={[-1.45, 0.44, 0]}
+        size={[0.05, 0.26, 1.17]}
+        surface={S(C.engineDark)}
+        bevel={0.02}
       />
-      {[-0.42, 0.42].flatMap((dx) =>
-        [-0.47, 0.47].map((z) => (
+      {[-1.45, -0.45].flatMap((dx) =>
+        [-0.56, 0.56].map((z) => (
           <Block
             key={`${dx}${z}`}
-            at={[-0.95 + dx, 0.86, z]}
-            size={[0.07, 0.66, 0.07]}
-            surface={S(C.engineDark)}
-            bevel={0.015}
+            at={[dx, 0.44, z]}
+            size={[0.07, 0.34, 0.07]}
+            surface={S(C.brass, { metalness: 0.6, roughness: 0.35 })}
+            bevel={0.02}
           />
         )),
       )}
-      <Block at={[-0.95, 1.52, 0]} size={[1.14, 0.08, 1.22]} surface={S(C.iron)} bevel={0.03} />
-      <Block at={[-0.95, 1.58, 0]} size={[0.8, 0.05, 0.9]} surface={S(C.engineDark)} bevel={0.02} />
+      {/* A crate on the footplate lifts Cell over the boiler, so the camera sees all of it. */}
+      <Block
+        at={[-0.95, 0.44, 0]}
+        size={[0.62, 0.3, 0.62]}
+        surface={S(C.wood, { roughness: 0.8 })}
+        bevel={0.04}
+      />
       {children}
       {/* Cowcatcher and buffer beam. */}
       <Block
@@ -415,15 +430,26 @@ export function Wagon({ x, travelled, seed }: { x: number; travelled: number; se
  * and the crest of three cells. It faces +z. `frame` drives the blink and the idle bounce;
  * `wave` (0 to 1) raises its right arm.
  */
-export function Cell({ at, frame, wave }: { at: V3; frame: number; wave: number }) {
-  const k = 1.0;
+export function Cell({
+  at,
+  frame,
+  wave,
+  turn = 0,
+}: {
+  at: V3;
+  frame: number;
+  wave: number;
+  /** Radians round y from facing +z; the stop turns it to the camera. */
+  turn?: number;
+}) {
+  const k = 1.15;
   const f = ((frame % 60) + 60) % 60;
   const blink = f >= 40 && f < 44;
   const hop = Math.abs(Math.sin((f / 30) * Math.PI)) * 0.03;
   const leg = 0.13 * k;
   const armLift = 0.12 + wave * (0.25 + Math.max(0, Math.sin((f / 30) * Math.PI * 2)) * 0.25);
   return (
-    <group position={[at[0], at[1] + hop, at[2]]}>
+    <group position={[at[0], at[1] + hop, at[2]]} rotation={[0, turn, 0]}>
       {[-0.16, 0.16].map((x) => (
         <Block
           key={x}
