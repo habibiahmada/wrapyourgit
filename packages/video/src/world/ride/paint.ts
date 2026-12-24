@@ -4,7 +4,16 @@
  * text and load it back as an image for each frame, which made the ride's export several times
  * slower than the story it replaces. A canvas is drawn by the renderer as it is.
  */
-import type { Prim } from "./prims";
+import type { Prim, Stops } from "./prims";
+
+/** A gradient from its stops; the brush's own gradient type, so the painter stays testable. */
+function graded<G extends { addColorStop(at: number, colour: string): void }>(
+  g: G,
+  stops: Stops,
+): G {
+  for (const [at, colour] of stops) g.addColorStop(at, colour);
+  return g;
+}
 
 /** The part of a canvas 2D context the painter uses. */
 export type Brush = Pick<
@@ -29,6 +38,9 @@ export type Brush = Pick<
   | "lineJoin"
   | "textAlign"
   | "textBaseline"
+  | "createLinearGradient"
+  | "createRadialGradient"
+  | "globalCompositeOperation"
 >;
 
 export type PaintExtras = {
@@ -71,6 +83,19 @@ export function paintPrims(brush: Brush, prims: readonly Prim[], extras: PaintEx
           fillWith(p.fill);
           brush.fill();
         }
+        if (p.wash) {
+          // The same path again, under the wash's gradient.
+          const { from, to, stops, blend } = p.wash;
+          brush.save();
+          brush.globalCompositeOperation = blend;
+          brush.fillStyle = graded(
+            brush.createLinearGradient(from[0], from[1], to[0], to[1]),
+            stops,
+          );
+          brush.fill();
+          brush.restore();
+          fill = null;
+        }
         if (p.stroke) {
           if (p.stroke !== stroke) brush.strokeStyle = stroke = p.stroke;
           brush.stroke();
@@ -107,6 +132,37 @@ export function paintPrims(brush: Brush, prims: readonly Prim[], extras: PaintEx
         brush.transform(scale, 0, 0, scale, 0, 0);
         brush.fillText(p.text, (p.x * FONT_PX) / p.size, (p.y * FONT_PX) / p.size);
         brush.restore();
+        break;
+      }
+      case "glow": {
+        brush.save();
+        brush.globalCompositeOperation = p.blend;
+        // Squash about the glow's own centre, so a squashed glow stays where it is.
+        if (p.squash !== 1) brush.transform(1, 0, 0, p.squash, 0, p.y * (1 - p.squash));
+        brush.fillStyle = graded(brush.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r), p.stops);
+        brush.beginPath();
+        brush.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        brush.fill();
+        brush.restore();
+        fill = null;
+        break;
+      }
+      case "shadow": {
+        // One path of every shadow and one fill, so where two overlap it is no darker.
+        brush.save();
+        brush.globalAlpha = p.alpha;
+        brush.fillStyle = p.fill;
+        brush.beginPath();
+        for (const path of p.paths) {
+          path.forEach(([x, y], i) => {
+            if (i === 0) brush.moveTo(x, y);
+            else brush.lineTo(x, y);
+          });
+          brush.closePath();
+        }
+        brush.fill();
+        brush.restore();
+        fill = null;
         break;
       }
       default:

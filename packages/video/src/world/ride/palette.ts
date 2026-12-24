@@ -1,7 +1,7 @@
 /*
  * The ride's colours: the GitHub-dark tones of the landing's isometric kit (ADR-0021), copied here
- * so the story does not import three.js. Flat colours only: a face is one colour by the way it
- * faces, and depth comes from that, never from a gradient.
+ * so the story does not import three.js, and lit at dusk (ADR-0041): warm where the light falls,
+ * night blue in the shade, a dusk sky the land fades into.
  */
 
 export type Tone = { top: string; left: string; right: string };
@@ -36,23 +36,55 @@ export function mixHex(a: string, b: string, t: number): string {
   )}`;
 }
 
-/** A tone from one colour: the top a little lighter, the right face darker. */
+/**
+ * A tone from one colour: the top lit warm, `left` the side the light falls on, `right` the side
+ * in shade, which goes toward night blue rather than black so the shade still has colour.
+ */
 export const toneOf = (hex: string): Tone => ({
-  top: mixHex(hex, "#ffffff", 0.16),
-  left: hex,
-  right: mixHex(hex, "#000000", 0.3),
+  top: mixHex(hex, "#ffe4b8", 0.22),
+  left: mixHex(hex, "#ffd9a8", 0.06),
+  right: mixHex(hex, "#0a1440", 0.42),
 });
 
 export const SKY = "#0b1220";
-/** What the far land fades into: the night sky's own blue, so distance reads as sky. */
-export const HAZE = "#141e33";
+/**
+ * The dusk from overhead (0) down to the horizon (1), as gradient stops (backdrop.ts): the night,
+ * then blue, violet, and a warm rose at the horizon itself.
+ */
+export const DUSK: [number, string][] = [
+  [0, SKY],
+  [0.55, "#181e4a"],
+  [0.85, "#3e2a60"],
+  [1, "#7e4668"],
+];
+
+/** The dusk's colour `t` of the way down (0 overhead, 1 at the horizon), clamped. */
+export function duskAt(t: number): string {
+  const k = Math.max(0, Math.min(1, t));
+  for (let i = 1; i < DUSK.length; i++) {
+    const [at, colour] = DUSK[i] ?? [1, SKY];
+    const [was, before] = DUSK[i - 1] ?? [0, SKY];
+    if (k <= at) return mixHex(before, colour, (k - was) / (at - was || 1));
+  }
+  return DUSK.at(-1)?.[1] ?? SKY;
+}
+/** What the far land fades into: the dusk at the horizon, so distance reads as sky. */
+export const HAZE = "#2a2450";
 /**
  * What lies under the horizon where there is no land: the year's ground is an island (backdrop.ts)
  * and this is the night under and round it, a little darker than the sky above.
  */
-export const GROUND = "#070c16";
-/** The land's two tones: its plots are laid in a checker, so the ground reads as ground. */
-export const LAND = ["#17251e", "#1c2d24"] as const;
+export const GROUND = "#1a1736";
+/**
+ * The land's two tones: its plots are laid in a checker, so the ground reads as ground. Light
+ * enough at dusk for a shadow to read on it.
+ */
+export const LAND = ["#213a2b", "#264231"] as const;
+/** The colour of a cast shadow, laid over what it falls on at `SHADOW_ALPHA`. */
+export const SHADOW = "#040a26";
+export const SHADOW_ALPHA = 0.66;
+/** A lit window's colour: a decal in it glows (prims.ts). */
+export const LAMP_LIGHT = "#ffd866";
 /** The island's side, and the lit line along its top edge. */
 export const CLIFF = "#0c1510";
 export const LIT = "#39d353";
@@ -82,7 +114,7 @@ export const TONE = {
   cell: toneOf("#3fd45a"),
   cellDark: toneOf("#2ea043"),
   ink: toneOf(INK),
-  lamp: toneOf("#ffd866"),
+  lamp: toneOf(LAMP_LIGHT),
   leaf: toneOf("#2a6f66"),
   leafTop: toneOf("#368f84"),
   rock: toneOf("#4a535e"),

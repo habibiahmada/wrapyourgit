@@ -5,21 +5,38 @@ import type { Prim } from "./prims";
 /** A stand-in for a canvas context that writes down what it is asked to draw. */
 function recorder() {
   const log: string[] = [];
-  const state = { fillStyle: "", strokeStyle: "", globalAlpha: 1, font: "", lineWidth: 0 };
+  const saved: [unknown, number, string][] = [];
+  const state = {
+    fillStyle: "" as unknown,
+    strokeStyle: "",
+    globalAlpha: 1,
+    font: "",
+    lineWidth: 0,
+  };
   const brush = {
     ...state,
     lineJoin: "miter",
     textAlign: "start",
     textBaseline: "alphabetic",
-    save: () => log.push("save"),
-    restore: () => log.push("restore"),
+    // As a canvas does: restore brings back the styles saved, so a leak would show in the log.
+    save() {
+      log.push("save");
+      saved.push([this.fillStyle, this.globalAlpha, this.globalCompositeOperation]);
+    },
+    restore() {
+      log.push("restore");
+      const last = saved.pop();
+      if (last) [this.fillStyle, this.globalAlpha, this.globalCompositeOperation] = last;
+    },
     beginPath: () => log.push("begin"),
     closePath: () => log.push("close"),
     moveTo: (x: number, y: number) => log.push(`M${x},${y}`),
     lineTo: (x: number, y: number) => log.push(`L${x},${y}`),
     arc: (x: number, y: number, r: number) => log.push(`arc ${x},${y},${r}`),
     fill() {
-      log.push(`fill ${this.fillStyle} a${this.globalAlpha}`);
+      log.push(
+        `fill ${String(this.fillStyle)} a${this.globalAlpha} ${this.globalCompositeOperation}`,
+      );
     },
     stroke() {
       log.push(`stroke ${this.strokeStyle}`);
@@ -30,7 +47,17 @@ function recorder() {
     },
     drawImage: (image: unknown, x: number, y: number, w: number, h: number) =>
       log.push(`image ${String(image)} ${x},${y},${w},${h}`),
+    globalCompositeOperation: "source-over",
+    createLinearGradient: (...at: number[]) => gradient(`linear ${at.join(",")}`),
+    createRadialGradient: (...at: number[]) => gradient(`radial ${at.join(",")}`),
   };
+  function gradient(name: string) {
+    log.push(name);
+    return {
+      addColorStop: (at: number, colour: string) => log.push(`stop ${at} ${colour}`),
+      toString: () => name,
+    };
+  }
   return { brush: brush as unknown as Brush, log };
 }
 
@@ -65,7 +92,9 @@ const extras = { fontFamily: "Test", images: new Map<string, CanvasImageSource>(
 test("paints primitives in the order given", () => {
   const { brush, log } = recorder();
   paintPrims(brush, [poly, circle], extras);
-  expect(log.indexOf("fill #111111 a1")).toBeLessThan(log.indexOf("fill #abcdef a0.5"));
+  expect(log.indexOf("fill #111111 a1 source-over")).toBeLessThan(
+    log.indexOf("fill #abcdef a0.5 source-over"),
+  );
 });
 
 test("a polygon is filled, then edged", () => {
@@ -77,7 +106,7 @@ test("a polygon is filled, then edged", () => {
     "L10,0",
     "L10,10",
     "close",
-    "fill #111111 a1",
+    "fill #111111 a1 source-over",
     "stroke #000000",
   ]);
 });
@@ -92,8 +121,8 @@ test("an outline polygon is edged and not filled", () => {
 test("a circle's opacity does not leak into what follows", () => {
   const { brush, log } = recorder();
   paintPrims(brush, [circle, poly], extras);
-  expect(log).toContain("fill #abcdef a0.5");
-  expect(log).toContain("fill #111111 a1");
+  expect(log).toContain("fill #abcdef a0.5 source-over");
+  expect(log).toContain("fill #111111 a1 source-over");
 });
 
 test("text lies on its face through its matrix, at a font size the browser draws well", () => {
@@ -151,4 +180,75 @@ test("a style the brush already holds is not set again", () => {
   expect(sets.fillStyle).toBe(3);
   expect(sets.strokeStyle).toBe(2);
   expect(sets.font).toBe(1);
+});
+
+test("a wash fills the face's own path again with its gradient, then the edge goes on top", () => {
+  const { brush, log } = recorder();
+  const washed: Prim = {
+    ...poly,
+    wash: {
+      from: [5, 10],
+      to: [5, 0],
+      stops: [
+        [0, "rgba(0,0,0,0.5)"],
+        [1, "rgba(0,0,0,0)"],
+      ],
+      blend: "source-over",
+    },
+  };
+  paintPrims(brush, [washed], extras);
+  const fills = log.filter((line) => line.startsWith("fill"));
+  expect(fills).toEqual(["fill #111111 a1 source-over", "fill linear 5,10,5,0 a1 source-over"]);
+  // One path for both fills, and the edge after them.
+  expect(log.filter((line) => line === "begin")).toHaveLength(1);
+  expect(log.indexOf("stroke #000000")).toBeGreaterThan(
+    log.lastIndexOf("fill linear 5,10,5,0 a1 source-over"),
+  );
+});
+
+test("a shadow fills all its shapes in one go, at its alpha, and leaves no alpha behind", () => {
+  const { brush, log } = recorder();
+  const shadow: Prim = {
+    kind: "shadow",
+    paths: [
+      [
+        [0, 0],
+        [4, 0],
+        [4, 4],
+      ],
+      [
+        [2, 2],
+        [6, 2],
+        [6, 6],
+      ],
+    ],
+    fill: "#040a26",
+    alpha: 0.6,
+    depth: 5,
+  };
+  paintPrims(brush, [shadow, poly], extras);
+  const fills = log.filter((line) => line.startsWith("fill"));
+  expect(fills).toEqual(["fill #040a26 a0.6 source-over", "fill #111111 a1 source-over"]);
+  expect(log.filter((line) => line === "close").length).toBeGreaterThanOrEqual(2);
+});
+
+test("a glow is a radial gradient that adds light, and leaves the blend as it was", () => {
+  const { brush, log } = recorder();
+  const glow: Prim = {
+    kind: "glow",
+    x: 10,
+    y: 20,
+    r: 30,
+    squash: 0.5,
+    stops: [
+      [0, "rgba(255,220,140,0.6)"],
+      [1, "rgba(255,220,140,0)"],
+    ],
+    blend: "lighter",
+    depth: 4,
+  };
+  paintPrims(brush, [glow, poly], extras);
+  expect(log).toContain("radial 10,20,0,10,20,30");
+  const fills = log.filter((line) => line.startsWith("fill"));
+  expect(fills).toEqual(["fill radial 10,20,0,10,20,30 a1 lighter", "fill #111111 a1 source-over"]);
 });
