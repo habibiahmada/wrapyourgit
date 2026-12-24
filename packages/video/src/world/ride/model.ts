@@ -6,7 +6,8 @@
 import { layoutForSize, type RecapData, VIDEO_FPS } from "@wyg/schema";
 import { congratsLetter } from "../../letter";
 import { buildCity, type City } from "../city";
-import { letterScrollMax, letterSheet } from "../scenes/letter.model";
+import { SCENE_WIDTH } from "../scenes/fit";
+import { letterGeometry, letterScrollMax, letterSheet } from "../scenes/letter.model";
 import { easeInOutCubic, type WorldMode } from "../timeline";
 import { rideCamera, stationShot } from "./camera";
 import { cell, type Mood } from "./cell";
@@ -37,10 +38,18 @@ export type RideModel = {
   timeline: RideTimeline;
   gates: Gate[];
   /**
-   * The letter's sheet: the line each of its stops shows at the top of the text window, and how
-   * far the reader can scroll it. Null when the ride has no letter.
+   * The letter's sheet: the line each of its stops shows at the top of the text window, how far
+   * the reader can scroll it, whether the reader does (the web) or the frame does (a video), and
+   * for the web's scrolling, the lines its window shows and a line's height in frame pixels. Null
+   * when the ride has no letter.
    */
-  sheet: { pageStarts: number[]; max: number; byReader: boolean } | null;
+  sheet: {
+    pageStarts: number[];
+    max: number;
+    byReader: boolean;
+    window: number;
+    linePx: number;
+  } | null;
 };
 /** `letter: false` builds the ride without the letter's pages, for the public page. */
 export type RideOptions = { letter?: boolean };
@@ -103,6 +112,8 @@ export function buildRide(
           mode === "interactive" ? [0] : letterSheet(congratsLetter(data), format).pageStarts,
         max: letterScrollMax(congratsLetter(data), format),
         byReader: mode === "interactive",
+        window: letterGeometry(format).linesPerPage,
+        linePx: (letterGeometry(format).lineHeight * format.width) / SCENE_WIDTH,
       }
     : null;
   const letterPages = sheet?.pageStarts.length ?? 1;
