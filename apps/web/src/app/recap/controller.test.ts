@@ -9,8 +9,10 @@ import {
   frameAt,
   idleOffset,
   initialState,
+  letterKey,
   request,
   restFrameAt,
+  scrollLetter,
   settle,
 } from "./controller";
 
@@ -149,13 +151,22 @@ test("a move started part way through the rest loop carries that phase, and lets
 });
 
 describe("carryStop: the stop to rest on after a format change", () => {
-  const ids = (format: keyof typeof VIDEO_FORMATS) =>
-    buildRide(sampleRecap, VIDEO_FORMATS[format], "interactive", 30).stops.map((s) => s.id);
+  // The web reads the letter on one stop in every format, so its stops carry over as they are;
+  // a video's letter has a stop per page, which gives lists that differ by format to test with.
+  const ids = (format: keyof typeof VIDEO_FORMATS, mode: "interactive" | "video" = "video") =>
+    buildRide(sampleRecap, VIDEO_FORMATS[format], mode, 30).stops.map((s) => s.id);
   const tall = ids("9x16");
   const wide = ids("16x9");
 
   test("the formats really differ in letter pages", () => {
     expect(wide.length).toBeGreaterThan(tall.length);
+  });
+
+  test("the web's stops are the same in every format, the letter one of them", () => {
+    expect(ids("16x9", "interactive")).toEqual(ids("9x16", "interactive"));
+    expect(ids("1x1", "interactive").filter((id) => id.startsWith("letter-"))).toEqual([
+      "letter-1",
+    ]);
   });
 
   test("closing stays closing both ways", () => {
@@ -177,4 +188,27 @@ describe("carryStop: the stop to rest on after a format change", () => {
     expect(carryStop(["a", "b", "c"], 2, ["x", "y"])).toBe(1);
     expect(carryStop(["a"], 0, ["x", "y"])).toBe(0);
   });
+});
+
+test("the letter scrolls by lines and stops at its top and its foot", () => {
+  expect(scrollLetter(0, 2.5, 10)).toBe(2.5);
+  expect(scrollLetter(4, -1, 10)).toBe(3);
+  expect(scrollLetter(1, -5, 10)).toBe(0);
+  expect(scrollLetter(9, 5, 10)).toBe(10);
+  // A letter that fits its window does not move.
+  expect(scrollLetter(0, 3, 0)).toBe(0);
+});
+
+test("keys scroll the letter: a line or two, a window, its ends; other keys are not the letter's", () => {
+  const sheet = { window: 8, max: 20 };
+  expect(letterKey("ArrowDown", 0, sheet)).toBe(2);
+  expect(letterKey("ArrowUp", 5, sheet)).toBe(3);
+  expect(letterKey("ArrowUp", 1, sheet)).toBe(0);
+  // A window less a line, so the last line read stays in sight.
+  expect(letterKey("PageDown", 0, sheet)).toBe(7);
+  expect(letterKey("PageUp", 10, sheet)).toBe(3);
+  expect(letterKey("End", 0, sheet)).toBe(20);
+  expect(letterKey("Home", 12, sheet)).toBe(0);
+  expect(letterKey("ArrowRight", 0, sheet)).toBeNull();
+  expect(letterKey(" ", 0, sheet)).toBeNull();
 });

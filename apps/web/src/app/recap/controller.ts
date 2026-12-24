@@ -130,3 +130,40 @@ export function carryStop(
   }
   return Math.min(Math.max(0, previous), last);
 }
+
+/** `scroll` moved by `lines`, held between the letter's top (0) and its foot (`max`). */
+export function scrollLetter(scroll: number, lines: number, max: number): number {
+  return Math.max(0, Math.min(max, scroll + lines));
+}
+
+/** Lines an arrow key scrolls the letter by. */
+const ARROW_LINES = 2;
+
+/**
+ * Where a key scrolls the letter to, or null when the key is not one of the letter's: the up and
+ * down arrows by a couple of lines, Page Up and Page Down by its window less a line (so the line
+ * last read stays in sight), Home and End to its ends.
+ */
+export function letterKey(
+  key: string,
+  scroll: number,
+  sheet: { window: number; max: number },
+): number | null {
+  const page = Math.max(1, sheet.window - 1);
+  switch (key) {
+    case "ArrowDown":
+      return scrollLetter(scroll, ARROW_LINES, sheet.max);
+    case "ArrowUp":
+      return scrollLetter(scroll, -ARROW_LINES, sheet.max);
+    case "PageDown":
+      return scrollLetter(scroll, page, sheet.max);
+    case "PageUp":
+      return scrollLetter(scroll, -page, sheet.max);
+    case "Home":
+      return 0;
+    case "End":
+      return sheet.max;
+    default:
+      return null;
+  }
+}
