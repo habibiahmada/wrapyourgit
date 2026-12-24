@@ -6,6 +6,7 @@
  */
 import { layoutForSize, VIDEO_FORMATS } from "@wyg/schema";
 import { easeInOutCubic } from "../timeline";
+import { headlineRoom } from "./headline.model";
 import { type Frame, projectPoint, type RideCamera, type V3 } from "./project";
 import type { RideStop } from "./stops";
 import { type RideTimeline, trainAt } from "./timeline";
@@ -247,8 +248,7 @@ function fitCityPose(end: number, frame: Frame): Pose {
   return pose;
 }
 
-/** Where the hero and Cell may sit in the frame at a stop, as shares of its height and width. */
-const HERO_TOP = 0.07;
+/** How low Cell may sit in the frame at a stop, as a share of its height. */
 const CELL_LOW = 0.9;
 /**
  * Cell's lowest place at the closing stop, by layout: below it a tall frame is left to the grass. A
@@ -349,18 +349,26 @@ function fitStationRest(stop: RideStop, base: Pose, frame: Frame): Pose {
   };
   // The closing stop keeps the bottom of the frame as open grass: the web player stands its
   // "keep your year" files there, and in a file it is the ground the party stands on.
-  const low =
-    stop.kind === "closing" ? CLOSING_LOW[layoutForSize(frame.width, frame.height)] : CELL_LOW;
-  const target = (HERO_TOP + low) / 2;
-  const room = low - HERO_TOP;
+  // The hero and Cell share the part of the frame the stop's words leave free (ADR-0040).
+  const free = headlineRoom(frame);
+  const low = Math.min(
+    free.bottom,
+    stop.kind === "closing" ? CLOSING_LOW[layoutForSize(frame.width, frame.height)] : CELL_LOW,
+  );
+  const target = (free.top + low) / 2;
+  const room = low - free.top;
+  const middleX = (free.left + free.right) / 2;
   let rest = base;
   for (let i = 0; i < 200; i++) {
     const m = measure(rest);
     if (!m) break;
     const scale = rest.radius / base.radius;
-    const tooBig = m.span > room || m.left < SIDE_MARGIN || m.right > 1 - SIDE_MARGIN;
-    const roomy = m.span < room * 0.94 && m.left > SIDE_MARGIN * 2 && m.right < 1 - SIDE_MARGIN * 2;
-    const offCentre = (m.left + m.right) / 2 - 0.5;
+    const tooBig = m.span > room || m.left < free.left || m.right > free.right;
+    const roomy =
+      m.span < room * 0.94 &&
+      m.left > free.left + SIDE_MARGIN &&
+      m.right < free.right - SIDE_MARGIN;
+    const offCentre = (m.left + m.right) / 2 - middleX;
     if (Math.abs(offCentre) > 0.01) {
       // Turn the camera toward the side the hero leans to, so both its sides have the same room.
       const cam = poseCamera(rest, frame);
