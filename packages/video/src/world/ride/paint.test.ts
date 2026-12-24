@@ -55,6 +55,7 @@ const text: Prim = {
   fill: "#ffffff",
   weight: 800,
   capHeightPx: 20,
+  alpha: 1,
   depth: 8,
 };
 const circle: Prim = { kind: "circle", x: 4, y: 5, r: 6, fill: "#abcdef", opacity: 0.5, depth: 7 };

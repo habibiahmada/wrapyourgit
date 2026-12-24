@@ -115,6 +115,29 @@ test("Cell does not snap as the train arrives or leaves", () => {
   });
 });
 
+test("at rest only the stop's own words read; on the move every word is back", () => {
+  const m = buildRide(sampleRecap, f, "video", 30);
+  const i = m.stops.findIndex((stop) => stop.kind === "busiest");
+  const rest = m.timeline.stopFrames[i] ?? 0;
+  const words = (frame: number) =>
+    rideFrame(m, sampleRecap, frame, f, 30).objects.flatMap((solid) =>
+      solid.kind === "box"
+        ? (solid.texts ?? []).map((t) => ({ tag: solid.tag, text: t.text, alpha: t.alpha ?? 1 }))
+        : [],
+    );
+  const atRest = words(rest);
+  // The month signs and the other stations are quiet; the busiest day's own count is whole.
+  for (const w of atRest.filter((w) => w.tag === "gate-sign")) expect(w.alpha).toBe(0);
+  expect(atRest.some((w) => w.tag !== "gate-sign" && w.alpha === 0)).toBe(true);
+  const base = atRest.filter((w) => w.tag === "record-base");
+  expect(base.length).toBeGreaterThan(0);
+  for (const w of base) expect(w.alpha).toBe(1);
+  // Halfway to the next stop nothing is faded.
+  const next = m.timeline.stopFrames[i + 1] ?? 0;
+  const halfway = Math.round((rest + m.timeline.holdFrames + next) / 2);
+  for (const w of words(halfway)) expect(w.alpha).toBe(1);
+});
+
 test("the ride builds for every fixture and format", () => {
   for (const data of [sampleRecap, emptyRecap, busyRecap, provisionalRecap]) {
     for (const format of Object.values(VIDEO_FORMATS)) {
