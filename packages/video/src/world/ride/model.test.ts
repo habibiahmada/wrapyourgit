@@ -5,7 +5,7 @@ import { sampleRecap } from "../../fixtures/sample-recap";
 import { congratsLetter } from "../../letter";
 import { paginateLetter } from "../scenes/letter.model";
 import { buildRide, HERO_TAGS, letterBeat, rideClock, rideDuration, rideFrame } from "./model";
-import { type Box, type Solid, scenePrims } from "./prims";
+import { type Box, PRIM_BUDGET, type Solid, sceneLayers } from "./prims";
 import { closingPerch } from "./stations/closing";
 import { stationContext } from "./stations/kit";
 import { RIDE_KINDS } from "./stops";
@@ -158,8 +158,8 @@ test("a frame stays inside the polygon budget", () => {
   ]);
   for (const at of frames) {
     const { cam, fog, ground, objects } = rideFrame(m, sampleRecap, Math.max(0, at), f, 30);
-    const count = scenePrims(ground, cam, f, fog).length + scenePrims(objects, cam, f, fog).length;
-    expect({ at, ok: count < 4000 }).toEqual({ at, ok: true });
+    const [under, over] = sceneLayers(ground, objects, cam, f, fog);
+    expect({ at, ok: under.length + over.length < PRIM_BUDGET }).toEqual({ at, ok: true });
   }
 });
 
@@ -393,4 +393,16 @@ test("Cell rides into the closing stop, then hops off to stand by the trophy bef
       expect(body(frame)[2] ?? 0).toBeGreaterThan(perch[2] - 0.2);
     }
   }
+});
+
+test("the stop's spotlight eases in with Cell's turn and is off halfway to the next stop", () => {
+  const m = buildRide(sampleRecap, f, "video", 30);
+  const i = m.stops.findIndex((stop) => stop.kind === "busiest");
+  const rest = m.timeline.stopFrames[i] ?? 0;
+  expect(rideFrame(m, sampleRecap, rest, f, 30).spot).toBe(1);
+  const halfway = rest - Math.round((m.timeline.moveFrames[i] ?? 0) / 2);
+  expect(rideFrame(m, sampleRecap, halfway, f, 30).spot).toBe(0);
+  const coming = rideFrame(m, sampleRecap, rest - 5, f, 30).spot;
+  expect(coming).toBeGreaterThan(0);
+  expect(coming).toBeLessThan(1);
 });
