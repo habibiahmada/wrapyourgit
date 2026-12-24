@@ -17,6 +17,24 @@ Working mode: maintainer + AI agent, daily. Dates are targets, not promises.
 | M7  | Move production to AWS when needed; exports no longer need it (ADR-0005, ADR-0015, ADR-0016) | ~Dec 15      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | M8  | Final 2026 recaps after year end, P1 features                                                | Jan 2027     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
+## The 2026 season (decided Dec 24)
+
+Three ride directions were open at once: the soft look on `dev` (#274), the Wrapped moments built
+on it (#300), and a three.js spike (#311). None was finished, and `dev` could not ship. For the
+season, the story keeps **main's ride**, and work lands on `main` again, one step at a time:
+
+1. **Numbers off the 3D parts.** Main's ride prints every number on a solid in the scene, which is
+   hard to read when the camera stops. Each stop's number and one line move to a 2D layer that
+   fades in as the train stops and out as it leaves; the solids keep the picture. A new ADR
+   supersedes the "no text over the scene" rule.
+2. **Bring the good parts of `dev` to main**, one PR each: the music and replay fix (#260), the
+   README (#267), the Biome schema (#269), the dashboard (#272), the archetype art (#276) and the
+   ride's moments in analytics (#298). The soft-look ride and the moments framework stay on `dev`
+   for reference.
+3. **Dependency updates** as they come.
+4. **After the season:** measure the three.js spike on a real phone (#311, #312). If it holds up,
+   a three.js ride is the 2027 rework.
+
 ## Spike exit criteria
 
 **Spike A (data):** `scripts/spike-github.ts` produces RecapData that passes `recapDataSchema.parse()` for the maintainer's account; numbers match github.com profile within documented caveats; every metric in metrics.md is marked feasible / estimated / not feasible.
