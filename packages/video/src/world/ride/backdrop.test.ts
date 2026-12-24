@@ -32,12 +32,19 @@ test("sky and ground reach far past the frame, so a rolled scene shows no edge",
   }
 });
 
-test("nothing is outlined and nothing is see-through: flat colours only", () => {
-  for (const p of backdrop(level, f, city, 7)) {
+test("nothing is outlined and nothing is see-through, but the sky is lit at dusk", () => {
+  const prims = backdrop(level, f, city, 7);
+  for (const p of prims) {
     if (p.kind === "poly") expect(p.stroke).toBeNull();
     if (p.kind === "circle") expect(p.opacity).toBe(1);
-    expect(p.kind === "poly" || p.kind === "circle").toBe(true);
   }
+  const dusk = prims.find((p) => p.kind === "poly" && p.wash);
+  if (dusk?.kind !== "poly" || !dusk.wash) throw new Error("the dusk is a washed sky");
+  // From overhead down to the horizon, ending warm at the horizon itself.
+  expect(dusk.wash.to[1]).toBeCloseTo(horizonY(level, f));
+  expect(dusk.wash.from[1]).toBeLessThan(dusk.wash.to[1]);
+  const glow = prims.find((p) => p.kind === "glow");
+  expect(glow?.kind === "glow" && glow.y).toBeCloseTo(horizonY(level, f));
 });
 
 test("the stars twinkle, and repeat every 60 frames", () => {
@@ -47,7 +54,7 @@ test("the stars twinkle, and repeat every 60 frames", () => {
 
 test("the skyline stands on the horizon", () => {
   const towers = backdrop(level, f, city, 0).filter(
-    (p) => p.kind === "poly" && (p.fill === "#1b2f25" || p.fill === "#16261e"),
+    (p) => p.kind === "poly" && (p.fill === "#231d44" || p.fill === "#1d183a"),
   );
   expect(towers.length).toBeGreaterThan(10);
   for (const t of towers) {
