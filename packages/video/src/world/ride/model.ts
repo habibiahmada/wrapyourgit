@@ -148,6 +148,13 @@ export function buildRide(
         }
         continue;
       }
+      if (solid.kind === "shape" && HERO_TAGS.includes(solid.tag ?? "")) {
+        for (const p of solid.faces.flat()) {
+          heroTop = Math.max(heroTop, p[2]);
+          heroEdge.push([p[0], p[1], p[2]]);
+        }
+        continue;
+      }
       if (solid.kind !== "box" || !HERO_TAGS.includes(solid.tag ?? "")) continue;
       heroTop = Math.max(heroTop, solid.at[2] + solid.size[2]);
       const [px, py] = solid.pivot ?? [ctx.c[0], ctx.c[1]];
@@ -211,7 +218,9 @@ const solidKey = (solid: Solid): string =>
     ? `box|${solid.tag}|${solid.at.join(",")}|${solid.size.join(",")}`
     : solid.kind === "ball"
       ? `ball|${solid.c.join(",")}|${solid.r}`
-      : `picture|${solid.href}|${solid.c.join(",")}`;
+      : solid.kind === "shape"
+        ? `shape|${solid.tag}|${solid.faces[0]?.join(",")}`
+        : `picture|${solid.href}|${solid.c.join(",")}`;
 
 /**
  * The frame the train and the riding camera are at. It is the frame itself, except round the
@@ -321,6 +330,12 @@ function risen(solid: Solid, floor: number, grown: number): Solid {
   }
   if (solid.kind === "ball") {
     return { ...solid, c: [solid.c[0], solid.c[1], lift(solid.c[2])], r: solid.r * grown };
+  }
+  if (solid.kind === "shape") {
+    return {
+      ...solid,
+      faces: solid.faces.map((face) => face.map((p): V3 => [p[0], p[1], lift(p[2])])),
+    };
   }
   return {
     ...solid,
