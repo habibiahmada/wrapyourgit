@@ -4,18 +4,18 @@ import { AbsoluteFill, interpolate } from "remotion";
 import { heatLevels } from "../../heat";
 import { congratsLetter } from "../../letter";
 import { easeOut, fontFamily, palette } from "../../theme";
-import { HeadArt, Label, SCENE_WIDTH, SceneSvg } from "./kit";
-import {
-  type LetterGeometry,
-  type LetterLine,
-  letterGeometry,
-  paginateLetterLines,
-} from "./letter.model";
-import type { SceneProps } from "./types";
+import { HeadArt, Label, SceneSvg } from "./kit";
+import { type LetterGeometry, type LetterLine, letterGeometry, letterSheet } from "./letter.model";
 
 const DESK = "#2B2620";
 const GRAIN = "rgba(244, 239, 227, 0.05)";
 const FOLD = "#DED4BD";
+/** How far below its place the sheet starts as it comes up, as a share of the frame's height. */
+const RISE = 0.12;
+/** Ids for the sheet's text window and its edge fades. One letter is on screen at a time. */
+const CLIP = "letter-window";
+const FADE_TOP = "letter-fade-top";
+const FADE_FOOT = "letter-fade-foot";
 /** Gap between the strip's squares, as a share of a square. */
 const STRIP_GAP = 0.25;
 /** Level 0 is a faint ink square on paper; 1-4 are GitHub's ramp. */
@@ -30,32 +30,38 @@ const MOTIF: { x: number; y: number; s: number; lit?: boolean }[] = [
 ];
 
 /**
- * The congratulations letter as a sheet of stationery on a desk, one stop per page: Cell's
- * letterhead and the person's own last weeks of contributions as the rule, the page's lines, an
- * "n / N" tab and a folded corner. All pages share one place, so moving to a later page is only
- * the sheets sliding sideways (`enter`): the page before goes out to the left as the new one
- * comes in from the right. Going back plays it in reverse. The first page slides in the same way.
+ * The congratulations letter as one sheet of stationery on a desk: Cell's letterhead and the
+ * person's own last weeks of contributions as the rule, then the whole letter, which scrolls under
+ * the letterhead (`scroll`, in lines from its top). A slim bar on the sheet's edge says how far
+ * down the reader is, and the text fades out at an edge with more beyond it. The sheet comes up
+ * from below as `enter` goes from 0 to 1. Nothing slides aside: the web reader scrolls it, and a
+ * video rolls it from one page's start to the next (model.ts `letterBeat`).
  */
-export function Letter({ data, stop, size, enter }: SceneProps) {
+export function Letter({
+  data,
+  size,
+  enter,
+  scroll,
+}: {
+  data: RecapData;
+  size: { width: number; height: number };
+  enter: number;
+  scroll: number;
+}) {
   const { width, height } = size;
   // Pure in the data and the frame size; every frame of the stop reuses it.
-  const { g, pages, strip } = useMemo(() => {
+  const { g, lines, strip } = useMemo(() => {
     const g = letterGeometry({ width, height });
     // The strip under the letterhead: as many of the last days as fit the text column.
     const cell = g.body * 0.4;
     const days = Math.floor((g.textWidth + cell * STRIP_GAP) / (cell * (1 + STRIP_GAP)));
     return {
       g,
-      pages: paginateLetterLines(congratsLetter(data), { width, height }),
+      lines: letterSheet(congratsLetter(data), { width, height }).lines,
       strip: heatLevels(data.contributions.calendar).slice(-days),
     };
   }, [data, width, height]);
-  const total = pages.length;
-  const n = Math.min(Math.max(stop.page ?? 1, 1), total);
   const t = easeOut(interpolate(enter, [0, 1], [0, 1], { extrapolateRight: "clamp" }));
-  const turning = n > 1;
-  // A sheet slides sideways by the frame's width, so it starts and ends wholly out of view.
-  const slide = size.width;
 
   return (
     <AbsoluteFill style={{ backgroundColor: DESK }}>
@@ -69,44 +75,29 @@ export function Letter({ data, stop, size, enter }: SceneProps) {
           <rect key={y} x={0} y={y * size.height} width={size.width} height={2} fill={GRAIN} />
         ))}
       </svg>
-      {/* The page before, sliding away to the left while this one comes in. Hidden from
-          assistive tech: only the page arrived at is announced. */}
-      {turning && t < 1 && (
-        <AbsoluteFill aria-hidden style={{ transform: `translateX(${-t * slide}px)` }}>
-          <Sheet
-            data={data}
-            g={g}
-            strip={strip}
-            lines={pages[n - 2] ?? []}
-            n={n - 1}
-            total={total}
-          />
-        </AbsoluteFill>
-      )}
-      {/* This page, sliding in from the right. */}
-      <AbsoluteFill style={{ transform: `translateX(${(1 - t) * slide}px)` }}>
-        <Sheet data={data} g={g} strip={strip} lines={pages[n - 1] ?? []} n={n} total={total} />
+      <AbsoluteFill style={{ transform: `translateY(${(1 - t) * RISE * size.height}px)` }}>
+        <Sheet data={data} g={g} strip={strip} lines={lines} scroll={scroll} />
       </AbsoluteFill>
     </AbsoluteFill>
   );
 }
 
-/** One page of the letter on its sheet, in scene units, with Cell's head over the letterhead. */
+/** The letter on its sheet, in scene units, with Cell's head over the letterhead. */
 function Sheet({
   data,
   g,
   strip,
   lines,
-  n,
-  total,
+  scroll,
 }: {
   data: RecapData;
   g: LetterGeometry;
   /** Heat levels of the last days, one square each. */
   strip: number[];
+  /** The whole letter, top to bottom. */
   lines: LetterLine[];
-  n: number;
-  total: number;
+  /** Lines scrolled by from the top. */
+  scroll: number;
 }) {
   const { sheet, body } = g;
   const year = data.meta.year;
@@ -117,10 +108,22 @@ function Sheet({
   const bottom = sheet.y + sheet.height;
   const brand = g.head.x + g.head.size / 2 + body * 0.6;
   const stamp = { x: right - body * 2.6, y: g.head.y, r: body * 1.55 };
+  // The text window: from just over the first line's capitals to just under the last line's
+  // descenders, as many lines as a page holds.
+  const pane = {
+    top: g.firstBaseline - body * 1.1,
+    bottom: g.firstBaseline + (g.linesPerPage - 1) * g.lineHeight + body * 0.45,
+  };
+  const max = Math.max(0, lines.length - g.linesPerPage);
+  const at = Math.max(0, Math.min(max, scroll));
+  const fade = g.lineHeight * 0.9;
+  const track = pane.bottom - pane.top;
+  const thumb = Math.max(body * 1.5, (track * g.linesPerPage) / Math.max(1, lines.length));
+  const bar = { x: right - body * 0.75, width: body * 0.2 };
 
   return (
     <>
-      <SceneSvg title={`Letter from Cell, page ${n} of ${total}`}>
+      <SceneSvg title="Letter from Cell">
         <rect
           x={sheet.x + body * 0.35}
           y={sheet.y + body * 0.5}
@@ -221,41 +224,76 @@ function Sheet({
           />
         ))}
 
-        {lines.map((line, i) =>
-          line.kind === "gap" ? null : (
-            <Label
-              // biome-ignore lint/suspicious/noArrayIndexKey: a page's lines, in order
-              key={i}
-              x={g.textX}
-              y={g.firstBaseline + i * g.lineHeight}
-              text={line.text}
-              size={body}
-              weight={line.kind === "body" ? 400 : 700}
-              maxWidth={g.textWidth}
-            />
-          ),
+        <defs>
+          <clipPath id={CLIP}>
+            <rect x={sheet.x} y={pane.top} width={sheet.width} height={pane.bottom - pane.top} />
+          </clipPath>
+          <linearGradient id={FADE_TOP} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={palette.paper} stopOpacity={1} />
+            <stop offset="1" stopColor={palette.paper} stopOpacity={0} />
+          </linearGradient>
+          <linearGradient id={FADE_FOOT} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={palette.paper} stopOpacity={0} />
+            <stop offset="1" stopColor={palette.paper} stopOpacity={1} />
+          </linearGradient>
+        </defs>
+        <g clipPath={`url(#${CLIP})`}>
+          <g transform={`translate(0 ${-at * g.lineHeight})`}>
+            {lines.map((line, i) =>
+              line.kind === "gap" ? null : (
+                <Label
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the letter's lines, in order
+                  key={i}
+                  x={g.textX}
+                  y={g.firstBaseline + i * g.lineHeight}
+                  text={line.text}
+                  size={body}
+                  weight={line.kind === "body" ? 400 : 700}
+                  maxWidth={g.textWidth}
+                />
+              ),
+            )}
+          </g>
+        </g>
+        {/* More above or below: the text fades into the paper at that edge. */}
+        {at > 0.01 && (
+          <rect
+            x={sheet.x}
+            y={pane.top}
+            width={sheet.width - body * 0.6}
+            height={fade}
+            fill={`url(#${FADE_TOP})`}
+          />
         )}
-
-        <rect
-          x={sheet.x + sheet.width / 2 - body * 1.9}
-          y={g.tabBaseline - body * 0.95}
-          width={body * 3.8}
-          height={body * 1.3}
-          rx={body * 0.65}
-          fill="none"
-          stroke="rgba(20, 19, 15, 0.25)"
-          strokeWidth={body * 0.06}
-        />
-        <Label
-          x={sheet.x + sheet.width / 2}
-          y={g.tabBaseline}
-          text={`${n} / ${total}`}
-          size={body * 0.75}
-          weight={700}
-          anchor="middle"
-          fill={palette.inkSoft}
-          maxWidth={body * 3.4}
-        />
+        {at < max - 0.01 && (
+          <rect
+            x={sheet.x}
+            y={pane.bottom - fade}
+            width={sheet.width - body * 0.6}
+            height={fade}
+            fill={`url(#${FADE_FOOT})`}
+          />
+        )}
+        {max > 0 && (
+          <>
+            <rect
+              x={bar.x}
+              y={pane.top}
+              width={bar.width}
+              height={track}
+              rx={bar.width / 2}
+              fill="rgba(20, 19, 15, 0.1)"
+            />
+            <rect
+              x={bar.x}
+              y={pane.top + (track - thumb) * (at / max)}
+              width={bar.width}
+              height={thumb}
+              rx={bar.width / 2}
+              fill="rgba(20, 19, 15, 0.42)"
+            />
+          </>
+        )}
       </SceneSvg>
       <HeadArt x={g.head.x} y={g.head.y} size={g.head.size * 0.9} />
     </>
