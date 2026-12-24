@@ -305,7 +305,15 @@ export function rideFrame(
    * phase into a move with it, so a tap part way through the loop sets off without a jump.
    */
   idle = 0,
-): { cam: RideCamera; roll: number; fog: Fog; ground: Solid[]; objects: Solid[] } {
+): {
+  cam: RideCamera;
+  roll: number;
+  fog: Fog;
+  ground: Solid[];
+  objects: Solid[];
+  /** How far the stop's spotlight is in, 0 on the move to 1 at rest (ADR-0041). */
+  spot: number;
+} {
   const { city, stops, timeline } = model;
   // Round the letter the train and the riding camera keep their own time (rideClock).
   const tick = rideClock(model, frameIndex);
@@ -444,5 +452,13 @@ export function rideFrame(
     cam.pos[2] - cam.look[2],
   );
   const near = Math.max(20, reach * 1.5);
-  return { cam, roll, fog: { color: HAZE, near, far: near + 30 }, ground, objects };
+  // The spotlight comes in with Cell's turn to the camera, as the other stops' words go.
+  return {
+    cam,
+    roll,
+    fog: { color: HAZE, near, far: near + 30 },
+    ground,
+    objects,
+    spot: turnTo ? turn : 0,
+  };
 }

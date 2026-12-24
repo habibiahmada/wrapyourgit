@@ -30,6 +30,8 @@ import {
 
 /** A day lights when the train is this close behind it. */
 export const LIGHT_AHEAD = 15;
+/** A beacon: a lamp set into the top of its day's square, this wide and this tall. */
+const BEACON = { side: 0.42, tall: 0.12 };
 /** Gates and props keep this far from a plaza, so nothing stands between the camera and a hero. */
 const CLEAR = 8;
 /**
@@ -265,20 +267,18 @@ export function land(
   }
 
   // A beacon on the first active day and on the busiest day: real dates, marked where they are.
+  // It is a lamp set into the square, not on a post: these days have a station of their own just
+  // beyond the squares, and anything standing on the square stood in front of it.
   for (const index of new Set([city.firstActiveIndex, city.busiestIndex])) {
     const plot = index === null ? undefined : city.plots[index];
     if (!plot) continue;
     const { s, lateral } = dayPlace(plot);
     if (!inView(s)) continue;
     objects.push(
-      railBox(s, lateral, 0.3, [0.12, 0.12, 3], TONE.lamp, {
+      railBox(s, lateral, 0.3, [BEACON.side, BEACON.side, BEACON.tall], TONE.lamp, {
         lit: true,
-        edge: false,
         tag: "beacon",
       }),
-    );
-    objects.push(
-      railBox(s, lateral, 3.3, [0.34, 0.34, 0.34], TONE.lamp, { lit: true, tag: "beacon-cap" }),
     );
   }
 
