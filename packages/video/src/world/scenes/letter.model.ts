@@ -33,9 +33,8 @@ export type LetterGeometry = {
   textWidth: number;
   /** Baseline of a page's first line. */
   firstBaseline: number;
+  /** Lines the sheet's text window shows at once: a page. */
   linesPerPage: number;
-  /** Baseline of the "n / N" tab at the foot of the sheet. */
-  tabBaseline: number;
 };
 
 /**
@@ -65,9 +64,8 @@ export function letterGeometry(size: Size): LetterGeometry {
   const textX = sheet.x + pad;
   const textWidth = sheet.width - 2 * pad;
   const firstBaseline = strip.y + strip.height + body * 1.0 + body;
-  const tabBaseline = sheet.y + sheet.height - pad * 0.8;
-  // The last line's descenders stay clear of the tab's cap height plus a gap.
-  const textBottom = tabBaseline - body * 1.6;
+  // The last line's descenders stay a margin clear of the sheet's foot.
+  const textBottom = sheet.y + sheet.height - pad - body * 0.45;
   const linesPerPage = Math.max(1, Math.floor((textBottom - firstBaseline) / lineHeight) + 1);
 
   return {
@@ -80,7 +78,6 @@ export function letterGeometry(size: Size): LetterGeometry {
     textWidth,
     firstBaseline,
     linesPerPage,
-    tabBaseline,
   };
 }
 
@@ -106,42 +103,71 @@ export function wrapWords(text: string, fits: (line: string) => boolean): string
 export type LetterLineKind = "greeting" | "body" | "signOff" | "gap";
 export type LetterLine = { text: string; kind: LetterLineKind };
 
-/**
- * The letter as pages of styled lines. A blank line separates paragraphs but never opens or ends
- * a page, a paragraph doesn't start with a lone line at a page's foot, and no page is empty.
- */
-export function paginateLetterLines(letter: Letter, size: Size): LetterLine[][] {
-  const { body, textWidth, linesPerPage } = letterGeometry(size);
+/** The letter's blocks, wrapped to the sheet: greeting, paragraphs and sign-off, none empty. */
+function letterBlocks(letter: Letter, size: Size): { kind: LetterLineKind; lines: string[] }[] {
+  const { body, textWidth } = letterGeometry(size);
   // The greeting and sign-off are set bold (wider glyphs), the body regular.
   const wrap = (text: string, weight: LabelWeight) =>
     wrapWords(text, (line) => labelWidth(line, body, weight) <= textWidth);
-  const blocks: { kind: LetterLineKind; lines: string[] }[] = [
+  return [
     { kind: "greeting" as const, lines: wrap(letter.greeting, 700) },
     ...letter.paragraphs.map((p) => ({ kind: "body" as const, lines: wrap(p, 400) })),
     { kind: "signOff" as const, lines: wrap(letter.signOff, 700) },
   ].filter((block) => block.lines.length > 0);
+}
 
-  const pages: LetterLine[][] = [];
-  let page: LetterLine[] = [];
-  const turn = () => {
-    while (page.at(-1)?.kind === "gap") page.pop();
-    if (page.length > 0) pages.push(page);
-    page = [];
+/**
+ * The whole letter as one run of lines on one sheet, a blank line between paragraphs, and the
+ * line each page starts on. A page is the sheet seen through the text window from its start: a
+ * blank line never opens a page, a paragraph doesn't start with a lone line at a page's foot, and
+ * no page is empty. The web story scrolls the sheet; a video rolls it from one page's start to
+ * the next, and a slide is taken at each.
+ */
+export function letterSheet(
+  letter: Letter,
+  size: Size,
+): { lines: LetterLine[]; pageStarts: number[] } {
+  const { linesPerPage } = letterGeometry(size);
+  const lines: LetterLine[] = [];
+  const pageStarts: number[] = [];
+  // Lines taken on the page being filled, blank ones included.
+  let used = 0;
+  const open = (at: number) => {
+    pageStarts.push(at);
+    used = 0;
   };
-  for (const { kind, lines } of blocks) {
-    if (page.length > 0) {
+  for (const { kind, lines: block } of letterBlocks(letter, size)) {
+    if (lines.length > 0) {
+      lines.push({ text: "", kind: "gap" });
       // Room for the gap and only one line of a longer paragraph: start it on the next page.
-      if (lines.length > 1 && linesPerPage >= ORPHAN_MIN_LINES && linesPerPage - page.length <= 2)
-        turn();
-      else page.push({ text: "", kind: "gap" });
+      if (block.length > 1 && linesPerPage >= ORPHAN_MIN_LINES && linesPerPage - used <= 2)
+        open(lines.length);
+      else used += 1;
     }
-    for (const text of lines) {
-      if (page.length >= linesPerPage) turn();
-      page.push({ text, kind });
+    for (const text of block) {
+      if (pageStarts.length === 0) open(lines.length);
+      else if (used >= linesPerPage) open(lines.length);
+      lines.push({ text, kind });
+      used += 1;
     }
   }
-  turn();
-  return pages;
+  return { lines, pageStarts };
+}
+
+/** How many lines the sheet scrolls by from its top to its foot: 0 when the letter fits. */
+export function letterScrollMax(letter: Letter, size: Size): number {
+  const { linesPerPage } = letterGeometry(size);
+  return Math.max(0, letterSheet(letter, size).lines.length - linesPerPage);
+}
+
+/** The letter as pages of styled lines: the sheet cut at each page's start (see letterSheet). */
+export function paginateLetterLines(letter: Letter, size: Size): LetterLine[][] {
+  const { lines, pageStarts } = letterSheet(letter, size);
+  return pageStarts.map((start, k) => {
+    const page = lines.slice(start, pageStarts[k + 1] ?? lines.length);
+    while (page.at(-1)?.kind === "gap") page.pop();
+    return page;
+  });
 }
 
 /** The letter as pages of lines, for a frame size; "" is the blank line between paragraphs. */

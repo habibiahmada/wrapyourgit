@@ -7,15 +7,25 @@ import { buildRide } from "@wyg/video/ride";
 import { edgeSounds, safeArea, TAP_SOUND } from "@wyg/video/world";
 import { WORLD_TRACK, worldLoopSeconds } from "@wyg/video/world-track";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type PointerEvent as ReactPointerEvent,
+  type WheelEvent as ReactWheelEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   type ControllerState,
   carryStop,
   frameAt,
   idleOffset,
   initialState,
+  letterKey,
   request,
   restFrameAt,
+  scrollLetter,
   settle,
 } from "./controller";
 import { endScreenFor, shareCardFor } from "./end-screen";
@@ -54,6 +64,8 @@ const keepFocus = (event: { preventDefault: () => void }) => event.preventDefaul
  * move in flight, so a drag across the screen edge should cost one, not dozens.
  */
 const RESIZE_SETTLE_MS = 150;
+/** How far a press must move before it is a drag of the letter and not a tap. */
+const DRAG_PX = 8;
 const CONTROL = `grid size-11 cursor-pointer place-items-center rounded-md border border-ink/25 bg-paper/90 text-ink hover:bg-paper active:bg-ink/10 ${CONTROL_RING}`;
 
 function useReducedMotion(): boolean {
@@ -158,7 +170,7 @@ export function WorldPlayer(props: WorldPlayerProps) {
     };
   }, []);
   const { width, height } = size;
-  const { stops, timeline } = useMemo(
+  const { stops, timeline, sheet } = useMemo(
     () => buildRide(data, { width, height }, "interactive", VIDEO_FPS, { letter }),
     [data, width, height, letter],
   );
@@ -177,6 +189,12 @@ export function WorldPlayer(props: WorldPlayerProps) {
   const restPhase = useRef(0);
   // Idle motion carried into a move from where the rest loop was (see controller `idleOffset`).
   const [idle, setIdle] = useState(0);
+  // How far the reader has scrolled the letter, in lines; back to its top on every other stop.
+  const [letterScroll, setLetterScroll] = useState(0);
+  // A drag that scrolled the letter: its release is not also a tap on Previous or Next.
+  const drag = useRef<{ id: number; y: number; from: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
+  const stageRef = useRef<HTMLDivElement>(null);
   // A file is being made: the dialog over the story is up, and nothing else moves.
   const [busy, setBusy] = useState(false);
   // The cue to tap on, after CUE_MS resting at a stop with nothing pressed.
@@ -189,6 +207,56 @@ export function WorldPlayer(props: WorldPlayerProps) {
   const lastStopNote = `. ${keepLabel}: the files are on screen.`;
   const endScreen = endScreenFor(props.variant, { signedIn: !owner && props.signedIn });
   const card = shareCardFor(props.variant, data);
+
+  // The reader is on the letter, at rest, and it is longer than its window: it scrolls.
+  const onLetter =
+    resting && !busy && stops[at]?.kind === "letter" && sheet !== null && sheet.max > 0;
+  useEffect(() => {
+    if (at >= 0) setLetterScroll(0);
+  }, [at]);
+  // A line of the letter on screen, in CSS pixels: a frame pixel is drawn this much smaller or
+  // larger in the stage.
+  const lineOnScreen = () => {
+    const shown = stageRef.current?.getBoundingClientRect().width ?? width;
+    return Math.max(1, ((sheet?.linePx ?? 1) * shown) / width);
+  };
+  const scrollBy = (pixels: number) => {
+    if (!sheet) return;
+    setLetterScroll((now) => scrollLetter(now, pixels / lineOnScreen(), sheet.max));
+  };
+  const onWheel = (event: ReactWheelEvent) => {
+    if (!onLetter) return;
+    // Lines and pages (deltaMode 1 and 2) are rare, but a line is a line of the letter.
+    const unit =
+      event.deltaMode === 1 ? lineOnScreen() : event.deltaMode === 2 ? (view?.height ?? height) : 1;
+    scrollBy(event.deltaY * unit);
+  };
+  const onPointerDown = (event: ReactPointerEvent) => {
+    if (!onLetter || !event.isPrimary) return;
+    drag.current = { id: event.pointerId, y: event.clientY, from: letterScroll, moved: false };
+  };
+  const onPointerMove = (event: ReactPointerEvent) => {
+    const now = drag.current;
+    if (!now || now.id !== event.pointerId || !sheet) return;
+    const dy = event.clientY - now.y;
+    // A finger is never quite still: a small wobble is still a tap.
+    if (!now.moved && Math.abs(dy) < DRAG_PX) return;
+    now.moved = true;
+    setLetterScroll(scrollLetter(now.from, -dy / lineOnScreen(), sheet.max));
+  };
+  const onPointerEnd = (event: ReactPointerEvent) => {
+    if (drag.current?.id !== event.pointerId) return;
+    dragged.current = drag.current.moved;
+    drag.current = null;
+  };
+  // A tap on a zone, unless it ended a drag of the letter.
+  const tap = (direction: 1 | -1) => {
+    if (dragged.current) {
+      dragged.current = false;
+      return;
+    }
+    go(direction);
+  };
 
   const commit = useCallback((next: ControllerState) => {
     state.current = next;
@@ -319,6 +387,11 @@ export function WorldPlayer(props: WorldPlayerProps) {
       // would move twice.
       const onControl =
         event.target instanceof Element && event.target.closest("button, a[href]") !== null;
+      if (onLetter && sheet && letterKey(event.key, 0, sheet) !== null) {
+        setLetterScroll((now) => letterKey(event.key, now, sheet) ?? now);
+        event.preventDefault();
+        return;
+      }
       if (event.key === "ArrowRight") go(1);
       else if (event.key === "ArrowLeft") go(-1);
       else if ((event.key === " " || event.key === "Enter") && !onControl) go(1);
@@ -330,7 +403,7 @@ export function WorldPlayer(props: WorldPlayerProps) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [busy, go, onExit, router]);
+  }, [busy, go, onExit, router, onLetter, sheet]);
 
   const toggleSound = () => {
     const next = !muted;
@@ -355,15 +428,23 @@ export function WorldPlayer(props: WorldPlayerProps) {
     <div
       ref={screen}
       className="fixed inset-0 grid place-items-center overflow-hidden bg-ink text-ink"
+      // On the letter a vertical drag scrolls it; pinching to zoom still works.
+      style={onLetter ? { touchAction: "pinch-zoom" } : undefined}
+      onWheel={onWheel}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
     >
       <h1 ref={titleRef} tabIndex={-1} className="sr-only">
         {props.title}
       </h1>
       <p className="sr-only">
         Use the right and left arrow keys, or tap the right and left of the screen, to move through
-        the story.
+        the story. On the letter, scroll, drag, or use the up and down arrow keys to read on.
       </p>
       <div
+        ref={stageRef}
         className="[grid-area:1/1]"
         style={{
           ...stage,
@@ -374,7 +455,7 @@ export function WorldPlayer(props: WorldPlayerProps) {
         <Player
           ref={player}
           component={RideStory}
-          inputProps={{ data, mode: "interactive", music: false, letter, idle }}
+          inputProps={{ data, mode: "interactive", music: false, letter, idle, letterScroll }}
           durationInFrames={timeline.durationInFrames}
           fps={VIDEO_FPS}
           compositionWidth={width}
@@ -394,7 +475,7 @@ export function WorldPlayer(props: WorldPlayerProps) {
         aria-disabled={at <= 0}
         tabIndex={-1}
         onMouseDown={keepFocus}
-        onClick={() => go(-1)}
+        onClick={() => tap(-1)}
         className={`${zone(at <= 0)} left-0 w-1/3`}
       />
       <button
@@ -403,7 +484,7 @@ export function WorldPlayer(props: WorldPlayerProps) {
         aria-disabled={at >= last}
         tabIndex={-1}
         onMouseDown={keepFocus}
-        onClick={() => go(1)}
+        onClick={() => tap(1)}
         className={`${zone(at >= last)} right-0 left-1/3`}
       />
 
