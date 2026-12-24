@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { type Prim, scenePrims } from "./prims";
 import type { RideCamera, V3 } from "./project";
-import { frustum, gable } from "./shapes";
+import { frustum, gable, gem, tube } from "./shapes";
 
 const tone = { top: "#f0f0f0", left: "#a0a0a0", right: "#101010" };
 const cam: RideCamera = { pos: [-6, 5, 7], look: [0, 0, 0.5], fov: 40 };
@@ -62,4 +62,39 @@ test("a shape too small to tell its faces apart is drawn as one outline", () => 
   const far = frustum([-60, 50, 0], { sides: 12, r: 0.3, h: 0.6 }, tone);
   const drawn = polys(scenePrims([far], { ...cam, look: [-60, 50, 0] }, frame, clear));
   expect(drawn).toHaveLength(1);
+});
+
+test("a tube's sides turn away from its axis, and its ends close it, whichever way it points", () => {
+  const from: V3 = [0, 0, 1];
+  const to: V3 = [2, 1, 3];
+  const t = tube(from, to, 0.3, 10, tone);
+  expect(t.faces).toHaveLength(12);
+  const axis: V3 = [2, 1, 2];
+  for (const face of t.faces.slice(0, 10)) {
+    const n = normal(face);
+    const mid = [0, 1, 2].map((k) => face.reduce((s, p) => s + (p[k] ?? 0), 0) / face.length);
+    // Away from the nearest point of the axis.
+    const along =
+      ((mid[0] ?? 0) - from[0]) * axis[0] +
+      ((mid[1] ?? 0) - from[1]) * axis[1] +
+      ((mid[2] ?? 0) - from[2]) * axis[2];
+    const k = along / (axis[0] ** 2 + axis[1] ** 2 + axis[2] ** 2);
+    const out = [0, 1, 2].map((i) => (mid[i] ?? 0) - ((from[i] ?? 0) + (axis[i] ?? 0) * k));
+    expect(n[0] * (out[0] ?? 0) + n[1] * (out[1] ?? 0) + n[2] * (out[2] ?? 0)).toBeGreaterThan(0);
+  }
+  const [end, start] = t.faces.slice(10).map(normal);
+  expect((end?.[0] ?? 0) * axis[0] + (end?.[2] ?? 0) * axis[2]).toBeGreaterThan(0);
+  expect((start?.[0] ?? 0) * axis[0] + (start?.[2] ?? 0) * axis[2]).toBeLessThan(0);
+});
+
+test("a gem points up and down, every face turned outward", () => {
+  const g = gem([1, 1, 2], 0.5, tone);
+  expect(g.faces).toHaveLength(8);
+  for (const face of g.faces) {
+    const n = normal(face);
+    const mid = [0, 1, 2].map((k) => face.reduce((s, p) => s + (p[k] ?? 0), 0) / face.length);
+    expect(
+      n[0] * ((mid[0] ?? 0) - 1) + n[1] * ((mid[1] ?? 0) - 1) + n[2] * ((mid[2] ?? 0) - 2),
+    ).toBeGreaterThan(0);
+  }
 });

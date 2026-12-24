@@ -134,3 +134,66 @@ export function lantern(at: V3, tall: number, pole: Tone, light: Tone, tag: stri
     }),
   ];
 }
+
+/** A round tube from `from` to `to`, `r` thick, closed at both ends: a telescope, a pipe. */
+export function tube(
+  from: V3,
+  to: V3,
+  r: number,
+  sides: number,
+  tone: Tone,
+  extra: Extra = {},
+): Shape {
+  const axis: V3 = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  const len = Math.hypot(axis[0], axis[1], axis[2]) || 1;
+  const w: V3 = [axis[0] / len, axis[1] / len, axis[2] / len];
+  // Two directions square to the axis and to each other, turning the right way round it.
+  const helper: V3 = Math.abs(w[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const cross = (a: V3, b: V3): V3 => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+  const u0 = cross(helper, w);
+  const ul = Math.hypot(u0[0], u0[1], u0[2]) || 1;
+  const u: V3 = [u0[0] / ul, u0[1] / ul, u0[2] / ul];
+  const v = cross(w, u);
+  const ring = (c: V3): V3[] =>
+    Array.from({ length: sides }, (_, k) => {
+      const a = (k / sides) * Math.PI * 2;
+      const cu = Math.cos(a) * r;
+      const sv = Math.sin(a) * r;
+      return [
+        c[0] + u[0] * cu + v[0] * sv,
+        c[1] + u[1] * cu + v[1] * sv,
+        c[2] + u[2] * cu + v[2] * sv,
+      ];
+    });
+  const a = ring(from);
+  const b = ring(to);
+  const faces: V3[][] = [];
+  for (let k = 0; k < sides; k++) {
+    const n = (k + 1) % sides;
+    faces.push([a[k] as V3, a[n] as V3, b[n] as V3, b[k] as V3]);
+  }
+  faces.push(b, [...a].reverse());
+  return { kind: "shape", faces, tone, ...extra };
+}
+
+/** A gem: two four-sided pyramids base to base round `c`, `r` from its middle to each point. */
+export function gem(c: V3, r: number, tone: Tone, extra: Extra = {}): Shape {
+  const ring: V3[] = [0, 1, 2, 3].map((k) => [
+    c[0] + Math.cos((k * Math.PI) / 2) * r * 0.62,
+    c[1] + Math.sin((k * Math.PI) / 2) * r * 0.62,
+    c[2],
+  ]);
+  const top: V3 = [c[0], c[1], c[2] + r];
+  const foot: V3 = [c[0], c[1], c[2] - r];
+  const faces: V3[][] = [];
+  for (let k = 0; k < 4; k++) {
+    const p = ring[k] as V3;
+    const q = ring[(k + 1) % 4] as V3;
+    faces.push([p, q, top], [q, p, foot]);
+  }
+  return { kind: "shape", faces, tone, ...extra };
+}
