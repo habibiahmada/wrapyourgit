@@ -27,8 +27,9 @@ test("a post's faces turn outward: its sides away from its axis, its top up", ()
   expect(post.faces).toHaveLength(9);
   for (const face of post.faces.slice(0, 8)) {
     const n = normal(face);
-    const mid = face.reduce((m, p) => [m[0] + p[0] / 4, m[1] + p[1] / 4], [0, 0]);
-    expect(n[0] * (mid[0] - 2) + n[1] * (mid[1] - 3)).toBeGreaterThan(0);
+    const mx = face.reduce((sum, p) => sum + p[0], 0) / face.length;
+    const my = face.reduce((sum, p) => sum + p[1], 0) / face.length;
+    expect(n[0] * (mx - 2) + n[1] * (my - 3)).toBeGreaterThan(0);
   }
   expect(normal(post.faces[8] ?? [])[2]).toBeGreaterThan(0);
 });
