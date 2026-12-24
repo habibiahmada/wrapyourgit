@@ -102,6 +102,7 @@ export function paintPrims(brush: Brush, prims: readonly Prim[], extras: PaintEx
         if (face !== font) brush.font = font = face;
         fillWith(p.fill);
         brush.save();
+        if (p.alpha < 1) brush.globalAlpha = p.alpha;
         brush.transform(...p.matrix);
         brush.transform(scale, 0, 0, scale, 0, 0);
         brush.fillText(p.text, (p.x * FONT_PX) / p.size, (p.y * FONT_PX) / p.size);

@@ -27,6 +27,11 @@ export type FaceText = {
   weight?: number;
   /** Turn the text half round in its rect: for words on the ground read from the other side. */
   flip?: boolean;
+  /**
+   * How much of the text shows, 0 to 1 (default 1). While the train rests at a stop, the words of
+   * every other stop and of the month signs fade, so the stop's own are the ones that read.
+   */
+  alpha?: number;
 };
 
 export type Box = {
@@ -118,6 +123,8 @@ export type Prim =
       weight: number;
       /** How tall a capital letter is on screen, for checking that it can be read. */
       capHeightPx: number;
+      /** How much of it shows, 0 to 1. */
+      alpha: number;
       depth: number;
     };
 
@@ -196,6 +203,12 @@ const FACES: { name: FaceName; normal: V3; corners: [V3, V3, V3, V3]; tone: keyo
     tone: "right",
   },
 ];
+
+/**
+ * How much wider, as a share, one face must look than another for a line printed on both to show
+ * on it alone: within this the line fades across from one face to the other.
+ */
+const FACE_BLEND = 0.3;
 
 const isOn = (set: FaceSet, face: FaceName) =>
   set === face ||
@@ -276,6 +289,38 @@ export function scenePrims(
         continue;
       }
     }
+
+    // How wide each upright face looks from the camera: its width times how squarely it faces it.
+    // A line printed on several faces shows on the one that looks widest, and hands over to the
+    // next as the camera turns (FACE_BLEND), so the same number never reads twice, once small and
+    // slanted.
+    const square = new Map<FaceName, number>();
+    for (const face of FACES) {
+      if (face.normal[2] !== 0) continue;
+      const n = face.normal;
+      const normal: V3 = yaw === 0 ? n : [n[0] * cos - n[1] * sin, n[0] * sin + n[1] * cos, n[2]];
+      const mid = turn([
+        x + ((face.corners[0][0] + face.corners[2][0]) / 2) * w,
+        y + ((face.corners[0][1] + face.corners[2][1]) / 2) * d,
+        z + h / 2,
+      ]);
+      const to: V3 = [cam.pos[0] - mid[0], cam.pos[1] - mid[1], cam.pos[2] - mid[2]];
+      const far = Math.hypot(to[0], to[1], to[2]) || 1;
+      const across = n[0] !== 0 ? d : w;
+      square.set(face.name, ((normal[0] * to[0] + normal[1] * to[1]) / far) * across);
+    }
+    /** How much of a line on `set` shows on `face`: all of it unless another of its faces looks wider. */
+    const share = (set: FaceSet, face: FaceName): number => {
+      const mine = square.get(face);
+      if (mine === undefined) return 1;
+      let other = Number.NEGATIVE_INFINITY;
+      for (const [name, value] of square) {
+        if (name !== face && isOn(set, name)) other = Math.max(other, value);
+      }
+      if (other === Number.NEGATIVE_INFINITY) return 1;
+      const scale = Math.max(Math.abs(mine), Math.abs(other)) || 1;
+      return Math.min(1, Math.max(0, 0.5 + (mine - other) / (FACE_BLEND * scale)));
+    };
 
     for (const face of FACES) {
       const n = face.normal;
@@ -386,6 +431,8 @@ export function scenePrims(
 
       for (const label of solid.texts ?? []) {
         if (!isOn(label.on, face.name) || label.text === "") continue;
+        const alpha = (label.alpha ?? 1) * share(label.on, face.name);
+        if (alpha <= 0.01) continue;
         const [u0, v0, u1, v1] = label.rect;
         const { matrix, wide, tall } = label.flip
           ? patch(point(u1, v0), point(u0, v0), point(u1, v1))
@@ -402,6 +449,7 @@ export function scenePrims(
           fill: fogged(label.fill, seen, solid.lit),
           weight: label.weight ?? 800,
           capHeightPx: CAP_HEIGHT * size * Math.hypot(matrix[2], matrix[3]),
+          alpha,
           depth: depth - 0.03,
         });
       }
