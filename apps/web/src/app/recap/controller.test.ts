@@ -181,7 +181,9 @@ describe("carryStop: the stop to rest on after a format change", () => {
 
   test("a letter page past the new page count lands on the last page", () => {
     const pages = tall.filter((id) => id.startsWith("letter-")).length;
-    expect(tall[carryStop(wide, wide.indexOf("letter-5"), tall)]).toBe(`letter-${pages}`);
+    const lastWide = wide.filter((id) => id.startsWith("letter-")).at(-1) ?? "";
+    expect(lastWide).not.toBe(`letter-${pages}`);
+    expect(tall[carryStop(wide, wide.indexOf(lastWide), tall)]).toBe(`letter-${pages}`);
   });
 
   test("an unknown stop clamps its index into the new list", () => {

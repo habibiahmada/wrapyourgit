@@ -33,9 +33,8 @@ export type LetterGeometry = {
   textWidth: number;
   /** Baseline of a page's first line. */
   firstBaseline: number;
+  /** Lines the sheet's text window shows at once: a page. */
   linesPerPage: number;
-  /** Baseline of the "n / N" tab at the foot of the sheet. */
-  tabBaseline: number;
 };
 
 /**
@@ -65,9 +64,8 @@ export function letterGeometry(size: Size): LetterGeometry {
   const textX = sheet.x + pad;
   const textWidth = sheet.width - 2 * pad;
   const firstBaseline = strip.y + strip.height + body * 1.0 + body;
-  const tabBaseline = sheet.y + sheet.height - pad * 0.8;
-  // The last line's descenders stay clear of the tab's cap height plus a gap.
-  const textBottom = tabBaseline - body * 1.6;
+  // The last line's descenders stay a margin clear of the sheet's foot.
+  const textBottom = sheet.y + sheet.height - pad - body * 0.45;
   const linesPerPage = Math.max(1, Math.floor((textBottom - firstBaseline) / lineHeight) + 1);
 
   return {
@@ -80,7 +78,6 @@ export function letterGeometry(size: Size): LetterGeometry {
     textWidth,
     firstBaseline,
     linesPerPage,
-    tabBaseline,
   };
 }
 
