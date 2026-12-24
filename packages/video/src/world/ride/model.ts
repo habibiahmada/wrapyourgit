@@ -84,7 +84,7 @@ export const HERO_TAGS = [
   "cargo",
   "observatory",
   "dome",
-  "star",
+  "telescope",
   "envelope",
   "desk",
   "post-box",

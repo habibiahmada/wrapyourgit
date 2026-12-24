@@ -696,35 +696,53 @@ test("community: the observatory carries the stars, the sign says what they are 
   expect(text).toContain(`${countText(model.forks.value, false)} ${model.forks.label}`);
 });
 
-test("community: a drum and a round dome on the hall, and a telescope stands beside it", () => {
+test("community: a white dome on a drum, slit on the side the telescope looks out of", () => {
   const all = build("community", sampleRecap);
   const dome = shapes(all, "dome");
-  // The drum, its band of light, and the dome's rings.
-  expect(dome.length).toBeGreaterThanOrEqual(5);
-  const rings = dome.slice(2);
-  const tops = rings.map((ring) => Math.max(...ring.faces.flat().map((p) => p[2])));
-  // Each ring stands higher than the one under it, and the last closes to a point.
-  tops.forEach((top, i) => {
-    if (i > 0) expect(top).toBeGreaterThan(tops[i - 1] ?? 0);
-  });
-  const last = rings.at(-1);
-  expect(last?.faces.every((face) => face.length === 3)).toBe(true);
-  expect(shapes(all, "telescope")).toHaveLength(1);
-  expect(boxes(all, "telescope")).toHaveLength(1);
-  expect(printed(boxes(all, "telescope"))).toEqual([]);
+  const [shell, slit] = dome.slice(2);
+  if (!shell || !slit) throw new Error("no dome");
+  // A pale shell and a dark slit that runs up it.
+  expect(shell.tone.top > slit.tone.top).toBe(true);
+  expect(slit.faces.length).toBeGreaterThan(4);
+  const heights = slit.faces.flat().map((p) => p[2]);
+  expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(1);
+  // The slit faces the telescope: its middle and the barrel's lie on the same side of the dome.
+  const mean = (pts: number[][]) =>
+    [0, 1].map((k) => pts.reduce((sum, p) => sum + (p[k] ?? 0), 0) / pts.length);
+  const centre = mean(shell.faces.flat().concat(slit.faces.flat()));
+  const gap = mean(slit.faces.flat());
+  const barrel = mean(shapes(all, "telescope").flatMap((s) => s.faces.flat()));
+  const dot =
+    ((gap[0] ?? 0) - (centre[0] ?? 0)) * ((barrel[0] ?? 0) - (centre[0] ?? 0)) +
+    ((gap[1] ?? 0) - (centre[1] ?? 0)) * ((barrel[1] ?? 0) - (centre[1] ?? 0));
+  expect(dot).toBeGreaterThan(0);
+  // The telescope comes out of the dome and points up, higher than the dome's top.
+  const scope = shapes(all, "telescope");
+  expect(scope.length).toBeGreaterThan(0);
+  const domeTop = Math.max(...dome.flatMap((s) => s.faces.flat().map((p) => p[2])));
+  expect(Math.max(...scope.flatMap((s) => s.faces.flat().map((p) => p[2])))).toBeGreaterThan(
+    domeTop,
+  );
+  expect(boxes(all, "telescope")).toHaveLength(0);
 });
 
-test("community: one small star per star earned, up to a sky that still reads", () => {
-  expect(boxes(build("community", sampleRecap), "star")).toHaveLength(28);
+test("community: one small star per star earned, up to a sky that still reads, over the dome", () => {
+  const all = build("community", sampleRecap);
+  expect(shapes(all, "star")).toHaveLength(28);
+  // Up the telescope's line of sight: every star is over the dome it looks out of.
+  const domeTop = Math.max(...shapes(all, "dome").flatMap((s) => s.faces.flat().map((p) => p[2])));
+  for (const star of shapes(all, "star")) {
+    expect(Math.min(...star.faces.flat().map((p) => p[2]))).toBeGreaterThan(domeTop);
+  }
   const few = withCommunity({ starsGained: { status: "ok", value: 5, estimated: false } });
-  expect(boxes(build("community", few), "star")).toHaveLength(5);
+  expect(shapes(build("community", few), "star")).toHaveLength(5);
 });
 
 test("community: no stars is said in words, with no figure on the observatory and no small stars", () => {
   const none = withCommunity({ starsGained: { status: "ok", value: 0, estimated: false } });
   const all = build("community", none);
   expect(printed(boxes(all, "observatory"))).toEqual([]);
-  expect(boxes(all, "star")).toHaveLength(0);
+  expect(shapes(all, "star")).toHaveLength(0);
   expect(printed(all).join(" ")).toContain("No stars this year");
 });
 

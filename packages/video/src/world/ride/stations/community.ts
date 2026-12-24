@@ -1,22 +1,73 @@
 import { countText, skyModel } from "../../scenes/sky.model";
-import { TONE, toneOf } from "../palette";
+import { toneOf } from "../palette";
 import { spot } from "../place";
 import type { Decal, Solid } from "../prims";
-import { frustum } from "../shapes";
+import type { V3 } from "../project";
+import { frustum, gem, type Shape, tube } from "../shapes";
 import { PLAZA } from "../track";
-import { NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import {
+  NEAR_ENOUGH,
+  nameBoard,
+  PLAZA_TOP,
+  part,
+  plaza,
+  type Station,
+  towardRestCamera,
+} from "./kit";
 
 /** Long enough for "about 12.9k" at a size that reads. */
 const HALL = { long: 6.4, deep: 2.8, tall: 2.2 };
 /** The round drum on the hall's roof, and the dome on it: its radius and how many rings make it. */
-const DRUM = { r: 1.3, tall: 0.75 };
-const DOME = { r: 1.38, rings: 5 };
+const DRUM = { r: 1.42, tall: 0.6 };
+const DOME = { r: 1.5, rings: 7 };
 /** Faces round the drum and the dome: round to the eye at the station's shot. */
-const ROUND = 18;
+const ROUND = 24;
+/** Half the slit's width round the dome, radians: about one of its faces. */
+const SLIT = 0.2;
+/** How far the slit turns from the camera, and how high the telescope looks, radians. */
+const TURN_ASIDE = 0.55;
+const LOOK_UP = 1.0;
+const DOME_SHELL = toneOf("#e8eef4");
+const SLIT_DARK = toneOf("#0d1117");
+
+/**
+ * An observatory's dome on `foot` (the middle of its base): a white shell of rings, and the slit
+ * the telescope looks out of, dark from the base over to the crown on the side it faces.
+ */
+function observatoryDome(foot: V3, facing: number): Shape[] {
+  const shell: V3[][] = [];
+  const slit: V3[][] = [];
+  const point = (ring: number, k: number): V3 => {
+    const e = (ring / DOME.rings) * (Math.PI / 2);
+    const a = (k / ROUND) * Math.PI * 2;
+    return [
+      foot[0] + Math.cos(a) * Math.cos(e) * DOME.r,
+      foot[1] + Math.sin(a) * Math.cos(e) * DOME.r,
+      foot[2] + Math.sin(e) * DOME.r,
+    ];
+  };
+  const crown: V3 = [foot[0], foot[1], foot[2] + DOME.r];
+  for (let ring = 0; ring < DOME.rings; ring++) {
+    for (let k = 0; k < ROUND; k++) {
+      const n = (k + 1) % ROUND;
+      const face =
+        ring === DOME.rings - 1
+          ? [point(ring, k), point(ring, n), crown]
+          : [point(ring, k), point(ring, n), point(ring + 1, n), point(ring + 1, k)];
+      // How far round from the way the slit faces the middle of this face is.
+      const mid = ((k + 0.5) / ROUND) * Math.PI * 2;
+      const off = Math.abs(Math.atan2(Math.sin(mid - facing), Math.cos(mid - facing)));
+      (off < SLIT ? slit : shell).push(face);
+    }
+  }
+  return [
+    { kind: "shape", faces: shell, tone: DOME_SHELL, lit: true, tag: "dome" },
+    { kind: "shape", faces: slit, tone: SLIT_DARK, lit: true, tag: "dome" },
+  ];
+}
 /** More small stars than this and the sky above the dome stops reading as stars. */
 const SKY = 28;
 const STONE = toneOf("#4a535e");
-const SHELL = toneOf("#8b949e");
 const GOLD = toneOf("#ffd866");
 const easeOut = (t: number) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3;
 
@@ -100,50 +151,30 @@ export const community: Station = (ctx) => {
     ),
   );
   const base = roof[2] + DRUM.tall;
-  for (let k = 0; k < DOME.rings; k++) {
-    const a0 = (k / DOME.rings) * (Math.PI / 2);
-    const a1 = ((k + 1) / DOME.rings) * (Math.PI / 2);
-    out.push(
-      frustum(
-        [roof[0], roof[1], base + Math.sin(a0) * DOME.r],
-        {
-          sides: ROUND,
-          r: Math.cos(a0) * DOME.r,
-          top: k === DOME.rings - 1 ? 0 : Math.cos(a1) * DOME.r,
-          h: (Math.sin(a1) - Math.sin(a0)) * DOME.r,
-        },
-        SHELL,
-        { tag: "dome", lit: true },
-      ),
-    );
-  }
-  // A telescope on its stand beside the hall, turned to the sky over the dome.
+  // The slit and the telescope face the station's camera, turned a little aside so the barrel
+  // shows its length; the telescope leans up out of the slit at LOOK_UP.
+  const facing = towardRestCamera(ctx.stop, roof) + ctx.stop.side * TURN_ASIDE;
+  const local = facing - yaw;
+  const lean: V3 = [
+    Math.cos(local) * Math.cos(LOOK_UP),
+    Math.sin(local) * Math.cos(LOOK_UP),
+    Math.sin(LOOK_UP),
+  ];
+  out.push(...observatoryDome([roof[0], roof[1], base], facing));
+  // The telescope: a white barrel out of the dome, turned up to the sky and a little toward the
+  // camera, so it reads as a telescope from the station's shot.
+  const crown = base + DOME.r * 0.45;
+  const out3 = (k: number) => spot(c, yaw, lean[0] * k, lean[1] * k, crown - c[2] + lean[2] * k);
   out.push(
-    frustum(
-      spot(c, yaw, HALL.long / 2 + 1.0, 0, PLAZA_TOP + drop),
-      { sides: 8, r: 0.22, top: 0.07, h: 0.9 },
-      TONE.mid,
-      { tag: "telescope" },
-    ),
-    part(
-      c,
-      yaw + 0.5,
-      HALL.long / 2 + 1.0,
-      0,
-      PLAZA_TOP + 0.9 + drop,
-      [1.1, 0.3, 0.3],
-      toneOf("#e6edf3"),
-      {
-        tag: "telescope",
-        lit: true,
-        decals: fine
-          ? [
-              { on: "front", rect: [0.15, 0.15, 0.85, 0.85], fill: "#79c0ff", round: true },
-              { on: "sides", rect: [0.7, 0, 0.78, 1], fill: "#ffd866" },
-            ]
-          : [],
-      },
-    ),
+    tube(out3(DOME.r * 0.55), out3(DOME.r + 1.25), 0.27, 12, toneOf("#e6edf3"), {
+      tag: "telescope",
+      lit: true,
+    }),
+    tube(out3(DOME.r + 0.8), out3(DOME.r + 0.98), 0.3, 12, GOLD, { tag: "telescope", lit: true }),
+    tube(out3(DOME.r + 1.25), out3(DOME.r + 1.32), 0.24, 12, toneOf("#1f6feb"), {
+      tag: "telescope",
+      lit: true,
+    }),
   );
 
   // The small stars: out of the dome over the second half of the build.
@@ -151,28 +182,37 @@ export const community: Station = (ctx) => {
   if (up <= 0) return out;
   const count = Math.min(model.drawn, SKY);
   const loop = (((frame % 60) + 60) % 60) / 60;
+  // Out of the telescope's lens and on up its line of sight, spreading as they go: the stars it
+  // sees, gold and white gems.
+  const n = Math.hypot(lean[0], lean[1], lean[2]);
+  const w: V3 = [lean[0] / n, lean[1] / n, lean[2] / n];
+  const flat = Math.hypot(w[0], w[1]) || 1;
+  const p1: V3 = [-w[1] / flat, w[0] / flat, 0];
+  const p2: V3 = [
+    w[1] * p1[2] - w[2] * p1[1],
+    w[2] * p1[0] - w[0] * p1[2],
+    w[0] * p1[1] - w[1] * p1[0],
+  ];
   for (let i = 0; i < count; i++) {
-    const angle = i * 2.4;
-    const reach = 0.5 + (i % 5) * 0.42;
+    const t = ((i * 7) % count) / count;
     const drift = Math.sin((loop + i / 7) * Math.PI * 2) * 0.08;
+    const d = (DOME.r + 1.6 + t * 2.4 + drift) * up + DOME.r * 0.55 * (1 - up);
+    const spread = (0.2 + t * 0.9) * up;
+    const a = i * 2.4;
+    const ox = Math.cos(a) * spread;
+    const oy = Math.sin(a) * spread;
     out.push(
-      part(
-        c,
-        yaw,
-        Math.cos(angle) * reach,
-        Math.sin(angle) * reach * 0.6,
-        z + DRUM.tall + DOME.r * 0.5 + (0.5 + ((i * 7) % count) * (1.8 / count) + drift) * up,
-        [0.22, 0.22, 0.22],
+      gem(
+        spot(
+          c,
+          yaw,
+          w[0] * d + p1[0] * ox + p2[0] * oy,
+          w[1] * d + p1[1] * ox + p2[1] * oy,
+          crown - c[2] + w[2] * d + p1[2] * ox + p2[2] * oy,
+        ),
+        0.16,
         i % 4 === 0 ? toneOf("#ffffff") : GOLD,
-        {
-          tag: "star",
-          lit: true,
-          edge: false,
-          // A bright heart on every face: a star that glints, not a cube.
-          decals: fine
-            ? [{ on: "all", rect: [0.28, 0.28, 0.72, 0.72], fill: "#ffffff", round: true }]
-            : [],
-        },
+        { tag: "star", lit: true },
       ),
     );
   }
