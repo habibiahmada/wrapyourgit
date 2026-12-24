@@ -2,8 +2,7 @@ import { formatCount } from "../../../theme";
 import { privateModel } from "../../scenes/private.model";
 import { TONE, toneOf } from "../palette";
 import type { Decal, FaceText, Solid } from "../prims";
-import { PLAZA } from "../track";
-import { NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { NEAR_ENOUGH, PLAZA_TOP, part, plaza, type Station } from "./kit";
 
 const IRON = toneOf("#3b424c");
 const BRASS = "#c9a24b";
@@ -54,15 +53,6 @@ export const privateVault: Station = (ctx) => {
   const fine = ctx.overview < NEAR_ENOUGH;
   const model = privateModel(data);
   const out: Solid[] = plaza(ctx);
-  const sign =
-    model.kind === "count"
-      ? "private contributions, counted"
-      : model.kind === "none"
-        ? "Nothing private this year"
-        : model.kind === "not-shared"
-          ? "Private work isn't shown publicly"
-          : "Private contributions couldn't be read";
-  out.push(...nameBoard(ctx, [sign], { deep: PLAZA.deep, fit: true }));
   const landed = easeOut(build / 0.7);
   if (landed <= 0) return out;
 

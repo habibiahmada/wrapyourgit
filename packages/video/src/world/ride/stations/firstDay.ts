@@ -3,7 +3,7 @@ import { firstDayModel } from "../../scenes/firstDay.model";
 import { heat, LIT, TONE } from "../palette";
 import type { Decal, FaceText, Solid } from "../prims";
 import { PLAZA } from "../track";
-import { NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { NEAR_ENOUGH, PLAZA_TOP, part, plaza, type Station } from "./kit";
 
 /** Whether the cells are laid right to left on the face toward the rail, so weeks read left to right on screen. */
 const FLIP_NEAR = false;
@@ -131,12 +131,6 @@ export const firstDay: Station = (ctx) => {
         outline: true,
       }),
     );
-    out.push(
-      ...nameBoard(ctx, ["A blank graph: no contributions this year"], {
-        deep: PLAZA.deep,
-        fit: true,
-      }),
-    );
     return out;
   }
   out.push(
@@ -175,6 +169,5 @@ export const firstDay: Station = (ctx) => {
       ),
     );
   }
-  out.push(...nameBoard(ctx, ["First square"], { deep: PLAZA.deep, fit: true }));
   return out;
 };

@@ -1,9 +1,8 @@
 import { formatCount } from "../../../theme";
 import { MAX_TILT, seesawModel } from "../../scenes/seesaw.model";
-import { GREENS, LIT, TONE, toneOf } from "../palette";
+import { GREENS, TONE, toneOf } from "../palette";
 import type { Decal, FaceText, Solid } from "../prims";
-import { PLAZA } from "../track";
-import { board, NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { NEAR_ENOUGH, PLAZA_TOP, part, plaza, type Station } from "./kit";
 
 /** How far each pan's middle is from the fulcrum, along the rail. */
 const ARM = 2.05;
@@ -22,20 +21,15 @@ const FIGURE = { top: 0.8, bottom: 1.9 };
 const STEPS = 5;
 const LAST = toneOf("#545d68");
 const THIS = toneOf(GREENS[1]);
-/** The sign: long enough for "Contributions, year over year" on one row, and short enough to end before the month sign behind it. */
-const SIGN_WIDE = 7.4;
-/** How high the readout hangs: over the taller weight on the higher end of the beam. */
-const READOUT = PLAZA_TOP + PIVOT + DROP + LOWEST + RISE + 0.35;
 const easeOut = (t: number) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3;
 
 /**
- * This year against last year: a seesaw with one weight per year. Each weight wears its year and
- * its contributions on every side and is as tall as its share of the larger year; the heavier
- * one's end of the beam hangs lower, by the model's angle. The weights are lowered on one after
- * the other as the train comes in, the figures rise with them and are exact when it stops, and
- * the beam then tips and keeps a slow sway. The change is printed large on a board held
- * over the seesaw; the sign carries the title and the span both years cover. When last year could not be read its weight stays
- * under a cover with no figure, the beam stays level, and the sign says so: that is not a zero.
+ * This year against last year: a seesaw with one weight per year, each as tall as its share of
+ * the larger year; the heavier one's end of the beam hangs lower, by the model's angle. The
+ * weights are lowered on one after the other as the train comes in, and the beam then tips and
+ * keeps a slow sway. The change and the span both years cover are the stop's headline (ADR-0040).
+ * When last year could not be read its weight stays under a cover, the beam stays level, and the
+ * headline says so: that is not a zero.
  */
 export const versus: Station = (ctx) => {
   const { data, c, yaw, build, frame, stop } = ctx;
@@ -43,33 +37,6 @@ export const versus: Station = (ctx) => {
   const model = seesawModel(data);
   const known = !("unavailable" in model);
   const out: Solid[] = plaza(ctx);
-  out.push(
-    ...nameBoard(
-      ctx,
-      known
-        ? ["Contributions, year over year", { text: model.span, tall: 0.4 }]
-        : ["Year over year", { text: "Last year couldn't be read from GitHub", tall: 0.4 }],
-      // Wide enough for each line on one row: two rows stand lower than the beam, so the seesaw
-      // shows over the sign.
-      { deep: PLAZA.deep, fit: true, wide: SIGN_WIDE, scale: 1.25 },
-    ),
-  );
-  // What the weighing says, on a board held over the seesaw like a scale's readout. It is the
-  // station's finding, so it gets headline size, and up there nothing stands in front of it.
-  if (known) {
-    out.push(
-      ...board(
-        c,
-        yaw,
-        0,
-        -stop.side * (WEIGHT.deep / 2 + 0.25),
-        Math.max(2.6, model.change.length * 0.46),
-        [{ text: model.change, tall: 0.8, fill: LIT }],
-        "along",
-        READOUT,
-      ),
-    );
-  }
 
   // The beam tips once both weights are on, then sways a little; the sway repeats every 60 frames.
   const settle = easeOut((build - 0.6) / 0.4);

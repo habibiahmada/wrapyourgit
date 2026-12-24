@@ -12,6 +12,8 @@ import { videoSounds } from "../sound";
 import type { WorldMode } from "../timeline";
 import { WorldSfx } from "../WorldSfx";
 import { backdrop } from "./backdrop";
+import { Headline } from "./Headline";
+import { headlineBeat } from "./headline.model";
 import { buildRide, letterBeat, rideFrame } from "./model";
 import { SKY } from "./palette";
 import { scenePrims } from "./prims";
@@ -40,9 +42,9 @@ export type RideStoryProps = {
 /**
  * The story as a train ride (spec 2026-11-11-story-ride-design.md). Everything on screen comes
  * from `rideFrame`, a pure function of the frame; this component only paints it on one canvas
- * (the backdrop, the ground, then the objects), with the chrome over it. No text is laid over
- * the scene: every number is printed on a solid inside it. The one exception is the letter,
- * whose sheet of paper comes up over the scene at its stops (model.ts `letterBeat`).
+ * (the backdrop, the ground, then the objects), with the chrome over it. The stop's words are a
+ * flat headline over the scene (ADR-0040), and the letter's sheet of paper comes up over it at its
+ * stops (model.ts `letterBeat`).
  */
 export function RideStory({
   data,
@@ -87,6 +89,8 @@ export function RideStory({
         logos={logos}
         roll={roll}
       />
+      {/* The stop's words: upright and in one place, whatever the camera does. */}
+      <Headline model={model} data={data} beat={headlineBeat(model, frame)} size={size} />
       {/* The letter: today's sheet of paper over the scene, a page to a stop. */}
       {sheet && (
         <AbsoluteFill style={{ opacity: sheet.opacity }}>

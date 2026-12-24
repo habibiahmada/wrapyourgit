@@ -71,40 +71,23 @@ test("an outline box has strokes and no fills", () => {
   }
 });
 
-test("printed text fits its rect and reports its size on screen", () => {
-  const prims = scenePrims(
-    [{ ...box, texts: [{ on: "back", rect: [0, 0, 1, 1], text: "42%", fill: "#ffffff" }] }],
-    cam,
-    frame,
-    clear,
-  );
-  const texts = prims.filter((p) => p.kind === "text");
-  expect(texts).toHaveLength(1);
-  const t = texts[0];
-  if (t?.kind !== "text") throw new Error("no text");
-  expect(t.text).toBe("42%");
-  expect(t.size).toBeCloseTo(fitText("42%", 1, 1));
-  expect(t.capHeightPx).toBeGreaterThan(0);
-  expect(t.x).toBeCloseTo(0.5);
-  expect(t.y).toBeCloseTo(0.5);
-});
-
 test("fitText shrinks a long line to its width", () => {
   expect(fitText("12", 10, 1)).toBeCloseTo(0.92);
   expect(fitText("a-very-long-repository-name", 2, 1)).toBeCloseTo(2 / (0.6 * 27));
 });
 
 test("a turned box keeps its faces' names", () => {
-  const texts = [
+  const decals = [
     {
       on: "front" as const,
       rect: [0, 0, 1, 1] as [number, number, number, number],
-      text: "A",
-      fill: "#ffffff",
+      fill: "#ff00ff",
     },
   ];
   const count = (yaw: number) =>
-    scenePrims([{ ...box, yaw, texts }], cam, frame, clear).filter((p) => p.kind === "text").length;
+    scenePrims([{ ...box, yaw, decals }], cam, frame, clear).filter(
+      (p) => p.kind === "poly" && "fill" in p && p.fill === "#ff00ff",
+    ).length;
   expect(count(0)).toBe(0);
   expect(count(Math.PI)).toBe(1);
 });
@@ -131,7 +114,7 @@ test("a logo prints on the upright faces that are tall enough", () => {
   expect(prims.filter((p) => p.kind === "image")).toHaveLength(2);
 });
 
-test("a logo paints over its face's decals and under its text", () => {
+test("a logo paints over its face's decals, and no words are painted on a face", () => {
   const prims = scenePrims(
     [
       {
@@ -147,39 +130,15 @@ test("a logo paints over its face's decals and under its text", () => {
     frame,
     clear,
   );
-  // Painted far to near, so the nearest face's decal, logo and text come last, in that order.
+  // Painted far to near, so the nearest face's decal and logo come last, in that order. The
+  // box's text is not painted: a stop's words are its headline (ADR-0040).
   const lastOf = (kind: string) => prims.findLastIndex((p) => p.kind === kind);
   const decal = prims.findLastIndex(
     (p) => p.kind === "poly" && "fill" in p && p.fill === "#161b22",
   );
   expect(decal).toBeGreaterThan(-1);
   expect(lastOf("image")).toBeGreaterThan(decal);
-  expect(lastOf("text")).toBeGreaterThan(lastOf("image"));
-});
-
-test("a flipped text is turned half round in its rect, for reading from the other side", () => {
-  const rect: [number, number, number, number] = [0.1, 0.2, 0.9, 0.8];
-  const one = (flip: boolean) => {
-    const prim = scenePrims(
-      [{ ...box, texts: [{ on: "top", rect, text: "A", fill: "#ffffff", flip }] }],
-      cam,
-      frame,
-      clear,
-    ).find((p) => p.kind === "text");
-    if (prim?.kind !== "text") throw new Error("no text");
-    return prim;
-  };
-  const plain = one(false);
-  const turned = one(true);
-  // Both axes point the other way. The sizes differ a little because the two are laid out from
-  // opposite corners, and perspective makes the far corner smaller.
-  const along = turned.matrix[0] * plain.matrix[0] + turned.matrix[1] * plain.matrix[1];
-  const down = turned.matrix[2] * plain.matrix[2] + turned.matrix[3] * plain.matrix[3];
-  expect(along).toBeLessThan(0);
-  expect(down).toBeLessThan(0);
-  expect(turned.size).toBeCloseTo(plain.size);
-  expect(turned.capHeightPx / plain.capHeightPx).toBeGreaterThan(0.8);
-  expect(turned.capHeightPx / plain.capHeightPx).toBeLessThan(1.25);
+  expect(lastOf("text")).toBe(-1);
 });
 
 test("a slab marked as lying under others is painted before what stands on it", () => {
@@ -202,41 +161,6 @@ test("a slab marked as lying under others is painted before what stands on it", 
     (p) => (p.kind === "poly" ? p.fill : null),
   );
   expect(plain.indexOf("#111111")).toBeGreaterThan(plain.indexOf("#bbbbbb"));
-});
-
-test("text on a face seen in steep perspective runs along its middle line, end to end", () => {
-  // A long board close to a wide lens: its top and bottom edges run at different slopes.
-  const near: RideCamera = { pos: [-1, -5, 2], look: [6, 0, 2], fov: 70 };
-  const wall: Box = {
-    kind: "box",
-    at: [0, 0, 0],
-    size: [10, 0.2, 4],
-    tone,
-    texts: [{ on: "all", rect: [0, 0, 1, 1], text: "2026", fill: "#ffffff" }],
-  };
-  // The long face toward the camera: its text is centred 5 along.
-  const text = scenePrims([wall], near, frame, clear).find(
-    (p) => p.kind === "text" && Math.abs(p.x - 5) < 1e-9,
-  );
-  if (text?.kind !== "text") throw new Error("no text");
-  const on = (x: number, z: number) => {
-    const p = projectPoint([x, 0, z], near, frame);
-    if (!p) throw new Error("behind the camera");
-    return p;
-  };
-  const [a, b, c, d, e, f] = text.matrix;
-  // Its middle line runs from the middle of the face's one end to the middle of the other, so
-  // the words never run past an end that the view has made short.
-  const ends = [on(0, 2), on(10, 2)] as const;
-  const wide = text.x * 2;
-  expect(c * text.y + e).toBeCloseTo(ends[0][0], 3);
-  expect(d * text.y + f).toBeCloseTo(ends[0][1], 3);
-  expect(a * wide + c * text.y + e).toBeCloseTo(ends[1][0], 3);
-  expect(b * wide + d * text.y + f).toBeCloseTo(ends[1][1], 3);
-  // Its baseline runs along the face's middle line, not along its top edge.
-  const [left, right] = [on(0, 2), on(10, 2)];
-  const along = Math.atan2(Math.abs(right[1] - left[1]), Math.abs(right[0] - left[0]));
-  expect(Math.atan2(Math.abs(b), Math.abs(a))).toBeCloseTo(along, 3);
 });
 
 test("a picture stands square to the screen, as wide as its distance makes it, on its anchor", () => {

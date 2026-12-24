@@ -130,7 +130,6 @@ const UNDER = 10_000;
 const EDGE_LIGHT = 0.2;
 /** A puff nearer than this would cover the view. */
 const BALL_NEAR = 3;
-const CAP_HEIGHT = 0.7;
 const CHAR_WIDTH = 0.6;
 
 /** The font size (world units) at which `text` fills a `wide` by `tall` rect. */
@@ -384,27 +383,8 @@ export function scenePrims(
         };
       };
 
-      for (const label of solid.texts ?? []) {
-        if (!isOn(label.on, face.name) || label.text === "") continue;
-        const [u0, v0, u1, v1] = label.rect;
-        const { matrix, wide, tall } = label.flip
-          ? patch(point(u1, v0), point(u0, v0), point(u1, v1))
-          : patch(point(u0, v1), point(u1, v1), point(u0, v0));
-        if (!(wide > 0 && tall > 0)) continue;
-        const size = fitText(label.text, wide, tall);
-        prims.push({
-          kind: "text",
-          matrix,
-          text: label.text,
-          x: wide / 2,
-          y: tall / 2,
-          size,
-          fill: fogged(label.fill, seen, solid.lit),
-          weight: label.weight ?? 800,
-          capHeightPx: CAP_HEIGHT * size * Math.hypot(matrix[2], matrix[3]),
-          depth: depth - 0.03,
-        });
-      }
+      // Faces carry no words: a stop says its numbers in the headline layer over the scene
+      // (ADR-0040). Solids still hold the texts they were built with until #319 removes them.
 
       if (solid.logo && face.name !== "top") {
         const faceWide = length(world[0], world[1]);
