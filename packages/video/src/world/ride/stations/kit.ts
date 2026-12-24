@@ -13,6 +13,7 @@ import type { V3 } from "../project";
 import { frustum } from "../shapes";
 import type { RideStop } from "../stops";
 import { at, heading, PLAZA, PLAZA_AHEAD, PLAZA_LATERAL } from "../track";
+import { type SignFrame, type SignStyle, signStand } from "./signs";
 
 export { part } from "../place";
 
@@ -136,6 +137,7 @@ export function board(
   way: "across" | "along" = "across",
   lift = 1.5,
   tag = "board",
+  style?: SignStyle,
 ): Solid[] {
   const rows = lines
     .map((line, i) =>
@@ -149,6 +151,10 @@ export function board(
         : { fill: "#ffffff", weight: 800, ...line },
     )
     .filter((row) => row.text !== "");
+  // A style prints in its own ink: the usual white and grey become its ink and lead-in, and a
+  // colour that means something (the green of contributions) stays.
+  const ink = (fill: string) =>
+    !style ? fill : fill === "#ffffff" ? style.ink : fill === "#c9d1d9" ? style.lead : fill;
   const tall =
     MARGIN * 2 + rows.reduce((sum, row) => sum + row.tall, 0) + GAP * Math.max(0, rows.length - 1);
   const faces: FaceName[] = way === "across" ? ["front", "back"] : ["left", "right"];
@@ -162,29 +168,17 @@ export function board(
       1 - top / tall,
     ];
     for (const on of faces)
-      texts.push({ on, rect, text: row.text, fill: row.fill, weight: row.weight });
+      texts.push({ on, rect, text: row.text, fill: ink(row.fill), weight: row.weight });
     top += row.tall + GAP;
   }
-  const thick = Math.max(0.16, wide * 0.012);
+  const thick = style?.thick ?? Math.max(0.16, wide * 0.012);
   const size: V3 = way === "across" ? [thick, wide, tall] : [wide, thick, tall];
-  const post = Math.max(0.14, thick);
-  const offsets = [-wide * 0.36, wide * 0.36];
+  const strip = Math.min(0.08, 0.1 / tall);
+  const frame: SignFrame = { c, yaw, dx, dy, lift, wide, tall, thick, way };
+  const look = style ?? PLAIN;
+  const paint = look.paint?.(strip, frame) ?? [];
   return [
-    ...offsets.map((o) =>
-      part(
-        c,
-        yaw,
-        way === "across" ? dx : dx + o,
-        way === "across" ? dy + o : dy,
-        0,
-        [post, post, lift],
-        TONE.dark,
-        {
-          edge: false,
-          tag: "board-post",
-        },
-      ),
-    ),
+    ...signStand(frame, look, "board-post"),
     part(
       c,
       yaw,
@@ -192,16 +186,28 @@ export function board(
       dy,
       lift,
       size,
-      { top: "#21262d", left: INK, right: INK },
+      { top: look.edge, left: look.face, right: look.face },
       {
         lit: true,
         tag,
         texts,
-        decals: faces.map((on) => ({ on, rect: [0, 0, 1, Math.min(0.08, 0.1 / tall)], fill: LIT })),
+        decals: faces.flatMap((on) => paint.map((decal) => ({ ...decal, on }))),
       },
     ),
+    ...(look.dress?.(frame) ?? []),
   ];
 }
+
+/** The ride's first sign: a dark board on two dark posts, green along its foot. */
+const PLAIN: SignStyle = {
+  face: INK,
+  edge: "#21262d",
+  ink: "#ffffff",
+  lead: "#c9d1d9",
+  paint: (strip) => [{ rect: [0, 0, 1, strip], fill: LIT }],
+  stand: "posts",
+  standTone: TONE.dark,
+};
 
 /** `text` on lines of at most `max` characters: parts joined by " · " split first, then words. */
 export function wrap(text: string, max: number): string[] {
@@ -240,7 +246,7 @@ const CHAR = 0.6 * SIGN.row * 0.92;
 export function nameBoard(
   ctx: StationContext,
   lines: readonly BoardLine[],
-  place: { deep: number; fit?: boolean; scale?: number; wide?: number },
+  place: { deep: number; fit?: boolean; scale?: number; wide?: number; style?: SignStyle },
 ): Solid[] {
   const { c, yaw, stop } = ctx;
   // A tall hero sets the camera further back; its sign is made larger by `scale` to read the same.
@@ -286,7 +292,18 @@ export function nameBoard(
     c[2],
   ];
   const facing = towardRestCamera(stop, p);
-  return board(p, facing, 0, 0, wide * scale, rows, "across", 0.15, place.fit ? "board" : "sign");
+  return board(
+    p,
+    facing,
+    0,
+    0,
+    wide * scale,
+    rows,
+    "across",
+    0.15,
+    place.fit ? "board" : "sign",
+    place.style,
+  );
 }
 
 /**

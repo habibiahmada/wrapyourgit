@@ -7,6 +7,7 @@ import type { V3 } from "../project";
 import { frustum, type Shape } from "../shapes";
 import { PLAZA } from "../track";
 import { nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { SIGNS } from "./signs";
 
 const BASE = { long: 5.2, deep: 2.6, tall: 2.1 };
 /** Where the tower and the calendar stand on the base, along the rail from its middle. */
@@ -77,6 +78,7 @@ export const busiest: Station = (ctx) => {
       deep: PLAZA.deep,
       fit: true,
       scale: 1.3,
+      style: SIGNS.busiest,
     }),
   );
   const down = easeOut(build / 0.3);

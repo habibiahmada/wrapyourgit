@@ -2,6 +2,7 @@ import { helloModel } from "../../scenes/hello.model";
 import { SHOTS } from "../camera";
 import type { V3 } from "../project";
 import { board, type Station, wrap } from "./kit";
+import { SIGNS } from "./signs";
 
 /** A login has no spaces to break at. Past this many letters it goes onto another row, after a hyphen when one is near. */
 const ROW = 20;
@@ -66,5 +67,7 @@ export const hello: Station = ({ data, c, yaw }) => {
     ],
     "across",
     1.5 - 0.2 * extra,
+    "board",
+    SIGNS.hello,
   );
 };
