@@ -7,9 +7,10 @@ import type { LayoutFamily, RecapData } from "@wyg/schema";
 import type { City } from "../../city";
 import { stationShot } from "../camera";
 import { INK, LIT, TONE } from "../palette";
-import { part } from "../place";
+import { part, spot } from "../place";
 import type { Decal, FaceName, FaceText, Solid } from "../prims";
 import type { V3 } from "../project";
+import { frustum } from "../shapes";
 import type { RideStop } from "../stops";
 import { at, heading, PLAZA, PLAZA_AHEAD, PLAZA_LATERAL } from "../track";
 
@@ -94,13 +95,20 @@ export function plaza(
   ];
   for (const dx of [-(long / 2 - 0.3), long / 2 - 0.3]) {
     for (const dy of [-(deep / 2 - 0.3), deep / 2 - 0.3]) {
-      out.push(part(c, yaw, dx, dy, PLAZA_TOP, [0.22, 0.22, 0.5], TONE.dark, { tag: "bollard" }));
+      const post = spot(c, yaw, dx, dy, PLAZA_TOP);
       out.push(
-        part(c, yaw, dx, dy, PLAZA_TOP + 0.5, [0.26, 0.26, 0.12], TONE.lamp, {
-          lit: true,
-          edge: false,
-          tag: "bollard",
-        }),
+        frustum(post, { sides: 8, r: 0.13, top: 0.11, h: 0.5 }, TONE.dark, { tag: "bollard" }),
+      );
+      out.push(
+        frustum(
+          [post[0], post[1], post[2] + 0.5],
+          { sides: 8, r: 0.14, top: 0, h: 0.16 },
+          TONE.lamp,
+          {
+            lit: true,
+            tag: "bollard",
+          },
+        ),
       );
     }
   }

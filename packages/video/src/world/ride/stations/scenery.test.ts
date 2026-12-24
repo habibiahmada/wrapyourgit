@@ -4,6 +4,7 @@ import { buildCity } from "../../city";
 import { HERO_TAGS } from "../model";
 import { TONE } from "../palette";
 import type { Box, Solid } from "../prims";
+import type { Shape } from "../shapes";
 import { rideStops } from "../stops";
 import { STATIONS } from "./index";
 import { stationContext } from "./kit";
@@ -12,7 +13,10 @@ const city = buildCity(sampleRecap);
 const stops = rideStops(sampleRecap, city);
 
 /** What a stop draws at rest (`overview` 0) or from high over the year (1). */
-function drawn(kind: string, overview = 0): { all: Solid[]; town: Box[]; slab: Box; side: number } {
+function drawn(
+  kind: string,
+  overview = 0,
+): { all: Solid[]; town: Box[]; round: Shape[]; slab: Box; side: number } {
   const stop = stops.find((s) => s.kind === kind);
   const station = stop && STATIONS[stop.kind];
   if (!stop || !station) throw new Error(`no station for ${kind}`);
@@ -20,7 +24,9 @@ function drawn(kind: string, overview = 0): { all: Solid[]; town: Box[]; slab: B
   const slab = all.find((s): s is Box => s.kind === "box" && s.tag === "plaza");
   if (!slab) throw new Error(`no plaza at ${kind}`);
   const town = all.filter((s): s is Box => s.kind === "box" && s.tag === "scenery");
-  return { all, town, slab, side: stop.side };
+  // Trees and lamps: round and pointed shapes, not boxes.
+  const round = all.filter((s): s is Shape => s.kind === "shape" && s.tag === "scenery");
+  return { all, town, round, slab, side: stop.side };
 }
 
 /** A lit window: a warm or a blue-white pane on a building's upright faces. */
@@ -43,8 +49,8 @@ const TOWNS = [
 
 test("every plaza but the archetype's stands in a town", () => {
   for (const kind of TOWNS) {
-    const { town } = drawn(kind);
-    expect({ kind, boxes: town.length > 20 }).toEqual({ kind, boxes: true });
+    const { town, round } = drawn(kind);
+    expect({ kind, parts: town.length + round.length > 20 }).toEqual({ kind, parts: true });
     // Buildings have lit windows painted on.
     expect({ kind, lit: panes(town) > 0 }).toEqual({ kind, lit: true });
   }
@@ -54,13 +60,25 @@ test("every plaza but the archetype's stands in a town", () => {
 
 test("no scenery stands between the rail and a plaza, or at the end the camera looks from", () => {
   for (const kind of TOWNS) {
-    const { town, slab, side } = drawn(kind);
+    const { town, round, slab, side } = drawn(kind);
     const [long, deep] = slab.size;
     const [px, py] = slab.pivot ?? [0, 0];
-    for (const box of town) {
+    // A shape's corners are in the world: turned back by the station's yaw, its middle is placed
+    // along and across the rail like a box's.
+    const yaw = slab.yaw ?? 0;
+    const middles = [
+      ...town.map((box) => [box.at[0] + box.size[0] / 2 - px, box.at[1] + box.size[1] / 2 - py]),
+      ...round.map((shape) => {
+        const pts = shape.faces.flat();
+        const x = pts.reduce((sum, p) => sum + p[0], 0) / pts.length - px;
+        const y = pts.reduce((sum, p) => sum + p[1], 0) / pts.length - py;
+        return [x * Math.cos(yaw) + y * Math.sin(yaw), -x * Math.sin(yaw) + y * Math.cos(yaw)];
+      }),
+    ];
+    for (const [dx = 0, dy = 0] of middles) {
       // A part is placed along and across the rail from the plaza's middle; the rail is on `side`.
-      const along = box.at[0] + box.size[0] / 2 - px;
-      const across = (box.at[1] + box.size[1] / 2 - py) * side;
+      const along = dx;
+      const across = dy * side;
       const behind = across < -deep / 2;
       const farEnd = along > long / 2;
       expect({ kind, clear: behind || farEnd }).toEqual({ kind, clear: true });
