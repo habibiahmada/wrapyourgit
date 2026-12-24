@@ -174,9 +174,9 @@ const SHADOWS_AT = UNDER / 2;
 /** A thin box on the ground this wide or wider is a floor: it takes shadows and casts none. */
 const FLOOR = { tall: 0.25, high: 0.6, area: 1 };
 /** A lamp's glow, as a share of the focal length over its distance. */
-const LAMP_GLOW = 1.9;
+const LAMP_GLOW = 1.1;
 /** A lit window's glow, as a share of the window's size; none below this many pixels across. */
-const WINDOW_GLOW = 1.4;
+const WINDOW_GLOW = 1;
 const LEAST_GLOW_PX = 7;
 /**
  * At most this many glows in a layer, the biggest kept: a far view of the city has hundreds of lit
@@ -548,7 +548,7 @@ export function scenePrims(
               r,
               squash: 1,
               stops: [
-                [0, "rgba(255,200,110,0.4)"],
+                [0, "rgba(255,200,110,0.2)"],
                 [1, "rgba(255,170,70,0)"],
               ],
               blend: "lighter",
@@ -722,8 +722,8 @@ function lampGlow(head: V3, lens: Lens): Prim | null {
     r,
     squash: 1,
     stops: [
-      [0, "rgba(255,220,140,0.62)"],
-      [0.3, "rgba(255,190,90,0.2)"],
+      [0, "rgba(255,220,140,0.3)"],
+      [0.3, "rgba(255,190,90,0.08)"],
       [1, "rgba(255,170,60,0)"],
     ],
     blend: "lighter",

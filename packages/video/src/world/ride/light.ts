@@ -50,7 +50,7 @@ export function litShare(normal: V3, light: Light): number {
 const EDGE_MOVING = 0.3;
 const EDGE_RESTING = 0.5;
 /** The warm light on the middle of the frame, at full rest. */
-const POOL = 0.24;
+const POOL = 0.07;
 
 const alpha = (v: number) => Number(v.toFixed(3));
 
