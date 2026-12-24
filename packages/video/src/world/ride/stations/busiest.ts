@@ -1,7 +1,10 @@
 import { formatCount } from "../../../theme";
 import { busiestModel } from "../../scenes/busiest.model";
-import { LIT, TONE, toneOf } from "../palette";
+import { LIT, TONE, type Tone, toneOf } from "../palette";
+import { spot } from "../place";
 import type { Decal, Solid } from "../prims";
+import type { V3 } from "../project";
+import { frustum, type Shape } from "../shapes";
 import { PLAZA } from "../track";
 import { nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
 
@@ -22,27 +25,38 @@ const GLASS = 0.22;
 const PAGE = { wide: 2.3, thick: 0.5, tall: 2.5, band: 0.28 };
 const easeOut = (t: number) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3;
 
-/** The windows of one tier: a dark band to each storey, and the panes that are lit, the same every frame. */
-function windows(tier: number, wide: number, tall: number): Decal[] {
-  const decals: Decal[] = [];
-  const cols = Math.max(2, Math.round(wide / 0.42));
+/** Faces round the tower: round to the eye at the station's shot. */
+const ROUND = 14;
+/** The glass a storey's band is set with: most lit, some dark, by the band's place, never chance. */
+const GLASS_DARK = toneOf("#0b2e17");
+const GLASS_LIT = toneOf("#b8f0c4");
+
+/**
+ * One tier of the round tower standing on `foot`: a drum a little narrower at its head, and a band
+ * of glass round each storey, set just proud of the wall.
+ */
+function tier(foot: V3, k: number, wide: number, tall: number, tone: Tone): Shape[] {
+  const r = wide / 2;
+  const out: Shape[] = [
+    frustum(foot, { sides: ROUND, r, top: r * 0.94, h: tall }, tone, {
+      tag: "record-tower",
+      lit: true,
+    }),
+  ];
   for (let floor = 0; 0.14 + floor * STOREY + GLASS < tall - 0.08; floor++) {
-    const v0 = (0.14 + floor * STOREY) / tall;
-    const v1 = (0.14 + floor * STOREY + GLASS) / tall;
-    decals.push({ on: "all", rect: [0.08, v0, 0.92, v1], fill: "#0b2e17" });
-    for (let k = 0; k < cols; k++) {
-      // Lit by the pane's place, never by chance: the same tower on every frame.
-      if ((tier * 5 + floor * 3 + k * 4) % 7 > 3) continue;
-      const u0 = 0.1 + (k * 0.8) / cols;
-      decals.push({
-        on: "all",
-        rect: [u0 + 0.02, v0, u0 + 0.8 / cols - 0.02, v1],
-        fill: (tier + floor + k) % 4 === 0 ? "#ffd866" : "#d2f5da",
-      });
-    }
+    const dz = 0.14 + floor * STOREY;
+    // The wall leans in as it rises: the band follows it.
+    const at = r - (r * 0.06 * dz) / tall + 0.025;
+    out.push(
+      frustum(
+        [foot[0], foot[1], foot[2] + dz],
+        { sides: ROUND, r: at, top: at - (r * 0.06 * GLASS) / tall, h: GLASS },
+        (k + floor) % 3 === 1 ? GLASS_DARK : GLASS_LIT,
+        { tag: "record-tower", lit: true },
+      ),
+    );
   }
-  decals.push({ on: "top", rect: [0.1, 0.1, 0.9, 0.9], fill: "#0e4429" });
-  return decals;
+  return out;
 }
 
 /**
@@ -98,18 +112,14 @@ export const busiest: Station = (ctx) => {
 
   // The tower, tier on tier.
   let z = top;
-  TIERS.forEach((tier, k) => {
+  TIERS.forEach((step, k) => {
     const on = landed(k);
     if (on > 0) {
       out.push(
-        part(c, yaw, TOWER_AT, 0, z + (1 - on) * 5, [tier.wide, tier.wide, tier.tall], tier.tone, {
-          tag: "record-tower",
-          lit: true,
-          decals: windows(k, tier.wide, tier.tall),
-        }),
+        ...tier(spot(c, yaw, TOWER_AT, 0, z + (1 - on) * 5), k, step.wide, step.tall, step.tone),
       );
     }
-    z += tier.tall;
+    z += step.tall;
   });
 
   // The calendar's page on its foot: the month on a red band with two ring holes, the day under it.
@@ -172,13 +182,17 @@ export const busiest: Station = (ctx) => {
     const turn = (((frame % 60) + 60) % 60) / 60;
     const lift = (1 - plate) * 5;
     out.push(
-      part(c, yaw, TOWER_AT, 0, z + lift, [0.12, 0.12, 0.3], TONE.dark, {
-        tag: "record-tower",
-        edge: false,
-      }),
+      frustum(
+        spot(c, yaw, TOWER_AT, 0, z + lift),
+        { sides: 8, r: 0.3, top: 0.05, h: 0.36 },
+        TONE.dark,
+        {
+          tag: "record-tower",
+        },
+      ),
     );
     // Its own pivot: it turns about the tower's middle, not the plaza's.
-    const post = part(c, yaw, TOWER_AT, 0, z + 0.3 + lift, [0.95, 0.16, 0.95], TONE.lamp, {
+    const post = part(c, yaw, TOWER_AT, 0, z + 0.36 + lift, [0.95, 0.16, 0.95], TONE.lamp, {
       tag: "medal",
       lit: true,
       decals: [{ on: "sides", rect: [0.08, 0.08, 0.92, 0.92], fill: "#e3b341" }],
