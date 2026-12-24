@@ -18,6 +18,7 @@ import { seesawModel } from "../../scenes/seesaw.model";
 import { countText, skyModel } from "../../scenes/sky.model";
 import type { StopKind } from "../../stops";
 import type { Box, Solid } from "../prims";
+import type { Shape } from "../shapes";
 import { rideStops } from "../stops";
 import { archetype, archetypeFigures } from "./archetype";
 import { firstWeeks } from "./firstDay";
@@ -45,6 +46,8 @@ function build(
 }
 const boxes = (solids: Solid[], tag: string) =>
   solids.filter((s): s is Box => s.kind === "box" && s.tag === tag);
+const shapes = (solids: Solid[], tag: string) =>
+  solids.filter((s): s is Shape => s.kind === "shape" && s.tag === tag);
 const printed = (solids: Solid[]) =>
   solids.flatMap((s) => (s.kind === "box" ? (s.texts ?? []).map((t) => t.text) : []));
 /** What the solids say, each line once, in order: a board prints every row on both its faces. */
@@ -592,9 +595,9 @@ test("busiest: one contribution is said in the singular", () => {
 
 test("busiest: the tower goes up on the way in, the count rises with it and never reads zero", () => {
   const model = busiestModel(sampleRecap);
-  expect(boxes(build("busiest", sampleRecap, 0), "record-tower")).toHaveLength(0);
-  const half = boxes(build("busiest", sampleRecap, 0.5), "record-tower").length;
-  expect(half).toBeLessThan(boxes(build("busiest", sampleRecap, 1), "record-tower").length);
+  expect(shapes(build("busiest", sampleRecap, 0), "record-tower")).toHaveLength(0);
+  const half = shapes(build("busiest", sampleRecap, 0.5), "record-tower").length;
+  expect(half).toBeLessThan(shapes(build("busiest", sampleRecap, 1), "record-tower").length);
   for (const progress of [0.1, 0.5, 0.9]) {
     const base = printed(boxes(build("busiest", sampleRecap, progress), "record-base"));
     expect(base).not.toContain("0");
@@ -607,11 +610,17 @@ test("busiest: the plate on the tower turns about the tower, and is back after 6
   expect(plate(10)?.yaw).not.toBe(plate(25)?.yaw);
   expect(plate(70)?.yaw).toBeCloseTo(plate(10)?.yaw ?? 0);
   // It stands over the tower's top tier: same middle on the ground, and above it.
-  const tiers = boxes(build("busiest", sampleRecap, 1, 10), "record-tower");
-  const highest = tiers.reduce((a, b) => (b.size[0] > 0.5 && b.at[2] > a.at[2] ? b : a));
+  const tower = shapes(build("busiest", sampleRecap, 1, 10), "record-tower");
+  const top = Math.max(...tower.flatMap((s) => s.faces.flat().map((p) => p[2])));
   const medal = plate(10);
   if (!medal) throw new Error("no plate");
-  expect(medal.at[2]).toBeGreaterThan(highest.at[2] + highest.size[2]);
+  expect(medal.at[2]).toBeGreaterThanOrEqual(top - 1e-9);
+  // Round the tower's own middle on the ground.
+  const middle = (medal.pivot ?? [0, 0]) as [number, number];
+  const feet = tower.flatMap((s) => s.faces.flat());
+  const cx = (Math.min(...feet.map((p) => p[0])) + Math.max(...feet.map((p) => p[0]))) / 2;
+  const cy = (Math.min(...feet.map((p) => p[1])) + Math.max(...feet.map((p) => p[1]))) / 2;
+  expect(Math.hypot(middle[0] - cx, middle[1] - cy)).toBeLessThan(0.05);
   expect(printed([medal])).toContain("#1");
 });
 
@@ -687,16 +696,21 @@ test("community: the observatory carries the stars, the sign says what they are 
   expect(text).toContain(`${countText(model.forks.value, false)} ${model.forks.label}`);
 });
 
-test("community: the dome is stepped and slit, and a telescope stands beside the hall", () => {
+test("community: a drum and a round dome on the hall, and a telescope stands beside it", () => {
   const all = build("community", sampleRecap);
-  const dome = boxes(all, "dome");
-  expect(dome).toHaveLength(5);
-  // Each step is narrower than the one under it, and carries the slit.
-  dome.forEach((step, i) => {
-    if (i > 0) expect(step.size[0]).toBeLessThan(dome[i - 1]?.size[0] ?? 0);
-    expect((step.decals ?? []).some((d) => d.fill === "#0d1117")).toBe(true);
+  const dome = shapes(all, "dome");
+  // The drum, its band of light, and the dome's rings.
+  expect(dome.length).toBeGreaterThanOrEqual(5);
+  const rings = dome.slice(2);
+  const tops = rings.map((ring) => Math.max(...ring.faces.flat().map((p) => p[2])));
+  // Each ring stands higher than the one under it, and the last closes to a point.
+  tops.forEach((top, i) => {
+    if (i > 0) expect(top).toBeGreaterThan(tops[i - 1] ?? 0);
   });
-  expect(boxes(all, "telescope")).toHaveLength(2);
+  const last = rings.at(-1);
+  expect(last?.faces.every((face) => face.length === 3)).toBe(true);
+  expect(shapes(all, "telescope")).toHaveLength(1);
+  expect(boxes(all, "telescope")).toHaveLength(1);
   expect(printed(boxes(all, "telescope"))).toEqual([]);
 });
 

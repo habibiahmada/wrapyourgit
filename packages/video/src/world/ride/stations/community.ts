@@ -1,19 +1,18 @@
 import { countText, skyModel } from "../../scenes/sky.model";
 import { TONE, toneOf } from "../palette";
+import { spot } from "../place";
 import type { Decal, Solid } from "../prims";
+import { frustum } from "../shapes";
 import { PLAZA } from "../track";
 import { NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
 
 /** Long enough for "about 12.9k" at a size that reads. */
 const HALL = { long: 6.4, deep: 2.8, tall: 2.2 };
-/** The dome's steps from the hall up: how wide each is and how tall. */
-const DOME = [
-  { wide: 2.7, tall: 0.42 },
-  { wide: 2.45, tall: 0.4 },
-  { wide: 2.05, tall: 0.36 },
-  { wide: 1.5, tall: 0.3 },
-  { wide: 0.85, tall: 0.22 },
-];
+/** The round drum on the hall's roof, and the dome on it: its radius and how many rings make it. */
+const DRUM = { r: 1.3, tall: 0.75 };
+const DOME = { r: 1.38, rings: 5 };
+/** Faces round the drum and the dome: round to the eye at the station's shot. */
+const ROUND = 18;
 /** More small stars than this and the sky above the dome stops reading as stars. */
 const SKY = 28;
 const STONE = toneOf("#4a535e");
@@ -89,28 +88,43 @@ export const community: Station = (ctx) => {
     }),
   );
   z += HALL.tall;
-  for (const step of DOME) {
+  // A drum on the roof with a band of light round it, and a dome of rings on that.
+  const roof = spot(c, yaw, 0, 0, z + drop);
+  out.push(
+    frustum(roof, { sides: ROUND, r: DRUM.r, h: DRUM.tall }, STONE, { tag: "dome", lit: true }),
+    frustum(
+      [roof[0], roof[1], roof[2] + DRUM.tall * 0.55],
+      { sides: ROUND, r: DRUM.r + 0.04, h: 0.12 },
+      GOLD,
+      { tag: "dome", lit: true },
+    ),
+  );
+  const base = roof[2] + DRUM.tall;
+  for (let k = 0; k < DOME.rings; k++) {
+    const a0 = (k / DOME.rings) * (Math.PI / 2);
+    const a1 = ((k + 1) / DOME.rings) * (Math.PI / 2);
     out.push(
-      part(c, yaw, 0, 0, z + drop, [step.wide, step.wide, step.tall], SHELL, {
-        tag: "dome",
-        lit: true,
-        // The slit the telescope looks through runs up every step, and over the top.
-        decals: fine
-          ? [
-              { on: "sides", rect: [0.42, 0, 0.58, 1], fill: "#0d1117" },
-              { on: "top", rect: [0, 0.42, 1, 0.58], fill: "#0d1117" },
-            ]
-          : [],
-      }),
+      frustum(
+        [roof[0], roof[1], base + Math.sin(a0) * DOME.r],
+        {
+          sides: ROUND,
+          r: Math.cos(a0) * DOME.r,
+          top: k === DOME.rings - 1 ? 0 : Math.cos(a1) * DOME.r,
+          h: (Math.sin(a1) - Math.sin(a0)) * DOME.r,
+        },
+        SHELL,
+        { tag: "dome", lit: true },
+      ),
     );
-    z += step.tall;
   }
   // A telescope on its stand beside the hall, turned to the sky over the dome.
   out.push(
-    part(c, yaw, HALL.long / 2 + 1.0, 0, PLAZA_TOP + drop, [0.12, 0.12, 0.9], TONE.mid, {
-      tag: "telescope",
-      edge: false,
-    }),
+    frustum(
+      spot(c, yaw, HALL.long / 2 + 1.0, 0, PLAZA_TOP + drop),
+      { sides: 8, r: 0.22, top: 0.07, h: 0.9 },
+      TONE.mid,
+      { tag: "telescope" },
+    ),
     part(
       c,
       yaw + 0.5,
@@ -147,7 +161,7 @@ export const community: Station = (ctx) => {
         yaw,
         Math.cos(angle) * reach,
         Math.sin(angle) * reach * 0.6,
-        z + (0.5 + ((i * 7) % count) * (1.8 / count) + drift) * up,
+        z + DRUM.tall + DOME.r * 0.5 + (0.5 + ((i * 7) % count) * (1.8 / count) + drift) * up,
         [0.22, 0.22, 0.22],
         i % 4 === 0 ? toneOf("#ffffff") : GOLD,
         {
