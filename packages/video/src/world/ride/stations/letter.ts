@@ -1,16 +1,7 @@
 import { LIT, TONE, toneOf } from "../palette";
 import type { Decal, Solid } from "../prims";
 import type { RideCamera } from "../project";
-import { PLAZA } from "../track";
-import {
-  NEAR_ENOUGH,
-  nameBoard,
-  PLAZA_TOP,
-  part,
-  plaza,
-  type Station,
-  type StationContext,
-} from "./kit";
+import { NEAR_ENOUGH, PLAZA_TOP, part, plaza, type Station, type StationContext } from "./kit";
 
 /** What the sign says. The letter's own words are on its sheet (RideStory), not on a block. */
 export const LETTER_TITLE = "A letter from Cell";
@@ -78,7 +69,6 @@ export function deskShot(ctx: StationContext): RideCamera {
 export const letter: Station = (ctx) => {
   const { c, yaw, build, stop } = ctx;
   const out: Solid[] = plaza(ctx);
-  out.push(...nameBoard(ctx, [LETTER_TITLE], { deep: PLAZA.deep, fit: true }));
   if (build <= 0) return out;
   const fine = ctx.overview < NEAR_ENOUGH;
   const far = -stop.side * 1.5;

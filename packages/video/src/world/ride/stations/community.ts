@@ -1,8 +1,7 @@
 import { countText, skyModel } from "../../scenes/sky.model";
 import { TONE, toneOf } from "../palette";
 import type { Decal, Solid } from "../prims";
-import { PLAZA } from "../track";
-import { NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { NEAR_ENOUGH, PLAZA_TOP, part, plaza, type Station } from "./kit";
 
 /** Long enough for "about 12.9k" at a size that reads. */
 const HALL = { long: 6.4, deep: 2.8, tall: 2.2 };
@@ -32,19 +31,6 @@ export const community: Station = (ctx) => {
   const fine = ctx.overview < NEAR_ENOUGH;
   const model = skyModel(data);
   const out: Solid[] = plaza(ctx);
-  out.push(
-    ...nameBoard(
-      ctx,
-      [
-        model.stars.label,
-        {
-          text: `${countText(model.forks.value, model.forks.estimated)} ${model.forks.label}`,
-          tall: 0.4,
-        },
-      ],
-      { deep: PLAZA.deep, fit: true, scale: 1.25 },
-    ),
-  );
   const landed = easeOut(build / 0.4);
   if (landed <= 0) return out;
   const drop = (1 - landed) * 5;

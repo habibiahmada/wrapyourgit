@@ -7,7 +7,6 @@ import { formatCount } from "../../../theme";
 import { buildCity } from "../../city";
 import { ARCHETYPE_NONE, archetypeModel } from "../../scenes/archetype.model";
 import { busiestModel } from "../../scenes/busiest.model";
-import { cityModel } from "../../scenes/city.model";
 import { closingModel } from "../../scenes/closing.model";
 import { firstDayModel } from "../../scenes/firstDay.model";
 import { gardenModel } from "../../scenes/garden.model";
@@ -74,8 +73,6 @@ test("languages: every tree's label and name are printed, in the model's words",
     expect(text).toContain(tree.label);
     expect(text).toContain(blockName(tree.name));
   }
-  expect(text).toContain(model.title);
-  if (model.otherNote) expect(text).toContain(model.otherNote);
 });
 
 test("languages: a block is as tall as its share says, at rest", () => {
@@ -132,7 +129,6 @@ test("languages: one language builds one block, none builds none and says so", (
   const none = gardenModel(emptyRecap);
   if (none.empty) {
     expect(boxes(empty, "language")).toHaveLength(0);
-    expect(printed(empty)).toContain(none.title);
     expect(boxes(empty, "covered").length).toBeGreaterThan(0);
   }
 });
@@ -224,7 +220,6 @@ test("projects: every stack's label and exact commits are printed at rest, and c
     expect(rest).toContain(clip(stack.label, 14));
     expect(rest).toContain(commitsText(stack.commits));
   }
-  expect(rest).toContain(model.title);
   const figure = commitsText(model.stacks[0]?.commits ?? 0);
   expect(printed(build("projects", sampleRecap, 0.3))).not.toContain(figure);
 });
@@ -244,14 +239,12 @@ test("projects: long names are cut, an empty shelf says so", () => {
   );
   for (const label of labels.filter((text) => !/ commits?$/.test(text)))
     expect(label.length).toBeLessThanOrEqual(14);
-  const none = projectsModel(emptyRecap);
   const empty = build("projects", {
     ...emptyRecap,
     repositories: { ...emptyRecap.repositories, top: [] },
   });
   expect(boxes(empty, "container")).toHaveLength(0);
   // The sign may break a long title over two rows.
-  expect(printed(empty).join(" ")).toContain(none.empty ? none.title : "No repository commits yet");
 });
 
 test("projects: no station names a repository the data hides", () => {
@@ -263,51 +256,12 @@ test("projects: no station names a repository the data hides", () => {
   expect(names).toEqual(model.stacks.map((stack) => clip(stack.label, 14)).sort());
 });
 
-test("hello prints the year and the login, and the scope line when the recap is public", () => {
-  const text = printed(build("hello", sampleRecap));
-  expect(text).toContain("2026");
-  expect(text).toContain(`@${sampleRecap.profile.login}`);
-  const open = printed(
-    build("hello", { ...sampleRecap, meta: { ...sampleRecap.meta, scope: "public" } }),
-  );
-  expect(open.join(" ")).toContain("Public GitHub activity only");
-});
-
-test("hello breaks a long login over rows instead of printing it small", () => {
-  const login = `@${busyRecap.profile.login}`;
-  const text = [...new Set(printed(build("hello", busyRecap)))];
-  const rows = text.filter((line) => line !== String(busyRecap.meta.year));
-  expect(rows.length).toBeGreaterThan(1);
-  expect(rows.join("")).toBe(login);
-  for (const row of rows) expect(row.length).toBeLessThanOrEqual(20);
-});
-
-test("city prints the model's headline, the exact total and the legend of a year still running", () => {
-  const model = cityModel(sampleRecap);
-  const text = printed(build("city", sampleRecap));
-  // The billboard may break a long line over rows, and prints each row on both of its faces.
-  const rows = (lines: string[]) => [...new Set(lines)].join(" ");
-  expect(rows(text)).toContain(model.headline);
-  expect(text).toContain(formatCount(model.total));
-  const running: RecapData = {
-    ...sampleRecap,
-    meta: { ...sampleRecap.meta, isFinal: false, periodEnd: "2026-11-09" },
-  };
-  expect(rows(printed(build("city", running)))).toContain(cityModel(running).legend ?? "");
-});
-
-test("city's billboard is only there for the overview", () => {
-  expect(build("city", sampleRecap, 1, 10, 0)).toEqual([]);
-  expect(build("city", sampleRecap, 1, 10, 1).length).toBeGreaterThan(0);
-});
-
-test("city's billboard is lowered in as the overview settles, not put there all at once", () => {
-  const foot = (overview: number) =>
-    Math.min(...boxes(build("city", sampleRecap, 1, 10, overview), "board").map((b) => b.at[2]));
-  // While the camera is still near the train there is nothing: a billboard that size would fill the frame.
-  expect(build("city", sampleRecap, 1, 10, 0.3)).toEqual([]);
-  expect(foot(0.6)).toBeGreaterThan(foot(1) + 10);
-  expect(foot(0.95)).toBeGreaterThan(foot(1));
+test("hello and the city overview build nothing: their words are the stop's headline", () => {
+  // ADR-0040: the year, the login and the year's total are said over the scene, not on boards.
+  for (const overview of [0, 0.6, 1]) {
+    expect(build("hello", sampleRecap, 1, 10, overview)).toEqual([]);
+    expect(build("city", sampleRecap, 1, 10, overview)).toEqual([]);
+  }
 });
 
 test("a town lays no avenue of its own: the land's avenue runs through it", () => {
@@ -403,12 +357,11 @@ test("a station at rest is the same 60 frames later, and still moving in between
   expect(build("closing", sampleRecap, 1, 10)).not.toEqual(build("closing", sampleRecap, 1, 25));
 });
 
-test("first-day: the flag carries the date and the weekday, the sign the title", () => {
+test("first-day: the flag carries the date and the weekday", () => {
   const model = firstDayModel(sampleRecap);
   if (!model) throw new Error("the sample has a first day");
   const all = build("first-day", sampleRecap);
   expect(printed(boxes(all, "flag"))).toEqual(expect.arrayContaining([model.date, model.weekday]));
-  expect(printed(all)).toContain("First square");
   expect(boxes(all, "first-square")).toHaveLength(1);
 });
 
@@ -463,7 +416,6 @@ test("first-day: a year with no contributions has a wall of empty days, no flag 
   expect(firstDayModel(emptyRecap)).toBeNull();
   expect(boxes(all, "flag")).toHaveLength(0);
   expect(firstWeeks(emptyRecap).every((cell) => cell.state === "empty")).toBe(true);
-  expect(printed(all).join(" ")).toContain("A blank graph: no contributions this year");
 });
 
 test("the stations' fittings: a siding and couplings, a yard, a stepped fulcrum and spare weights", () => {
@@ -494,10 +446,9 @@ const withPrivate = (privateCount: RecapData["contributions"]["privateCount"]): 
   contributions: { ...sampleRecap.contributions, privateCount },
 });
 
-test("private: the vault carries the count, the sign the model's phrase, and nothing is named", () => {
+test("private: the vault carries the count, and nothing is named", () => {
   const all = build("private", sampleRecap);
   expect(printed(boxes(all, "vault"))).toContain("210");
-  expect(printed(all).join(" ")).toContain("private contributions, counted");
   const text = printed(all).join(" ");
   for (const repo of sampleRecap.repositories.top) {
     for (const part of repo.nameWithOwner.split("/")) expect(text).not.toContain(part);
@@ -534,11 +485,9 @@ test("private: an estimated count says about", () => {
 
 test("private: none and unavailable print their own words and no figure, never a zero", () => {
   const none = printed(build("private", withPrivate({ status: "ok", value: 0, estimated: false })));
-  expect(none.join(" ")).toContain("Nothing private this year");
   const unread = printed(
     build("private", withPrivate({ status: "unavailable", reason: "not granted" })),
   );
-  expect(unread.join(" ")).toContain("Private contributions couldn't be read");
   for (const text of [...none, ...unread]) expect(text).not.toMatch(/\d/);
 });
 
@@ -546,7 +495,6 @@ test("private: a count not shared publicly says so, never that there was nothing
   const text = printed(
     build("private", withPrivate({ status: "unavailable", reason: NOT_SHARED_PUBLICLY })),
   ).join(" ");
-  expect(text).toContain("Private work isn't shown publicly");
   expect(text).not.toContain("Nothing private");
   expect(text).not.toContain("couldn't be read");
 });
@@ -560,17 +508,14 @@ test("private: the count rises as the vault lands and never reads zero", () => {
   expect(boxes(build("private", sampleRecap, 0), "vault")).toHaveLength(0);
 });
 
-test("busiest: the base carries the count, the sign the day, the calendar its month and number", () => {
+test("busiest: the base carries the count, the calendar its month and number", () => {
   const model = busiestModel(sampleRecap);
   if (!model) throw new Error("the sample has a busiest day");
   const all = build("busiest", sampleRecap);
   const base = printed(boxes(all, "record-base"));
   expect(base).toContain(formatCount(model.count));
   expect(base).toContain("contributions");
-  const text = printed(all);
-  expect(text).toContain(model.headline);
-  expect(text).toContain(`${model.weekday}, ${model.date}`);
-  // The page says the same day as the sign: its month in capitals, its number large.
+  // The page says the busiest day: its month in capitals, its number large.
   const [month = "", day = ""] = model.date.split(" ");
   const page = printed(boxes(all, "calendar"));
   expect(page).toContain(month.toUpperCase());
@@ -624,7 +569,6 @@ test("rhythm: seven wagons, Sunday to Saturday, each with its day and its count"
     );
   });
   // The sign may break the title over two rows.
-  expect(printed(build("rhythm", sampleRecap)).join(" ")).toContain(model.title);
 });
 
 test("rhythm: cargo is as tall as the weekday's share of the busiest, and a day with nothing has none", () => {
@@ -664,11 +608,9 @@ test("rhythm: counts rise as the wagons land, and a year with nothing says so", 
   const top = formatCount(model.busiest?.count ?? 0);
   expect(boxes(build("rhythm", sampleRecap, 0), "wagon")).toHaveLength(0);
   expect(printed(build("rhythm", sampleRecap, 0.6))).not.toContain(top);
-  const none = rhythmModel(emptyRecap);
   const empty = build("rhythm", emptyRecap);
   expect(boxes(empty, "wagon")).toHaveLength(7);
   expect(boxes(empty, "cargo")).toHaveLength(0);
-  expect(printed(empty).join(" ")).toContain(none.caption);
 });
 
 const withCommunity = (community: Partial<RecapData["community"]>): RecapData => ({
@@ -676,13 +618,10 @@ const withCommunity = (community: Partial<RecapData["community"]>): RecapData =>
   community: { ...sampleRecap.community, ...community },
 });
 
-test("community: the observatory carries the stars, the sign says what they are and the forks", () => {
+test("community: the observatory carries the stars", () => {
   const model = skyModel(sampleRecap);
   const all = build("community", sampleRecap);
   expect(printed(boxes(all, "observatory"))).toContain(countText(model.stars.value, false));
-  const text = printed(all).join(" ");
-  expect(text).toContain(model.stars.label);
-  expect(text).toContain(`${countText(model.forks.value, false)} ${model.forks.label}`);
 });
 
 test("community: the dome is stepped and slit, and a telescope stands beside the hall", () => {
@@ -709,12 +648,9 @@ test("community: no stars is said in words, with no figure on the observatory an
   const all = build("community", none);
   expect(printed(boxes(all, "observatory"))).toEqual([]);
   expect(boxes(all, "star")).toHaveLength(0);
-  expect(printed(all).join(" ")).toContain("No stars this year");
 });
 
 test("community: a total is never passed off as this year's gain, and an estimate says about", () => {
-  const totals = withCommunity({ starsGained: { status: "unavailable", reason: "no history" } });
-  expect(printed(build("community", totals)).join(" ")).toContain("stars on your repositories");
   const rough = withCommunity({ starsGained: { status: "ok", value: 12_900, estimated: true } });
   expect(printed(boxes(build("community", rough), "observatory"))).toContain(
     countText(12_900, true),
@@ -973,7 +909,7 @@ const noLastYear: RecapData = {
   previousYear: { status: "unavailable", reason: "not fetched" },
 };
 
-test("versus: each weight carries its year and its exact value, the sign the change and the span", () => {
+test("versus: each weight carries its year and its exact value", () => {
   const model = seesawModel(sampleRecap);
   if ("unavailable" in model) throw new Error("the sample has a last year");
   const all = build("versus", sampleRecap);
@@ -987,12 +923,6 @@ test("versus: each weight carries its year and its exact value, the sign the cha
       formatCount(model.current.value),
     ]),
   );
-  const sign = printed(all).join(" ");
-  expect(printed(all)).toContain("Contributions, year over year");
-  // One row each, so the sign stays lower than the beam.
-  expect(printed(all)).toContain(model.span);
-  expect(sign).toContain(model.change);
-  for (const piece of model.span.split(" ")) expect(sign).toContain(piece);
 });
 
 test("versus: the heavier year's pan hangs lower and its weight is taller", () => {
@@ -1029,7 +959,6 @@ test("versus: last year unread is a covered weight with no figure, never a zero"
     expect.arrayContaining([String(model.current.year), formatCount(model.current.value)]),
   );
   // The sign may break the line over two rows, and prints each row on both of its faces.
-  expect([...new Set(printed(all))].join(" ")).toContain("Last year couldn't be read from GitHub");
   expect(printed(all)).not.toContain("0");
   // Nothing to weigh against: the beam stays level.
   const beam = boxes(all, "beam").map((b) => b.at[2]);

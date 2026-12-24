@@ -2,8 +2,7 @@ import { formatCount } from "../../../theme";
 import { busiestModel } from "../../scenes/busiest.model";
 import { LIT, TONE, toneOf } from "../palette";
 import type { Decal, Solid } from "../prims";
-import { PLAZA } from "../track";
-import { nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { PLAZA_TOP, part, plaza, type Station } from "./kit";
 
 const BASE = { long: 5.2, deep: 2.6, tall: 2.1 };
 /** Where the tower and the calendar stand on the base, along the rail from its middle. */
@@ -58,13 +57,6 @@ export const busiest: Station = (ctx) => {
   const model = busiestModel(data);
   const out: Solid[] = plaza(ctx);
   if (!model) return out;
-  out.push(
-    ...nameBoard(ctx, [model.headline, `${model.weekday}, ${model.date}`], {
-      deep: PLAZA.deep,
-      fit: true,
-      scale: 1.3,
-    }),
-  );
   const down = easeOut(build / 0.3);
   if (down <= 0) return out;
 

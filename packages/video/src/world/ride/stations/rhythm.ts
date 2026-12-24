@@ -2,7 +2,7 @@ import { formatCount } from "../../../theme";
 import { rhythmModel } from "../../scenes/rhythm.model";
 import { GREENS, LIT, TONE, toneOf } from "../palette";
 import type { Decal, FaceText, Solid } from "../prims";
-import { NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station, trackPaint } from "./kit";
+import { NEAR_ENOUGH, PLAZA_TOP, part, plaza, type Station, trackPaint } from "./kit";
 
 /** A wagon: how long it stands on the siding, and its body. */
 const PITCH = 2.15;
@@ -28,14 +28,6 @@ export const rhythm: Station = (ctx) => {
   const long = (row ? 7 : 4) * PITCH + 0.9;
   const deep = row ? 4.8 : 6.6;
   const out: Solid[] = plaza(ctx, long, deep);
-  out.push(
-    ...nameBoard(
-      ctx,
-      // The title alone when the wagons say the rest; the model's caption when they are all empty.
-      model.busiest ? [model.title] : [model.title, model.caption],
-      { deep, fit: true },
-    ),
-  );
 
   const fine = ctx.overview < NEAR_ENOUGH;
   // The siding itself: a length of track under each row of wagons.
