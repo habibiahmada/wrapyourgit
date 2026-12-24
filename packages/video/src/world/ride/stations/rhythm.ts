@@ -3,6 +3,7 @@ import { rhythmModel } from "../../scenes/rhythm.model";
 import { GREENS, LIT, TONE, toneOf } from "../palette";
 import type { Decal, FaceText, Solid } from "../prims";
 import { NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station, trackPaint } from "./kit";
+import { SIGNS } from "./signs";
 
 /** A wagon: how long it stands on the siding, and its body. */
 const PITCH = 2.15;
@@ -33,7 +34,7 @@ export const rhythm: Station = (ctx) => {
       ctx,
       // The title alone when the wagons say the rest; the model's caption when they are all empty.
       model.busiest ? [model.title] : [model.title, model.caption],
-      { deep, fit: true },
+      { deep, fit: true, style: SIGNS.rhythm },
     ),
   );
 

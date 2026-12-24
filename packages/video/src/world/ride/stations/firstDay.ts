@@ -6,6 +6,7 @@ import type { Decal, FaceText, Solid } from "../prims";
 import { frustum } from "../shapes";
 import { PLAZA } from "../track";
 import { NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { SIGNS } from "./signs";
 
 /** Whether the cells are laid right to left on the face toward the rail, so weeks read left to right on screen. */
 const FLIP_NEAR = false;
@@ -150,6 +151,7 @@ export const firstDay: Station = (ctx) => {
         deep: PLAZA.deep,
         fit: true,
         wide: 4.6,
+        style: SIGNS.firstDay,
       }),
     );
     return out;
@@ -192,6 +194,13 @@ export const firstDay: Station = (ctx) => {
       ),
     );
   }
-  out.push(...nameBoard(ctx, ["First square"], { deep: PLAZA.deep, fit: true, scale: 1.2 }));
+  out.push(
+    ...nameBoard(ctx, ["First square"], {
+      deep: PLAZA.deep,
+      fit: true,
+      scale: 1.2,
+      style: SIGNS.firstDay,
+    }),
+  );
   return out;
 };

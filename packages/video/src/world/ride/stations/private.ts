@@ -4,6 +4,7 @@ import { TONE, toneOf } from "../palette";
 import type { Decal, FaceText, Solid } from "../prims";
 import { PLAZA } from "../track";
 import { NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { SIGNS } from "./signs";
 
 const IRON = toneOf("#3b424c");
 const BRASS = "#c9a24b";
@@ -62,7 +63,7 @@ export const privateVault: Station = (ctx) => {
         : model.kind === "not-shared"
           ? "Private work isn't shown publicly"
           : "Private contributions couldn't be read";
-  out.push(...nameBoard(ctx, [sign], { deep: PLAZA.deep, fit: true }));
+  out.push(...nameBoard(ctx, [sign], { deep: PLAZA.deep, fit: true, style: SIGNS.private }));
   const landed = easeOut(build / 0.7);
   if (landed <= 0) return out;
 

@@ -4,6 +4,7 @@ import { GREENS, LIT, TONE, toneOf } from "../palette";
 import type { Decal, FaceText, Solid } from "../prims";
 import { PLAZA } from "../track";
 import { board, NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { SIGNS } from "./signs";
 
 /** How far each pan's middle is from the fulcrum, along the rail. */
 const ARM = 2.05;
@@ -51,7 +52,7 @@ export const versus: Station = (ctx) => {
         : ["Year over year", { text: "Last year couldn't be read from GitHub", tall: 0.4 }],
       // Wide enough for each line on one row: two rows stand lower than the beam, so the seesaw
       // shows over the sign.
-      { deep: PLAZA.deep, fit: true, wide: SIGN_WIDE, scale: 1.25 },
+      { deep: PLAZA.deep, fit: true, wide: SIGN_WIDE, scale: 1.25, style: SIGNS.versus },
     ),
   );
   // What the weighing says, on a board held over the seesaw like a scale's readout. It is the
