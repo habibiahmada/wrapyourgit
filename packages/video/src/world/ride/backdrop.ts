@@ -6,7 +6,7 @@
 import { random } from "remotion";
 import type { City } from "../city";
 import { bearingX, horizonY, skyline } from "./horizon";
-import { CLIFF, DUSK, duskAt, GROUND, HAZE, LAND, mixHex, SKY } from "./palette";
+import { CLIFF, DUSK, duskAt, GROUND, HAZE, LAND, LAND_EDGE, mixHex, RIM, SKY } from "./palette";
 import type { Prim } from "./prims";
 import { type Frame, NEAR, projector, type RideCamera, type V3 } from "./project";
 import { at, railEnd } from "./track";
@@ -135,11 +135,14 @@ const REACH = 27;
 /** How thick the island is at its edge. */
 const THICK = 2.4;
 
-/** The plots of land the year stands on: every one whose middle is within reach of the rail. */
-function plots(weeks: number): Set<string> {
+/**
+ * The plots of land the year stands on: every one whose middle is within reach of the rail, with
+ * how far toward the edge it lies, 0 beside the rail to 1 at the reach.
+ */
+function plots(weeks: number): Map<string, number> {
   const kept = lands.get(weeks);
   if (kept) return kept;
-  const found = new Set<string>();
+  const found = new Map<string, number>();
   const span = Math.ceil(REACH / PLOT);
   for (let s = -6; s <= railEnd(weeks) + 6; s += 3) {
     const [x, y] = at(s, 0);
@@ -147,17 +150,33 @@ function plots(weeks: number): Set<string> {
     const cj = Math.floor(y / PLOT);
     for (let i = ci - span; i <= ci + span; i++) {
       for (let j = cj - span; j <= cj + span; j++) {
-        if (Math.hypot((i + 0.5) * PLOT - x, (j + 0.5) * PLOT - y) <= REACH) found.add(`${i},${j}`);
+        const d = Math.hypot((i + 0.5) * PLOT - x, (j + 0.5) * PLOT - y);
+        if (d > REACH) continue;
+        const key = `${i},${j}`;
+        found.set(key, Math.min(found.get(key) ?? 1, Math.max(0, (d - PLOT) / (REACH - PLOT))));
       }
     }
   }
   lands.set(weeks, found);
   return found;
 }
-const lands = new Map<number, Set<string>>();
+const lands = new Map<number, Map<string, number>>();
+
+/** The camera height over which the checker is gone: from up there it read as a game board (#331). */
+const CHECKER_GONE = 24;
 
 /**
- * The land as flat primitives: its sides first, then its plots in a checker of two tones, so a
+ * A plot's colour: a checker of two tones on the ride, so the ground reads as ground, fading to
+ * one tone as the camera climbs, and darker toward the island's edge (`edge` 0 to 1).
+ */
+export function landTone(edge: number, parity: 0 | 1, height: number): string {
+  const checker = Math.max(0, Math.min(1, 1 - (height - 4) / (CHECKER_GONE - 4)));
+  const flat = mixHex(LAND[parity], mixHex(LAND[0], LAND[1], 0.5), 1 - checker);
+  return mixHex(flat, LAND_EDGE, Math.min(1, edge) ** 1.4 * 0.85);
+}
+
+/**
+ * The land as flat primitives: its sides first, then its plots (landTone), so a
  * far side is covered by the plots in front of it. A plot is cut at the lens instead of dropped:
  * the camera rides low over the one it is on.
  */
@@ -187,7 +206,7 @@ function island(cam: RideCamera, frame: Frame, city: City): Prim[] {
     if (Math.max(...ys) < 0 || Math.min(...ys) > frame.height) return null;
     return { kind: "poly", pts, fill, stroke: null, depth: 0 };
   };
-  for (const key of land) {
+  for (const [key, edge] of land) {
     const [i = 0, j = 0] = key.split(",").map(Number);
     const x0 = i * PLOT;
     const y0 = j * PLOT;
@@ -200,7 +219,7 @@ function island(cam: RideCamera, frame: Frame, city: City): Prim[] {
         [x1, y1, -0.02],
         [x0, y1, -0.02],
       ],
-      LAND[(((i + j) % 2) + 2) % 2] ?? LAND[0],
+      landTone(edge, (((i + j) % 2) + 2) % 2 === 0 ? 0 : 1, cam.pos[2]),
     );
     if (top) tops.push(top);
     // A side wherever the next plot over is not land, with a lit line along its top.
@@ -228,7 +247,7 @@ function island(cam: RideCamera, frame: Frame, city: City): Prim[] {
           [b[0], b[1], -0.2],
           [a[0], a[1], -0.2],
         ],
-        "#26a641",
+        RIM,
       );
       if (wall) sides.push(wall);
       if (rim) sides.push(rim);
