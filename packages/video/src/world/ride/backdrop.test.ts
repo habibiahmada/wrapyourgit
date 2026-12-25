@@ -1,14 +1,23 @@
 import { expect, test } from "bun:test";
 import { sampleRecap } from "../../fixtures/sample-recap";
 import { buildCity } from "../city";
-import { backdrop } from "./backdrop";
+import { backdrop, landTone } from "./backdrop";
 import { horizonY } from "./horizon";
-import { CLIFF, GROUND, LAND, SKY } from "./palette";
+import { CLIFF, GROUND, LAND, RIM, SKY } from "./palette";
 import type { RideCamera } from "./project";
 
 const f = { width: 1920, height: 1080 };
 const level: RideCamera = { pos: [0, 0, 2], look: [10, 0, 2], fov: 50 };
 const city = buildCity(sampleRecap);
+
+/** WCAG relative luminance of a #rrggbb colour. */
+function luminance(hex: string): number {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => {
+    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
 
 const ys = (pts: [number, number][]) => pts.map(([, y]) => y);
 const xs = (pts: [number, number][]) => pts.map(([x]) => x);
@@ -64,26 +73,47 @@ test("the skyline stands on the horizon", () => {
   }
 });
 
-test("the land is an island of plots in two tones, with sides where it ends", () => {
-  // From high over the rail's start, looking down: plots of both tones, and the island's edge.
+/** The island's plots: everything painted after its last side. */
+function landTops(prims: ReturnType<typeof backdrop>) {
+  const lastSide = prims.findLastIndex(
+    (p) => p.kind === "poly" && (p.fill === CLIFF || p.fill === RIM),
+  );
+  return { lastSide, tops: prims.slice(lastSide + 1).filter((p) => p.kind === "poly") };
+}
+
+test("the land is an island of plots, with sides where it ends", () => {
+  // From high over the rail's start, looking down: plots, and the island's edge.
   const high: RideCamera = { pos: [-60, -60, 70], look: [10, 0, 0], fov: 40 };
   const prims = backdrop(high, f, city, 0);
   const fills = (colour: string) => prims.filter((p) => p.kind === "poly" && p.fill === colour);
-  expect(fills(LAND[0]).length).toBeGreaterThan(5);
-  expect(fills(LAND[1]).length).toBeGreaterThan(5);
   expect(fills(CLIFF).length).toBeGreaterThan(0);
   // The sides are painted before the plots, so a far side is covered by the land before it.
-  const firstTop = prims.findIndex((p) => p.kind === "poly" && p.fill === LAND[0]);
-  const lastSide = prims.findLastIndex((p) => p.kind === "poly" && p.fill === CLIFF);
-  expect(lastSide).toBeLessThan(firstTop);
+  const { lastSide, tops } = landTops(prims);
+  expect(lastSide).toBeGreaterThan(0);
+  expect(tops.length).toBeGreaterThan(10);
+});
+
+test("on the ride the plots are a checker, so the ground reads as ground", () => {
+  expect(landTone(0, 0, 2)).toBe(LAND[0]);
+  expect(landTone(0, 1, 2)).toBe(LAND[1]);
+});
+
+test("from high above the checker is gone, and the land darkens toward its edge (#331)", () => {
+  expect(landTone(0, 0, 60)).toBe(landTone(0, 1, 60));
+  for (const height of [2, 60]) {
+    expect(luminance(landTone(1, 0, height))).toBeLessThan(luminance(landTone(0, 0, height)) * 0.7);
+    expect(luminance(landTone(0.5, 0, height))).toBeLessThan(luminance(landTone(0, 0, height)));
+  }
+});
+
+test("the island's rim is quiet, not a lit line round a game board (#331)", () => {
+  expect(luminance(RIM)).toBeLessThan(luminance(LAND[1]) * 1.5);
 });
 
 test("a plot the camera rides low over is cut at the lens, not dropped", () => {
   // Low over the land, looking ahead: the plot under the camera still reaches the frame's foot.
   const low: RideCamera = { pos: [20, 0, 2.4], look: [30, 0, 1], fov: 56 };
-  const tops = backdrop(low, f, city, 0).filter(
-    (p) => p.kind === "poly" && (p.fill === LAND[0] || p.fill === LAND[1]),
-  );
+  const { tops } = landTops(backdrop(low, f, city, 0));
   const lowest = Math.max(...tops.flatMap((p) => (p.kind === "poly" ? ys(p.pts) : [])));
   expect(lowest).toBeGreaterThanOrEqual(f.height);
 });

@@ -108,10 +108,12 @@ test("from high over the year a town keeps what can be seen and sheds its fine p
     expect(far).toHaveLength(near.filter((b) => !trunk(b)).length);
     expect(far.some(trunk)).toBe(false);
     expect(count(far)).toBeLessThan(count(near) / 3);
-    // Halfway up, some windows are still lit: they go out a few at a time.
+    // The single panes give way to a lit strip a floor, a few at a time, so from high over the
+    // year the town is still lit at night (#331).
     expect(panes(drawn(kind, 0.5).town)).toBeGreaterThan(0);
     expect(panes(drawn(kind, 0.5).town)).toBeLessThan(panes(near));
-    expect(panes(far)).toBe(0);
+    expect(panes(far)).toBeGreaterThan(0);
+    expect(panes(far)).toBeLessThan(panes(near) / 3);
   }
 });
 
