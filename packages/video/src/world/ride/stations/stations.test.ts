@@ -315,6 +315,19 @@ test("city's billboard is lowered in as the overview settles, not put there all 
   expect(foot(0.95)).toBeGreaterThan(foot(1));
 });
 
+test("city's total stands as a monument: on a solid plinth over a broad step, not on posts (#331)", () => {
+  const solids = build("city", sampleRecap, 1, 10, 1);
+  const [face] = boxes(solids, "board");
+  if (!face) throw new Error("the billboard is drawn");
+  const wide = Math.max(face.size[0], face.size[1]);
+  const plinth = boxes(solids, "board-post");
+  expect(plinth).toHaveLength(1);
+  expect(Math.max(plinth[0]?.size[0] ?? 0, plinth[0]?.size[1] ?? 0)).toBeGreaterThanOrEqual(wide);
+  const step = boxes(solids, "sign-dress");
+  expect(step.length).toBeGreaterThan(0);
+  expect(Math.max(...step.map((b) => Math.max(b.size[0], b.size[1])))).toBeGreaterThan(wide);
+});
+
 test("a town lays no avenue of its own: the land's avenue runs through it", () => {
   const roads = boxes(build("busiest", sampleRecap), "scenery").filter(
     (b) => b.size[0] > 10 && Math.abs(b.size[1] - 1.5) < 0.01 && b.size[2] < 0.05,
