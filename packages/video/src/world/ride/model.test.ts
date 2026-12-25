@@ -453,7 +453,8 @@ test("the next station's words are whole again once the train has come down to i
   const i = m.stops.findIndex((stop) => stop.kind === "city");
   const { objects } = rideFrame(m, sampleRecap, m.timeline.stopFrames[i + 1] ?? 0, f, 30);
   const whole = objects.filter(
-    (s) => s.kind === "box" && s.tag === "board" && (s.texts ?? []).every((t) => (t.alpha ?? 1) === 1),
+    (s) =>
+      s.kind === "box" && s.tag === "board" && (s.texts ?? []).every((t) => (t.alpha ?? 1) === 1),
   );
   expect(whole.length).toBeGreaterThan(0);
 });
