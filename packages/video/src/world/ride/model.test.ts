@@ -444,17 +444,16 @@ test("at the overview only the year's total is printed: the small signs' words h
     s.kind === "box" ? (s.texts ?? []).filter((t) => (t.alpha ?? 1) > 0.05).map((t) => t.text) : [],
   );
   expect(loud).toContain("contributions");
-  expect(loud.length).toBeLessThanOrEqual(6);
+  // The billboard's words, on its front and its back, and nothing else.
+  expect(new Set(loud)).toEqual(new Set(["This year you", "made", "1,284", "contributions"]));
 });
 
-test("the small signs' words are back once the train has left the overview (#331)", () => {
+test("the next station's words are whole again once the train has come down to it (#331)", () => {
   const m = buildRide(sampleRecap, f, "video", 30);
   const i = m.stops.findIndex((stop) => stop.kind === "city");
-  const left = (m.timeline.stopFrames[i] ?? 0) + m.timeline.holdFrames;
-  const frame = Math.round((left + (m.timeline.stopFrames[i + 1] ?? 0)) / 2);
-  const { objects } = rideFrame(m, sampleRecap, frame, f, 30);
-  const full = objects.filter(
-    (s) => s.kind === "box" && s.tag === "gate-sign" && (s.texts ?? []).some((t) => (t.alpha ?? 1) === 1),
+  const { objects } = rideFrame(m, sampleRecap, m.timeline.stopFrames[i + 1] ?? 0, f, 30);
+  const whole = objects.filter(
+    (s) => s.kind === "box" && s.tag === "board" && (s.texts ?? []).every((t) => (t.alpha ?? 1) === 1),
   );
-  expect(full.length).toBeGreaterThan(0);
+  expect(whole.length).toBeGreaterThan(0);
 });
