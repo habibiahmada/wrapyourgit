@@ -47,6 +47,13 @@ export const SHOTS = {
 const CELL_SEAT = -0.35;
 const CITY_FOV = 34;
 const CITY_MARGIN = 0.06;
+/**
+ * How high the overview camera sits for each unit it stands back. A tall frame has height to
+ * spare and too little width: at the wide frame's pitch the year was a low band with a third of
+ * empty sky over it, so it looks down more steeply (#331). A square frame keeps the wide pitch:
+ * any steeper and the total's smallest line is too small to read.
+ */
+const CITY_PITCH = { portrait: 1.15, compact: 0.75, landscape: 0.75 } as const;
 /** The frame height the shots' lenses are written for (16:9). */
 const REFERENCE_HEIGHT = 1080;
 
@@ -186,7 +193,7 @@ function fitCityPose(end: number, frame: Frame): Pose {
     heading: 0,
     theta: OVERVIEW_THETA[layout],
     radius: 30,
-    height: 30 * 0.75,
+    height: 30 * CITY_PITCH[layout],
     fov: CITY_FOV,
     look: middle,
     ride: 0,
@@ -204,7 +211,7 @@ function fitCityPose(end: number, frame: Frame): Pose {
   for (let s = 0; s <= end; s += 4) points.push(at(s, 11), at(s, -11));
   while (!points.every(inside) && pose.radius < 600) {
     pose.radius *= 1.04;
-    pose.height = pose.radius * 0.75;
+    pose.height = pose.radius * CITY_PITCH[layout];
   }
   // The billboard stands tall behind the ground, so a camera aimed at the ground's middle has
   // the picture high in the frame with nothing under it. Aim at the middle of what is on screen
@@ -235,7 +242,10 @@ function fitCityPose(end: number, frame: Frame): Pose {
     } else if (Math.abs(offX) > 0.006) {
       move(0, offX < 0 ? step : -step);
     } else {
-      const closer = { radius: pose.radius / 1.015, height: (pose.radius / 1.015) * 0.75 };
+      const closer = {
+        radius: pose.radius / 1.015,
+        height: (pose.radius / 1.015) * CITY_PITCH[layout],
+      };
       const kept = { radius: pose.radius, height: pose.height };
       Object.assign(pose, closer);
       if (!points.every(inside)) {
