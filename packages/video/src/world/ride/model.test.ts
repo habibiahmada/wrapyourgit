@@ -435,3 +435,26 @@ test("the web story reads the letter on one stop, scrolled where the reader puts
   const at = video.timeline.stopFrames[first] ?? 0;
   expect(letterBeat(video, at, 3).sheet?.scroll).toBe(0);
 });
+
+test("at the overview only the year's total is printed: the small signs' words have faded (#331)", () => {
+  const m = buildRide(sampleRecap, f, "video", 30);
+  const i = m.stops.findIndex((stop) => stop.kind === "city");
+  const { objects } = rideFrame(m, sampleRecap, m.timeline.stopFrames[i] ?? 0, f, 30);
+  const loud = objects.flatMap((s) =>
+    s.kind === "box" ? (s.texts ?? []).filter((t) => (t.alpha ?? 1) > 0.05).map((t) => t.text) : [],
+  );
+  expect(loud).toContain("contributions");
+  expect(loud.length).toBeLessThanOrEqual(6);
+});
+
+test("the small signs' words are back once the train has left the overview (#331)", () => {
+  const m = buildRide(sampleRecap, f, "video", 30);
+  const i = m.stops.findIndex((stop) => stop.kind === "city");
+  const left = (m.timeline.stopFrames[i] ?? 0) + m.timeline.holdFrames;
+  const frame = Math.round((left + (m.timeline.stopFrames[i + 1] ?? 0)) / 2);
+  const { objects } = rideFrame(m, sampleRecap, frame, f, 30);
+  const full = objects.filter(
+    (s) => s.kind === "box" && s.tag === "gate-sign" && (s.texts ?? []).some((t) => (t.alpha ?? 1) === 1),
+  );
+  expect(full.length).toBeGreaterThan(0);
+});
