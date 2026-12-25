@@ -80,16 +80,16 @@ export const GROUND = "#1a1736";
  * enough at dusk for a shadow to read on it.
  */
 export const LAND = ["#213a2b", "#264231"] as const;
-/** The land at the island's edge: it darkens toward the night round it, so it has no hard rim (#331). */
-export const LAND_EDGE = "#121a1f";
+/** The land at the island's edge: the night round it, so the island melts into it (#331). */
+export const LAND_EDGE = "#1b1a37";
 /** The colour of a cast shadow, laid over what it falls on at `SHADOW_ALPHA`. */
 export const SHADOW = "#040a26";
 export const SHADOW_ALPHA = 0.66;
 /** A lit window's colour: a decal in it glows (prims.ts). */
 export const LAMP_LIGHT = "#ffd866";
 /** The island's side, and the lit line along its top edge. */
-export const CLIFF = "#0c1510";
-export const RIM = "#1a3324";
+export const CLIFF = "#131229";
+export const RIM = "#1d1c3b";
 export const LIT = "#39d353";
 export const INK = "#0d1117";
 export const GREENS = ["#0e4429", "#006d32", "#26a641", "#39d353"] as const;

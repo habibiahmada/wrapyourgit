@@ -172,7 +172,7 @@ const CHECKER_GONE = 24;
 export function landTone(edge: number, parity: 0 | 1, height: number): string {
   const checker = Math.max(0, Math.min(1, 1 - (height - 4) / (CHECKER_GONE - 4)));
   const flat = mixHex(LAND[parity], mixHex(LAND[0], LAND[1], 0.5), 1 - checker);
-  return mixHex(flat, LAND_EDGE, Math.min(1, edge) ** 1.4 * 0.85);
+  return mixHex(flat, LAND_EDGE, Math.min(1, edge) ** 1.3 * 0.92);
 }
 
 /**
