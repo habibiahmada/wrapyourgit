@@ -18,8 +18,7 @@ export const metric = <T extends z.ZodType>(value: T) =>
     z.object({ status: z.literal("unavailable"), reason: z.string() }),
   ]);
 export type Metric<T> =
-  | { status: "ok"; value: T; estimated: boolean }
-  | { status: "unavailable"; reason: string };
+  { status: "ok"; value: T; estimated: boolean } | { status: "unavailable"; reason: string };
 
 /**
  * The reason a public recap gives for what GitHub, or the projection, keeps from other viewers. A
