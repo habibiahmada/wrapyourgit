@@ -24,16 +24,18 @@ const STOPS = Object.entries(STOP_TITLES);
 
 /**
  * The 14 stops grouped into 3 narrative acts so the viewer reads 3 clear cards instead of a
- * 14-item wall. Each card shows a wide 16:9 scene from the city plus its real stops from
+ * 14-item wall. Each card shows a wide 16:9 scene from the ride plus its real stops from
  * `STOP_TITLES`.
  */
 const STORY_ACTS = [
   {
     act: "Act 01",
-    title: "Arrival & the city grid",
-    summary: "Your first day, then every day of the year rising into a city, up to your busiest.",
+    title: "Arrival & the whole year",
+    summary:
+      "Your first day, the private work you did, the whole year from above, then your busiest day.",
     image: ACT_IMAGES[0],
-    imageAlt: "Act 01 scene: Cell arriving at the contribution city grid",
+    imageAlt:
+      "Act 01 scene: the rail winding past every station, seen from above, with 1,284 contributions on a billboard",
     stops: STOPS.slice(0, 5),
   },
   {
@@ -41,7 +43,7 @@ const STORY_ACTS = [
     title: "Rhythm, craft & community",
     summary: "Your weekdays, your languages, your projects, stars, pull requests and reviews.",
     image: ACT_IMAGES[1],
-    imageAlt: "Act 02 scene: weekday rhythm train, language orchard and project crates",
+    imageAlt: "Act 02 scene: seven wagons on a siding, one per weekday, Tuesdays carrying the most",
     stops: STOPS.slice(5, 10),
   },
   {
@@ -49,60 +51,61 @@ const STORY_ACTS = [
     title: "Identity, comparison & letter",
     summary: "Your archetype, this year against last, and a letter from Cell.",
     image: ACT_IMAGES[2],
-    imageAlt: "Act 03 scene: developer archetype spotlight and closing fireworks",
+    imageAlt:
+      "Act 03 scene: the Builder's city block, Cell in a hard hat beside a crane, by the rail",
     stops: STOPS.slice(10, 14),
   },
 ] as const;
 
-/** Frames from the public sample (scripts/world-stills.ts --fixture public-sample, 4:5). */
+/** Frames from the public sample at 4:5 (scripts/landing-frames.ts). */
 const FRAMES = [
   {
     file: "hello",
-    alt: "Hello: Cell's head says hi to @octo-sample and asks, ready for your 2026?",
+    alt: "Hello: Cell at the controls of a small green engine under a board reading 2026, @octo-sample, public GitHub activity only",
   },
   {
     file: "first-day",
-    alt: "Your first active day of 2026 marked on the isometric plaza",
+    alt: "Your first day: a wall of the year's squares with the first one lit, and that square on a plinth, Friday, Jan 2",
   },
   {
     file: "city",
-    alt: "Your year as a city: 1,284 contributions, one green building per day",
+    alt: "Your year from above: the rail winds past every station under a billboard, this year you made 1,284 contributions",
   },
   {
     file: "busiest",
-    alt: "Your busiest day: one tall building under a sign, Saturday, Jan 3, 8 contributions",
+    alt: "Your busiest day: a green tower with a number-one plate beside a calendar page for Jan 3, 8 contributions on Saturday",
   },
   {
     file: "rhythm",
-    alt: "Your rhythm: contribution cells piled on a train, one wagon per weekday, Tuesday carried the most",
+    alt: "Your rhythm: seven wagons on a siding, one per weekday, loaded by their counts, Tuesdays carried the most",
   },
   {
     file: "languages",
-    alt: "Languages: one tree per language, TypeScript 42%, JavaScript 28%, Python 18%",
+    alt: "Languages: blocks as tall as their share, TypeScript 42%, JavaScript 28%, Python 18%, everything else 12%",
   },
   {
     file: "projects",
-    alt: "Projects: crates on shelves, one crate for about 50 commits, a private repository unnamed",
+    alt: "Projects: a stack of shipping containers, one per repository, trailmix 312 commits on top and a private repository unnamed",
   },
   {
     file: "community",
-    alt: "Community: a star for 128 stars earned and a signpost for 12 forks, in the night sky",
+    alt: "Community: a domed observatory with 128 stars earned this year on its hall and 12 forks on the sign",
   },
   {
     file: "engineering",
-    alt: "Pull requests and reviews: bridges and inspection gates across the city",
+    alt: "Pull requests and reviews: a rail junction under a board, 64 pull requests sent, 51 merged, 40 reviews given",
   },
   {
     file: "archetype",
-    alt: "Your archetype: Builder, Cell in a hard hat under a spotlight, with the reasons",
+    alt: "Your archetype: this year you were a Builder, Cell in a hard hat in a city block where a crane raises a building",
   },
   {
     file: "versus",
-    alt: "Side-by-side comparison against the same span of last year",
+    alt: "Year over year: 2025's 1,031 contributions beside 2026's 1,284, up 25%, January 1 to December 31 in both years",
   },
   {
     file: "closing",
-    alt: "The year in one frame: the total, active days and archetype over fireworks",
+    alt: "The last stop: a party on a plaza, Dec 31, that was your 2026, with 1,284 contributions, Builder and 186 active days by a gold trophy",
   },
 ] as const;
 
