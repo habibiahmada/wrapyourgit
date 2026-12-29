@@ -106,6 +106,19 @@ test("from high above the checker is gone, and the land darkens toward its edge 
   }
 });
 
+test("a plot the edge crosses is graded from its inner to its outer corner, so the land has no steps (#331)", () => {
+  const high: RideCamera = { pos: [-60, -60, 70], look: [10, 0, 0], fov: 40 };
+  const { tops } = landTops(backdrop(high, f, city, 0));
+  const graded = tops.filter((p) => p.kind === "poly" && p.wash);
+  expect(graded.length).toBeGreaterThan(5);
+  for (const p of graded) {
+    if (p.kind !== "poly" || !p.wash) continue;
+    const [first, last] = [p.wash.stops[0]?.[1] ?? "", p.wash.stops.at(-1)?.[1] ?? ""];
+    expect(p.wash.blend).toBe("source-over");
+    expect(luminance(last)).toBeLessThan(luminance(first));
+  }
+});
+
 test("the island's rim is quiet, not a lit line round a game board (#331)", () => {
   expect(luminance(RIM)).toBeLessThan(luminance(LAND[1]) * 1.5);
 });
