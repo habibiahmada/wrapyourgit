@@ -109,6 +109,45 @@ test("a turned box keeps its faces' names", () => {
   expect(count(Math.PI)).toBe(1);
 });
 
+test("a line printed on every side shows on the side that looks at the camera, not twice", () => {
+  const texts = [
+    {
+      on: "all" as const,
+      rect: [0.1, 0.1, 0.9, 0.9] as [number, number, number, number],
+      text: "42",
+      fill: "#ffffff",
+    },
+  ];
+  const shown = (at: RideCamera) =>
+    scenePrims([{ ...box, texts }], at, frame, clear).flatMap((p) =>
+      p.kind === "text" ? [p.alpha] : [],
+    );
+  // From off a corner one side faces the camera far more squarely: only it carries the number.
+  expect(shown(cam)).toEqual([1]);
+  // Straight down the diagonal both sides look at it alike, and share the number half and half.
+  const diagonal = shown({ pos: [-5, 6, 7], look: [0.5, 0.5, 0.5], fov: 40 });
+  expect(diagonal).toHaveLength(2);
+  for (const alpha of diagonal) expect(alpha).toBeCloseTo(0.5, 5);
+});
+
+test("a line's own alpha carries into its text, and a faded-out line is not drawn", () => {
+  const line = (alpha: number) => [
+    {
+      on: "sides" as const,
+      rect: [0.1, 0.1, 0.9, 0.9] as [number, number, number, number],
+      text: "42",
+      fill: "#ffffff",
+      alpha,
+    },
+  ];
+  const alphas = (alpha: number) =>
+    scenePrims([{ ...box, texts: line(alpha) }], cam, frame, clear).flatMap((p) =>
+      p.kind === "text" ? [p.alpha] : [],
+    );
+  expect(alphas(0.4)).toEqual([0.4]);
+  expect(alphas(0)).toEqual([]);
+});
+
 test("a ball at the lens is dropped, a far one is a circle", () => {
   const near = scenePrims(
     [{ kind: "ball", c: [-5, 4.5, 6], r: 0.2, color: "#ffffff" }],

@@ -132,9 +132,11 @@ export const firstDay: Station = (ctx) => {
       }),
     );
     out.push(
+      // Three short rows: a narrow sign lets the shot come in close enough to read it.
       ...nameBoard(ctx, ["A blank graph: no contributions this year"], {
         deep: PLAZA.deep,
         fit: true,
+        wide: 4.6,
       }),
     );
     return out;
@@ -175,6 +177,6 @@ export const firstDay: Station = (ctx) => {
       ),
     );
   }
-  out.push(...nameBoard(ctx, ["First square"], { deep: PLAZA.deep, fit: true }));
+  out.push(...nameBoard(ctx, ["First square"], { deep: PLAZA.deep, fit: true, scale: 1.2 }));
   return out;
 };

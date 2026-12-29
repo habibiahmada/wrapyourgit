@@ -284,6 +284,15 @@ function risen(solid: Solid, floor: number, grown: number): Solid {
   };
 }
 
+/** `solid` with its printed words at `alpha` of their strength. */
+function faded(solid: Solid, alpha: number): Solid {
+  if (alpha >= 1 || solid.kind !== "box" || !solid.texts) return solid;
+  return {
+    ...solid,
+    texts: solid.texts.map((text) => ({ ...text, alpha: (text.alpha ?? 1) * alpha })),
+  };
+}
+
 /** Everything on screen at a frame: what RideStory draws and what the tests read. */
 export function rideFrame(
   model: RideModel,
@@ -352,6 +361,15 @@ export function rideFrame(
   const yaw =
     heading(trainS) + (turnTo ? stationShot(turnTo).theta * turnTo.side * 0.85 * turn : 0);
 
+  // While the train rests at a stop, only that stop's words read: the other stations' words and
+  // the month signs fade out with Cell's turn to the camera, and back in as it turns away (#321).
+  const quiet = turnTo ? 1 - turn : 1;
+  const own = (stop: RideStop) => !turnTo || (stop.kind === turnTo.kind && stop.s === turnTo.s);
+  for (let k = 0; k < objects.length; k++) {
+    const solid = objects[k];
+    if (solid?.kind === "box" && solid.tag === "gate-sign") objects[k] = faded(solid, quiet);
+  }
+
   objects.push(...train(trainS));
   objects.push(...smoke(frameIndex, trainS, speed));
   // At the closing stop Cell hops off in the train's last second and lands by the trophy just as
@@ -404,7 +422,7 @@ export function rideFrame(
       };
       roll *= 1 - beat.push;
     }
-    const solids = station(ctx);
+    const solids = own(stop) ? station(ctx) : station(ctx).map((solid) => faded(solid, quiet));
     if (build <= 0 || build >= RISE_UNTIL || stop.kind === "city") {
       objects.push(...solids);
       return;

@@ -5,6 +5,7 @@
  */
 import type { LayoutFamily, RecapData } from "@wyg/schema";
 import type { City } from "../../city";
+import { stationShot } from "../camera";
 import { INK, LIT, TONE } from "../palette";
 import { part } from "../place";
 import type { Decal, FaceName, FaceText, Solid } from "../prims";
@@ -216,7 +217,9 @@ const SIGN_SCALE = 1.12;
 /** How far out from the plaza's edge a station sign stands, toward the rail. */
 const SIGN_OUT = 3.2;
 export const SIGN_END = -PLAZA_AHEAD - 0.6;
-const SIGN = { wide: 6.3, row: 0.4 };
+const SIGN = { wide: 6.3, row: 0.4, least: 3 };
+/** About how wide one character of a sign's row is. */
+const CHAR = 0.6 * SIGN.row * 0.92;
 
 /**
  * A station's title and what explains its numbers, on a low sign on the ground between the rail
@@ -239,8 +242,17 @@ export function nameBoard(
   const scale = place.scale ?? SIGN_SCALE;
   // A wider sign holds a long line on one row: fewer rows make a lower sign, which stands in
   // front of less of the hero.
-  const wide = place.wide ?? SIGN.wide;
-  const max = Math.floor((wide * 0.9) / (0.6 * SIGN.row * 0.92));
+  // No wider than its longest line needs: a short sign turned to the camera lets the shot come in
+  // closer, and everything at the stop reads larger (#321).
+  const longest = Math.max(
+    0,
+    ...lines.map((line) => (typeof line === "string" ? line : line.text).length),
+  );
+  const wide = Math.min(
+    place.wide ?? SIGN.wide,
+    Math.max(SIGN.least, (longest * CHAR) / 0.9 + 0.3),
+  );
+  const max = Math.floor((wide * 0.9) / CHAR);
   const rows: BoardLine[] = lines.flatMap((line) => {
     const text = typeof line === "string" ? line : line.text;
     const look =
@@ -258,7 +270,28 @@ export function nameBoard(
   // rose in front of its words. Further back it sticks out past the plaza, and a narrow frame
   // has to pull away to hold it.
   const dx = SIGN_END - (wide * scale) / 2;
-  return board(c, yaw, dx, dy, wide * scale, rows, "along", 0.15, place.fit ? "board" : "sign");
+  // Square to the camera's rest shot, so its lines run level across the frame instead of along a
+  // rail seen at a slant (#321).
+  const p: V3 = [
+    c[0] + dx * Math.cos(yaw) - dy * Math.sin(yaw),
+    c[1] + dx * Math.sin(yaw) + dy * Math.cos(yaw),
+    c[2],
+  ];
+  const facing = towardRestCamera(stop, p);
+  return board(p, facing, 0, 0, wide * scale, rows, "across", 0.15, place.fit ? "board" : "sign");
+}
+
+/**
+ * The heading from `p` to where the station shot's camera stands while the train rests at `stop`
+ * (camera.ts shotPose): round the engine by the shot's angle, on the side away from the plaza.
+ * The fit moves the camera nearer or further along that line, not round it.
+ */
+export function towardRestCamera(stop: RideStop, p: V3): number {
+  const shot = stationShot(stop);
+  const anchor = at(stop.s);
+  const a = heading(stop.s) + shot.theta * stop.side;
+  const cam = [anchor[0] + Math.cos(a) * shot.radius, anchor[1] + Math.sin(a) * shot.radius];
+  return Math.atan2((cam[1] ?? 0) - p[1], (cam[0] ?? 0) - p[0]);
 }
 
 /** What travels on a line: how long one is, the least room it needs, and about how far it goes in a 60-frame loop. */

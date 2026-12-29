@@ -22,7 +22,7 @@ const FIGURE = { top: 0.8, bottom: 1.9 };
 const STEPS = 5;
 const LAST = toneOf("#545d68");
 const THIS = toneOf(GREENS[1]);
-/** The sign: long enough for "Contributions, year over year" on one row, and short enough to end before the month sign behind it. */
+/** The sign: long enough for "Contributions, year over year" on one row. */
 const SIGN_WIDE = 7.4;
 /** How high the readout hangs: over the taller weight on the higher end of the beam. */
 const READOUT = PLAZA_TOP + PIVOT + DROP + LOWEST + RISE + 0.35;
@@ -188,15 +188,19 @@ export const versus: Station = (ctx) => {
     // Before a weight has landed its figure rises (never below 1 for a year that has some); at rest it is exact.
     const rising = Math.max(1, Math.round(value * Math.min(1, build) * 0.9));
     const shown = build >= 1 || value === 0 ? value : Math.min(rising, Math.max(1, value - 1));
-    const row = (band: { top: number; bottom: number }): [number, number, number, number] => [
-      0.05,
+    // The figure runs nearly edge to edge: it is the stop's number, and the camera has the whole face.
+    const row = (
+      band: { top: number; bottom: number },
+      inset = 0.05,
+    ): [number, number, number, number] => [
+      inset,
       1 - band.bottom / tall,
-      0.95,
+      1 - inset,
       1 - band.top / tall,
     ];
     const texts: FaceText[] = [
       { on: "all", rect: row(YEAR), text: String(side.year.year), fill: "#e6edf3", weight: 700 },
-      { on: "all", rect: row(FIGURE), text: formatCount(shown), fill: "#ffffff" },
+      { on: "all", rect: row(FIGURE, 0.02), text: formatCount(shown), fill: "#ffffff" },
     ];
     out.push(
       part(

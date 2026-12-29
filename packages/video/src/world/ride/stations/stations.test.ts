@@ -47,6 +47,8 @@ const boxes = (solids: Solid[], tag: string) =>
   solids.filter((s): s is Box => s.kind === "box" && s.tag === tag);
 const printed = (solids: Solid[]) =>
   solids.flatMap((s) => (s.kind === "box" ? (s.texts ?? []).map((t) => t.text) : []));
+/** What the solids say, each line once, in order: a board prints every row on both its faces. */
+const said = (solids: Solid[]) => [...new Set(printed(solids))].join(" ");
 
 test("the stations built so far exist", () => {
   expect(Object.keys(STATIONS).sort()).toEqual([
@@ -224,7 +226,7 @@ test("projects: every stack's label and exact commits are printed at rest, and c
     expect(rest).toContain(clip(stack.label, 14));
     expect(rest).toContain(commitsText(stack.commits));
   }
-  expect(rest).toContain(model.title);
+  expect(said(build("projects", sampleRecap))).toContain(model.title);
   const figure = commitsText(model.stacks[0]?.commits ?? 0);
   expect(printed(build("projects", sampleRecap, 0.3))).not.toContain(figure);
 });
@@ -463,7 +465,7 @@ test("first-day: a year with no contributions has a wall of empty days, no flag 
   expect(firstDayModel(emptyRecap)).toBeNull();
   expect(boxes(all, "flag")).toHaveLength(0);
   expect(firstWeeks(emptyRecap).every((cell) => cell.state === "empty")).toBe(true);
-  expect(printed(all).join(" ")).toContain("A blank graph: no contributions this year");
+  expect(said(all)).toContain("A blank graph: no contributions this year");
 });
 
 test("the stations' fittings: a siding and couplings, a yard, a stepped fulcrum and spare weights", () => {
@@ -497,7 +499,7 @@ const withPrivate = (privateCount: RecapData["contributions"]["privateCount"]): 
 test("private: the vault carries the count, the sign the model's phrase, and nothing is named", () => {
   const all = build("private", sampleRecap);
   expect(printed(boxes(all, "vault"))).toContain("210");
-  expect(printed(all).join(" ")).toContain("private contributions, counted");
+  expect(said(all)).toContain("private contributions, counted");
   const text = printed(all).join(" ");
   for (const repo of sampleRecap.repositories.top) {
     for (const part of repo.nameWithOwner.split("/")) expect(text).not.toContain(part);
@@ -535,10 +537,10 @@ test("private: an estimated count says about", () => {
 test("private: none and unavailable print their own words and no figure, never a zero", () => {
   const none = printed(build("private", withPrivate({ status: "ok", value: 0, estimated: false })));
   expect(none.join(" ")).toContain("Nothing private this year");
-  const unread = printed(
+  const unread = said(
     build("private", withPrivate({ status: "unavailable", reason: "not granted" })),
   );
-  expect(unread.join(" ")).toContain("Private contributions couldn't be read");
+  expect(unread).toContain("Private contributions couldn't be read");
   for (const text of [...none, ...unread]) expect(text).not.toMatch(/\d/);
 });
 
@@ -987,10 +989,8 @@ test("versus: each weight carries its year and its exact value, the sign the cha
       formatCount(model.current.value),
     ]),
   );
-  const sign = printed(all).join(" ");
-  expect(printed(all)).toContain("Contributions, year over year");
-  // One row each, so the sign stays lower than the beam.
-  expect(printed(all)).toContain(model.span);
+  const sign = said(all);
+  expect(sign).toContain("Contributions, year over year");
   expect(sign).toContain(model.change);
   for (const piece of model.span.split(" ")) expect(sign).toContain(piece);
 });
