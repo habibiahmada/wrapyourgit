@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { withoutPrivateNames } from "@wyg/analytics";
-import { NOT_SHARED_PUBLICLY, type RecapData } from "@wyg/schema";
+import { archetypeIdSchema, NOT_SHARED_PUBLICLY, type RecapData } from "@wyg/schema";
 import { busyRecap, emptyRecap } from "../../../fixtures/edge-recaps";
 import { sampleRecap } from "../../../fixtures/sample-recap";
 import { formatCount } from "../../../theme";
@@ -959,6 +961,23 @@ test("archetype: the figure moves: its loop plays through every frame and repeat
   expect(listed).toHaveLength(30);
   for (const one of seen) expect(listed.some((file) => one.endsWith(file))).toBe(true);
   expect(archetypeFigures(emptyRecap)).toEqual(["art/cutout-cell-think.png"]);
+});
+
+test("archetype: every picture the stop asks for is in the public folder", () => {
+  // The art and the ride change in different commits; a renamed or removed file would otherwise
+  // only show as an empty stage when the story plays.
+  const publicDir = resolve(import.meta.dir, "../../../../public");
+  const recaps = [
+    emptyRecap,
+    ...archetypeIdSchema.options.map(
+      (id): RecapData => ({ ...sampleRecap, identity: { ...sampleRecap.identity, archetype: id } }),
+    ),
+  ];
+  for (const recap of recaps) {
+    for (const file of archetypeFigures(recap)) {
+      expect([file, existsSync(join(publicDir, file))]).toEqual([file, true]);
+    }
+  }
 });
 
 test("archetype: the title board stands behind the picture, never between it and the rail", () => {
