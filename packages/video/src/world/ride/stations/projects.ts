@@ -3,6 +3,7 @@ import { mixHex, TONE } from "../palette";
 import type { Decal, FaceText, Solid } from "../prims";
 import { PLAZA } from "../track";
 import { clip, NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { SIGNS } from "./signs";
 
 /** A container: how long and deep every one is, and how tall the first and the others are. */
 const LONG = 8;
@@ -41,7 +42,14 @@ export const projects: Station = (ctx) => {
         }),
       );
     }
-    out.push(...nameBoard(ctx, [model.title], { deep: PLAZA.deep, fit: true, scale: SIGN_SCALE }));
+    out.push(
+      ...nameBoard(ctx, [model.title], {
+        deep: PLAZA.deep,
+        fit: true,
+        scale: SIGN_SCALE,
+        style: SIGNS.projects,
+      }),
+    );
     return out;
   }
 
@@ -139,6 +147,13 @@ export const projects: Station = (ctx) => {
     );
   });
 
-  out.push(...nameBoard(ctx, [model.title], { deep: PLAZA.deep, fit: true, scale: SIGN_SCALE }));
+  out.push(
+    ...nameBoard(ctx, [model.title], {
+      deep: PLAZA.deep,
+      fit: true,
+      scale: SIGN_SCALE,
+      style: SIGNS.projects,
+    }),
+  );
   return out;
 };

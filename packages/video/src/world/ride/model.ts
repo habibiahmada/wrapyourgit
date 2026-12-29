@@ -6,7 +6,8 @@
 import { layoutForSize, type RecapData, VIDEO_FPS } from "@wyg/schema";
 import { congratsLetter } from "../../letter";
 import { buildCity, type City } from "../city";
-import { paginateLetter } from "../scenes/letter.model";
+import { SCENE_WIDTH } from "../scenes/fit";
+import { letterGeometry, letterScrollMax, letterSheet } from "../scenes/letter.model";
 import { easeInOutCubic, type WorldMode } from "../timeline";
 import { rideCamera, stationShot } from "./camera";
 import { cell, type Mood } from "./cell";
@@ -31,7 +32,25 @@ import {
 import { at, heading, railEnd } from "./track";
 import { CELL_SEAT, smoke, train } from "./train";
 
-export type RideModel = { city: City; stops: RideStop[]; timeline: RideTimeline; gates: Gate[] };
+export type RideModel = {
+  city: City;
+  stops: RideStop[];
+  timeline: RideTimeline;
+  gates: Gate[];
+  /**
+   * The letter's sheet: the line each of its stops shows at the top of the text window, how far
+   * the reader can scroll it, whether the reader does (the web) or the frame does (a video), and
+   * for the web's scrolling, the lines its window shows and a line's height in frame pixels. Null
+   * when the ride has no letter.
+   */
+  sheet: {
+    pageStarts: number[];
+    max: number;
+    byReader: boolean;
+    window: number;
+    linePx: number;
+  } | null;
+};
 /** `letter: false` builds the ride without the letter's pages, for the public page. */
 export type RideOptions = { letter?: boolean };
 
@@ -65,7 +84,7 @@ export const HERO_TAGS = [
   "cargo",
   "observatory",
   "dome",
-  "star",
+  "telescope",
   "envelope",
   "desk",
   "post-box",
@@ -85,7 +104,19 @@ export function buildRide(
 ): RideModel {
   const city = buildCity(data);
   const letter = options.letter ?? true;
-  const letterPages = letter ? paginateLetter(congratsLetter(data), format).length : 1;
+  // One stop for the whole letter on the web, where the reader scrolls it; a video stops on each
+  // page, and the sheet rolls up between them.
+  const sheet = letter
+    ? {
+        pageStarts:
+          mode === "interactive" ? [0] : letterSheet(congratsLetter(data), format).pageStarts,
+        max: letterScrollMax(congratsLetter(data), format),
+        byReader: mode === "interactive",
+        window: letterGeometry(format).linesPerPage,
+        linePx: (letterGeometry(format).lineHeight * format.width) / SCENE_WIDTH,
+      }
+    : null;
+  const letterPages = sheet?.pageStarts.length ?? 1;
   const layout = layoutForSize(format.width, format.height);
   // How tall each station's finished hero is, so the camera can frame it whatever the data.
   const stops = rideStops(data, city, { letterPages, letter }).map((stop) => {
@@ -117,6 +148,13 @@ export function buildRide(
         }
         continue;
       }
+      if (solid.kind === "shape" && HERO_TAGS.includes(solid.tag ?? "")) {
+        for (const p of solid.faces.flat()) {
+          heroTop = Math.max(heroTop, p[2]);
+          heroEdge.push([p[0], p[1], p[2]]);
+        }
+        continue;
+      }
       if (solid.kind !== "box" || !HERO_TAGS.includes(solid.tag ?? "")) continue;
       heroTop = Math.max(heroTop, solid.at[2] + solid.size[2]);
       const [px, py] = solid.pivot ?? [ctx.c[0], ctx.c[1]];
@@ -132,7 +170,13 @@ export function buildRide(
     }
     return { ...stop, heroTop, heroEdge, plazaSize };
   });
-  return { city, stops, timeline: buildRideTimeline(stops, mode, fps), gates: gates(data, city) };
+  return {
+    city,
+    stops,
+    timeline: buildRideTimeline(stops, mode, fps),
+    gates: gates(data, city),
+    sheet,
+  };
 }
 
 export function rideDuration(
@@ -174,7 +218,9 @@ const solidKey = (solid: Solid): string =>
     ? `box|${solid.tag}|${solid.at.join(",")}|${solid.size.join(",")}`
     : solid.kind === "ball"
       ? `ball|${solid.c.join(",")}|${solid.r}`
-      : `picture|${solid.href}|${solid.c.join(",")}`;
+      : solid.kind === "shape"
+        ? `shape|${solid.tag}|${solid.faces[0]?.join(",")}`
+        : `picture|${solid.href}|${solid.c.join(",")}`;
 
 /**
  * The frame the train and the riding camera are at. It is the frame itself, except round the
@@ -208,8 +254,11 @@ export type LetterBeat = {
   push: number;
   /** How far the envelope on the desk is open, 0 to 1. */
   open: number;
-  /** The sheet over the scene, or null when no page is to be seen. */
-  sheet: { stop: RideStop; enter: number; opacity: number } | null;
+  /**
+   * The sheet over the scene, or null when none is to be seen: how far it has come up (`enter`),
+   * its opacity, and how many lines it is scrolled by from its top.
+   */
+  sheet: { enter: number; opacity: number; scroll: number } | null;
 };
 
 const AWAY: LetterBeat = { push: 0, open: 0, sheet: null };
@@ -218,20 +267,23 @@ const AWAY: LetterBeat = { push: 0, open: 0, sheet: null };
  * The letter, beat by beat. The train stops and stands a moment at the station's own shot; the
  * camera comes in to the desk; the envelope on it opens and the letter comes out; and the sheet
  * comes up over the scene, whole on the first page's frame: the one place where text covers the
- * picture (spec "Calls"). A later page turns at the end of the hold of the one before it, the
- * camera still. When the last page's hold is over the sheet goes, the envelope closes, and the
- * camera comes back out to the station before the train leaves. The public ride has no letter.
+ * picture (spec "Calls"). On the web the sheet is scrolled where the reader puts it (`scroll`, in
+ * lines, held between its ends); a video rolls it up to the next page at the end of each page's
+ * hold, the camera still. When the last page's hold is over the sheet goes, the envelope closes,
+ * and the camera comes back out to the station before the train leaves. The public ride has no
+ * letter.
  */
-export function letterBeat(model: RideModel, frame: number): LetterBeat {
-  const { stops, timeline } = model;
+export function letterBeat(model: RideModel, frame: number, scroll = 0): LetterBeat {
+  const { stops, timeline, sheet } = model;
   const first = stops.findIndex((stop) => stop.kind === "letter");
-  if (first === -1) return AWAY;
+  if (first === -1 || !sheet) return AWAY;
   const last = stops.findLastIndex((stop) => stop.kind === "letter");
   const begins = timeline.stopFrames[first] ?? 0;
   const arrives = begins - timeline.letterIntro;
   const leaves = (timeline.stopFrames[last] ?? 0) + timeline.holdFrames;
   if (frame <= arrives || frame >= leaves + timeline.letterOutro) return AWAY;
-  const page = stops[first] as RideStop;
+  const reader = Math.max(0, Math.min(sheet.max, scroll));
+  const at = (k: number) => (sheet.byReader ? reader : (sheet.pageStarts[k] ?? 0));
   if (frame < begins) {
     const t = (frame - arrives) / Math.max(1, timeline.letterIntro);
     const up = clamp01((t - 0.84) / 0.16);
@@ -239,7 +291,7 @@ export function letterBeat(model: RideModel, frame: number): LetterBeat {
       push: easeInOutCubic(clamp01((t - 0.14) / 0.32)),
       // Even, not eased: the station's own beats (flap, letter out, letter up) ease themselves.
       open: clamp01((t - 0.4) / 0.44),
-      sheet: up > 0 ? { stop: page, enter: up, opacity: up } : null,
+      sheet: up > 0 ? { enter: up, opacity: up, scroll: at(0) } : null,
     };
   }
   if (frame > leaves) {
@@ -248,19 +300,22 @@ export function letterBeat(model: RideModel, frame: number): LetterBeat {
     return {
       push: 1 - easeInOutCubic(clamp01((t - 0.3) / 0.7)),
       open: 1 - easeInOutCubic(clamp01((t - 0.1) / 0.45)),
-      sheet: gone < 1 ? { stop: stops[last] as RideStop, enter: 1, opacity: 1 - gone } : null,
+      sheet: gone < 1 ? { enter: 1, opacity: 1 - gone, scroll: at(last - first) } : null,
     };
   }
-  // On a page: whole through its hold, and the next one sliding in over the move to it.
+  // On a page: still through its hold, and rolling up to the next one over the move to it.
   const reached = stops.findLastIndex((_, i) => frame >= (timeline.stopFrames[i] ?? 0));
-  const next = stops[reached + 1];
+  const page = reached - first;
   const nextAt = timeline.stopFrames[reached + 1];
-  if (next?.kind === "letter" && nextAt !== undefined) {
+  if (stops[reached + 1]?.kind === "letter" && nextAt !== undefined) {
     const frames = Math.max(1, timeline.moveFrames[reached + 1] ?? 1);
-    const enter = clamp01((frame - (nextAt - frames)) / frames);
-    if (enter > 0) return { push: 1, open: 1, sheet: { stop: next, enter, opacity: 1 } };
+    const roll = easeInOutCubic(clamp01((frame - (nextAt - frames)) / frames));
+    if (roll > 0) {
+      const scrolled = at(page) + (at(page + 1) - at(page)) * roll;
+      return { push: 1, open: 1, sheet: { enter: 1, opacity: 1, scroll: scrolled } };
+    }
   }
-  return { push: 1, open: 1, sheet: { stop: stops[reached] as RideStop, enter: 1, opacity: 1 } };
+  return { push: 1, open: 1, sheet: { enter: 1, opacity: 1, scroll: at(page) } };
 }
 
 /** `solid` at `grown` (0 to 1) of its height and of its height over the ground at `floor`. */
@@ -276,11 +331,26 @@ function risen(solid: Solid, floor: number, grown: number): Solid {
   if (solid.kind === "ball") {
     return { ...solid, c: [solid.c[0], solid.c[1], lift(solid.c[2])], r: solid.r * grown };
   }
+  if (solid.kind === "shape") {
+    return {
+      ...solid,
+      faces: solid.faces.map((face) => face.map((p): V3 => [p[0], p[1], lift(p[2])])),
+    };
+  }
   return {
     ...solid,
     c: [solid.c[0], solid.c[1], lift(solid.c[2])],
     wide: solid.wide * grown,
     tall: solid.tall * grown,
+  };
+}
+
+/** `solid` with its printed words at `alpha` of their strength. */
+function faded(solid: Solid, alpha: number): Solid {
+  if (alpha >= 1 || solid.kind !== "box" || !solid.texts) return solid;
+  return {
+    ...solid,
+    texts: solid.texts.map((text) => ({ ...text, alpha: (text.alpha ?? 1) * alpha })),
   };
 }
 
@@ -296,7 +366,15 @@ export function rideFrame(
    * phase into a move with it, so a tap part way through the loop sets off without a jump.
    */
   idle = 0,
-): { cam: RideCamera; roll: number; fog: Fog; ground: Solid[]; objects: Solid[] } {
+): {
+  cam: RideCamera;
+  roll: number;
+  fog: Fog;
+  ground: Solid[];
+  objects: Solid[];
+  /** How far the stop's spotlight is in, 0 on the move to 1 at rest (ADR-0041). */
+  spot: number;
+} {
   const { city, stops, timeline } = model;
   // Round the letter the train and the riding camera keep their own time (rideClock).
   const tick = rideClock(model, frameIndex);
@@ -352,6 +430,18 @@ export function rideFrame(
   const yaw =
     heading(trainS) + (turnTo ? stationShot(turnTo).theta * turnTo.side * 0.85 * turn : 0);
 
+  // While the train rests at a stop, only that stop's words read: the other stations' words and
+  // the month signs fade out with Cell's turn to the camera, and back in as it turns away (#321).
+  // From high over the year the same words are specks too small to read, so they go quiet as
+  // the camera climbs and leave the total on its own (#331).
+  const high = 1 - clamp01(overview * 1.6);
+  const quiet = (turnTo ? 1 - turn : 1) * high;
+  const own = (stop: RideStop) => !turnTo || (stop.kind === turnTo.kind && stop.s === turnTo.s);
+  for (let k = 0; k < objects.length; k++) {
+    const solid = objects[k];
+    if (solid?.kind === "box" && solid.tag === "gate-sign") objects[k] = faded(solid, quiet);
+  }
+
   objects.push(...train(trainS));
   objects.push(...smoke(frameIndex, trainS, speed));
   // At the closing stop Cell hops off in the train's last second and lands by the trophy just as
@@ -404,7 +494,12 @@ export function rideFrame(
       };
       roll *= 1 - beat.push;
     }
-    const solids = station(ctx);
+    const solids =
+      stop.kind === "city"
+        ? station(ctx)
+        : own(stop)
+          ? station(ctx).map((solid) => faded(solid, high))
+          : station(ctx).map((solid) => faded(solid, quiet));
     if (build <= 0 || build >= RISE_UNTIL || stop.kind === "city") {
       objects.push(...solids);
       return;
@@ -426,5 +521,13 @@ export function rideFrame(
     cam.pos[2] - cam.look[2],
   );
   const near = Math.max(20, reach * 1.5);
-  return { cam, roll, fog: { color: HAZE, near, far: near + 30 }, ground, objects };
+  // The spotlight comes in with Cell's turn to the camera, as the other stops' words go.
+  return {
+    cam,
+    roll,
+    fog: { color: HAZE, near, far: near + 30 },
+    ground,
+    objects,
+    spot: turnTo ? turn : 0,
+  };
 }

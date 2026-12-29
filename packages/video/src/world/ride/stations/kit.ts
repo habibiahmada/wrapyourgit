@@ -5,12 +5,15 @@
  */
 import type { LayoutFamily, RecapData } from "@wyg/schema";
 import type { City } from "../../city";
+import { stationShot } from "../camera";
 import { INK, LIT, TONE } from "../palette";
-import { part } from "../place";
+import { part, spot } from "../place";
 import type { Decal, FaceName, FaceText, Solid } from "../prims";
 import type { V3 } from "../project";
+import { frustum } from "../shapes";
 import type { RideStop } from "../stops";
 import { at, heading, PLAZA, PLAZA_AHEAD, PLAZA_LATERAL } from "../track";
+import { type SignFrame, type SignStyle, signStand } from "./signs";
 
 export { part } from "../place";
 
@@ -93,13 +96,20 @@ export function plaza(
   ];
   for (const dx of [-(long / 2 - 0.3), long / 2 - 0.3]) {
     for (const dy of [-(deep / 2 - 0.3), deep / 2 - 0.3]) {
-      out.push(part(c, yaw, dx, dy, PLAZA_TOP, [0.22, 0.22, 0.5], TONE.dark, { tag: "bollard" }));
+      const post = spot(c, yaw, dx, dy, PLAZA_TOP);
       out.push(
-        part(c, yaw, dx, dy, PLAZA_TOP + 0.5, [0.26, 0.26, 0.12], TONE.lamp, {
-          lit: true,
-          edge: false,
-          tag: "bollard",
-        }),
+        frustum(post, { sides: 8, r: 0.13, top: 0.11, h: 0.5 }, TONE.dark, { tag: "bollard" }),
+      );
+      out.push(
+        frustum(
+          [post[0], post[1], post[2] + 0.5],
+          { sides: 8, r: 0.14, top: 0, h: 0.16 },
+          TONE.lamp,
+          {
+            lit: true,
+            tag: "bollard",
+          },
+        ),
       );
     }
   }
@@ -127,6 +137,7 @@ export function board(
   way: "across" | "along" = "across",
   lift = 1.5,
   tag = "board",
+  style?: SignStyle,
 ): Solid[] {
   const rows = lines
     .map((line, i) =>
@@ -140,6 +151,10 @@ export function board(
         : { fill: "#ffffff", weight: 800, ...line },
     )
     .filter((row) => row.text !== "");
+  // A style prints in its own ink: the usual white and grey become its ink and lead-in, and a
+  // colour that means something (the green of contributions) stays.
+  const ink = (fill: string) =>
+    !style ? fill : fill === "#ffffff" ? style.ink : fill === "#c9d1d9" ? style.lead : fill;
   const tall =
     MARGIN * 2 + rows.reduce((sum, row) => sum + row.tall, 0) + GAP * Math.max(0, rows.length - 1);
   const faces: FaceName[] = way === "across" ? ["front", "back"] : ["left", "right"];
@@ -153,29 +168,17 @@ export function board(
       1 - top / tall,
     ];
     for (const on of faces)
-      texts.push({ on, rect, text: row.text, fill: row.fill, weight: row.weight });
+      texts.push({ on, rect, text: row.text, fill: ink(row.fill), weight: row.weight });
     top += row.tall + GAP;
   }
-  const thick = Math.max(0.16, wide * 0.012);
+  const thick = style?.thick ?? Math.max(0.16, wide * 0.012);
   const size: V3 = way === "across" ? [thick, wide, tall] : [wide, thick, tall];
-  const post = Math.max(0.14, thick);
-  const offsets = [-wide * 0.36, wide * 0.36];
+  const strip = Math.min(0.08, 0.1 / tall);
+  const frame: SignFrame = { c, yaw, dx, dy, lift, wide, tall, thick, way };
+  const look = style ?? PLAIN;
+  const paint = look.paint?.(strip, frame) ?? [];
   return [
-    ...offsets.map((o) =>
-      part(
-        c,
-        yaw,
-        way === "across" ? dx : dx + o,
-        way === "across" ? dy + o : dy,
-        0,
-        [post, post, lift],
-        TONE.dark,
-        {
-          edge: false,
-          tag: "board-post",
-        },
-      ),
-    ),
+    ...signStand(frame, look, "board-post"),
     part(
       c,
       yaw,
@@ -183,16 +186,28 @@ export function board(
       dy,
       lift,
       size,
-      { top: "#21262d", left: INK, right: INK },
+      { top: look.edge, left: look.face, right: look.face },
       {
         lit: true,
         tag,
         texts,
-        decals: faces.map((on) => ({ on, rect: [0, 0, 1, Math.min(0.08, 0.1 / tall)], fill: LIT })),
+        decals: faces.flatMap((on) => paint.map((decal) => ({ ...decal, on }))),
       },
     ),
+    ...(look.dress?.(frame) ?? []),
   ];
 }
+
+/** The ride's first sign: a dark board on two dark posts, green along its foot. */
+const PLAIN: SignStyle = {
+  face: INK,
+  edge: "#21262d",
+  ink: "#ffffff",
+  lead: "#c9d1d9",
+  paint: (strip) => [{ rect: [0, 0, 1, strip], fill: LIT }],
+  stand: "posts",
+  standTone: TONE.dark,
+};
 
 /** `text` on lines of at most `max` characters: parts joined by " · " split first, then words. */
 export function wrap(text: string, max: number): string[] {
@@ -216,7 +231,9 @@ const SIGN_SCALE = 1.12;
 /** How far out from the plaza's edge a station sign stands, toward the rail. */
 const SIGN_OUT = 3.2;
 export const SIGN_END = -PLAZA_AHEAD - 0.6;
-const SIGN = { wide: 6.3, row: 0.4 };
+const SIGN = { wide: 6.3, row: 0.4, least: 3 };
+/** About how wide one character of a sign's row is. */
+const CHAR = 0.6 * SIGN.row * 0.92;
 
 /**
  * A station's title and what explains its numbers, on a low sign on the ground between the rail
@@ -229,7 +246,15 @@ const SIGN = { wide: 6.3, row: 0.4 };
 export function nameBoard(
   ctx: StationContext,
   lines: readonly BoardLine[],
-  place: { deep: number; fit?: boolean; scale?: number; wide?: number },
+  place: {
+    deep: number;
+    fit?: boolean;
+    scale?: number;
+    wide?: number;
+    style?: SignStyle;
+    /** How high the board stands; most sit low, under the hero. */
+    lift?: number;
+  },
 ): Solid[] {
   const { c, yaw, stop } = ctx;
   // A tall hero sets the camera further back; its sign is made larger by `scale` to read the same.
@@ -239,8 +264,17 @@ export function nameBoard(
   const scale = place.scale ?? SIGN_SCALE;
   // A wider sign holds a long line on one row: fewer rows make a lower sign, which stands in
   // front of less of the hero.
-  const wide = place.wide ?? SIGN.wide;
-  const max = Math.floor((wide * 0.9) / (0.6 * SIGN.row * 0.92));
+  // No wider than its longest line needs: a short sign turned to the camera lets the shot come in
+  // closer, and everything at the stop reads larger (#321).
+  const longest = Math.max(
+    0,
+    ...lines.map((line) => (typeof line === "string" ? line : line.text).length),
+  );
+  const wide = Math.min(
+    place.wide ?? SIGN.wide,
+    Math.max(SIGN.least, (longest * CHAR) / 0.9 + 0.3),
+  );
+  const max = Math.floor((wide * 0.9) / CHAR);
   const rows: BoardLine[] = lines.flatMap((line) => {
     const text = typeof line === "string" ? line : line.text;
     const look =
@@ -258,7 +292,39 @@ export function nameBoard(
   // rose in front of its words. Further back it sticks out past the plaza, and a narrow frame
   // has to pull away to hold it.
   const dx = SIGN_END - (wide * scale) / 2;
-  return board(c, yaw, dx, dy, wide * scale, rows, "along", 0.15, place.fit ? "board" : "sign");
+  // Square to the camera's rest shot, so its lines run level across the frame instead of along a
+  // rail seen at a slant (#321).
+  const p: V3 = [
+    c[0] + dx * Math.cos(yaw) - dy * Math.sin(yaw),
+    c[1] + dx * Math.sin(yaw) + dy * Math.cos(yaw),
+    c[2],
+  ];
+  const facing = towardRestCamera(stop, p);
+  return board(
+    p,
+    facing,
+    0,
+    0,
+    wide * scale,
+    rows,
+    "across",
+    place.lift ?? 0.15,
+    place.fit ? "board" : "sign",
+    place.style,
+  );
+}
+
+/**
+ * The heading from `p` to where the station shot's camera stands while the train rests at `stop`
+ * (camera.ts shotPose): round the engine by the shot's angle, on the side away from the plaza.
+ * The fit moves the camera nearer or further along that line, not round it.
+ */
+export function towardRestCamera(stop: RideStop, p: V3): number {
+  const shot = stationShot(stop);
+  const anchor = at(stop.s);
+  const a = heading(stop.s) + shot.theta * stop.side;
+  const cam = [anchor[0] + Math.cos(a) * shot.radius, anchor[1] + Math.sin(a) * shot.radius];
+  return Math.atan2((cam[1] ?? 0) - p[1], (cam[0] ?? 0) - p[0]);
 }
 
 /** What travels on a line: how long one is, the least room it needs, and about how far it goes in a 60-frame loop. */

@@ -7,6 +7,7 @@ import { land, SIGN_LATERAL, SIGN_ZONE, type View } from "./land";
 import { TONE } from "./palette";
 import { type Box, type Solid, scenePrims } from "./prims";
 import type { RideCamera } from "./project";
+import { quarterOf } from "./stations/signs";
 import { rideStops } from "./stops";
 import { at, dayPlace, PLAZA_AHEAD, turning, weekS } from "./track";
 
@@ -91,6 +92,16 @@ test("January's sign carries one line, a later month's two", () => {
   expect(signTexts(all, g[0]?.col ?? 0)).toEqual(["JAN"]);
   expect(g[2]?.line).not.toBeNull();
   expect(signTexts(all, g[2]?.col ?? 0)).toEqual(["MAR", g[2]?.line ?? ""]);
+});
+
+test("a month's sign takes its quarter's colour, and the next quarter's is another", () => {
+  const { city: c, all } = build(sampleRecap, { trainS: 0, from: 0, to: 400, overview: 0 });
+  const g = gates(sampleRecap, c);
+  const face = (month: number) => signAt(all, g[month]?.col ?? 0)?.tone.left;
+  expect(face(0)).toBe(quarterOf(0).face);
+  expect(face(2)).toBe(face(0));
+  expect(face(3)).toBe(quarterOf(3).face);
+  expect(face(3)).not.toBe(face(0));
 });
 
 test("every month has its sign beside the rail, and it stays put wherever the train is", () => {

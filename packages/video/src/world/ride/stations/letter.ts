@@ -11,6 +11,7 @@ import {
   type Station,
   type StationContext,
 } from "./kit";
+import { SIGNS } from "./signs";
 
 /** What the sign says. The letter's own words are on its sheet (RideStory), not on a block. */
 export const LETTER_TITLE = "A letter from Cell";
@@ -78,7 +79,7 @@ export function deskShot(ctx: StationContext): RideCamera {
 export const letter: Station = (ctx) => {
   const { c, yaw, build, stop } = ctx;
   const out: Solid[] = plaza(ctx);
-  out.push(...nameBoard(ctx, [LETTER_TITLE], { deep: PLAZA.deep, fit: true }));
+  out.push(...nameBoard(ctx, [LETTER_TITLE], { deep: PLAZA.deep, fit: true, style: SIGNS.letter }));
   if (build <= 0) return out;
   const fine = ctx.overview < NEAR_ENOUGH;
   const far = -stop.side * 1.5;

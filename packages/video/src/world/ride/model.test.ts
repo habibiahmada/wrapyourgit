@@ -3,9 +3,9 @@ import { VIDEO_FORMATS } from "@wyg/schema";
 import { busyRecap, emptyRecap, provisionalRecap } from "../../fixtures/edge-recaps";
 import { sampleRecap } from "../../fixtures/sample-recap";
 import { congratsLetter } from "../../letter";
-import { paginateLetter } from "../scenes/letter.model";
+import { letterScrollMax, letterSheet, paginateLetter } from "../scenes/letter.model";
 import { buildRide, HERO_TAGS, letterBeat, rideClock, rideDuration, rideFrame } from "./model";
-import { type Box, type Solid, scenePrims } from "./prims";
+import { type Box, PRIM_BUDGET, type Solid, sceneLayers } from "./prims";
 import { closingPerch } from "./stations/closing";
 import { stationContext } from "./stations/kit";
 import { RIDE_KINDS } from "./stops";
@@ -115,6 +115,29 @@ test("Cell does not snap as the train arrives or leaves", () => {
   });
 });
 
+test("at rest only the stop's own words read; on the move every word is back", () => {
+  const m = buildRide(sampleRecap, f, "video", 30);
+  const i = m.stops.findIndex((stop) => stop.kind === "busiest");
+  const rest = m.timeline.stopFrames[i] ?? 0;
+  const words = (frame: number) =>
+    rideFrame(m, sampleRecap, frame, f, 30).objects.flatMap((solid) =>
+      solid.kind === "box"
+        ? (solid.texts ?? []).map((t) => ({ tag: solid.tag, text: t.text, alpha: t.alpha ?? 1 }))
+        : [],
+    );
+  const atRest = words(rest);
+  // The month signs and the other stations are quiet; the busiest day's own count is whole.
+  for (const w of atRest.filter((w) => w.tag === "gate-sign")) expect(w.alpha).toBe(0);
+  expect(atRest.some((w) => w.tag !== "gate-sign" && w.alpha === 0)).toBe(true);
+  const base = atRest.filter((w) => w.tag === "record-base");
+  expect(base.length).toBeGreaterThan(0);
+  for (const w of base) expect(w.alpha).toBe(1);
+  // Halfway to the next stop nothing is faded.
+  const next = m.timeline.stopFrames[i + 1] ?? 0;
+  const halfway = Math.round((rest + m.timeline.holdFrames + next) / 2);
+  for (const w of words(halfway)) expect(w.alpha).toBe(1);
+});
+
 test("the ride builds for every fixture and format", () => {
   for (const data of [sampleRecap, emptyRecap, busyRecap, provisionalRecap]) {
     for (const format of Object.values(VIDEO_FORMATS)) {
@@ -135,8 +158,8 @@ test("a frame stays inside the polygon budget", () => {
   ]);
   for (const at of frames) {
     const { cam, fog, ground, objects } = rideFrame(m, sampleRecap, Math.max(0, at), f, 30);
-    const count = scenePrims(ground, cam, f, fog).length + scenePrims(objects, cam, f, fog).length;
-    expect({ at, ok: count < 4000 }).toEqual({ at, ok: true });
+    const [under, over] = sceneLayers(ground, objects, cam, f, fog);
+    expect({ at, ok: under.length + over.length < PRIM_BUDGET }).toEqual({ at, ok: true });
   }
 });
 
@@ -248,21 +271,31 @@ test("the letter: the train stops, the camera comes in to the desk, the envelope
   // Every page is whole on its own frame, the envelope open and the camera at the desk: a slide
   // of the stop is the page. The camera is the same for every page, and not the station's shot.
   const desk = rideFrame(m, sampleRecap, at(first), f, 30).cam;
-  for (const i of pages) {
-    const whole = { push: 1, open: 1, sheet: { stop: m.stops[i] as never, enter: 1, opacity: 1 } };
+  const { pageStarts } = letterSheet(congratsLetter(sampleRecap), f);
+  for (const [k, i] of pages.entries()) {
+    const scroll = pageStarts[k] ?? -1;
+    const whole = { push: 1, open: 1, sheet: { enter: 1, opacity: 1, scroll } };
     expect(letterBeat(m, at(i))).toEqual(whole);
     expect(letterBeat(m, at(i) + 20)).toEqual(whole);
     expect(rideFrame(m, sampleRecap, at(i), f, 30).cam).toEqual(desk);
   }
   expect(rideFrame(m, sampleRecap, arrives + 4, f, 30).cam).not.toEqual(desk);
   expect(desk.pos[2]).toBeLessThan(rideFrame(m, sampleRecap, arrives + 4, f, 30).cam.pos[2]);
-  // A later page slides in over the move to it, after the hold of the one before, never faded.
+  // The sheet rolls up to the next page over the move to it, after the hold of the one before:
+  // never faded, never slid aside, and never back.
   if (pages.length > 1) {
     const turn = letterBeat(m, at(pages[1] ?? 0) - 5);
-    expect(turn.sheet?.stop.page).toBe(2);
     expect(turn.sheet?.opacity).toBe(1);
-    expect(turn.sheet?.enter ?? 1).toBeLessThan(1);
+    expect(turn.sheet?.enter).toBe(1);
+    expect(turn.sheet?.scroll ?? 0).toBeGreaterThan(pageStarts[0] ?? 0);
+    expect(turn.sheet?.scroll ?? 99).toBeLessThan(pageStarts[1] ?? 0);
     expect(turn.push).toBe(1);
+    let before = -1;
+    for (let frame = at(pages[0] ?? 0); frame <= at(pages[1] ?? 0); frame++) {
+      const scroll = letterBeat(m, frame).sheet?.scroll ?? -1;
+      expect(scroll).toBeGreaterThanOrEqual(before);
+      before = scroll;
+    }
   }
   // When the last page is read the sheet goes, the camera comes back out to the station's shot,
   // and only then does the train leave.
@@ -320,29 +353,29 @@ test("an idle offset runs the idle motion ahead without moving anything else", (
   );
 });
 
-test("a letter page stays still through its whole rest, and the next one slides in on the move to it", () => {
-  // Square frames paginate the sample's letter, and the web holds each page for one rest loop.
-  const m = buildRide(sampleRecap, VIDEO_FORMATS["1x1"], "interactive", 30);
+test("a video's letter page stays still through its whole hold, and the sheet rolls up on the move", () => {
+  // Square frames paginate the sample's letter.
+  const square = VIDEO_FORMATS["1x1"];
+  const m = buildRide(sampleRecap, square, "video", 30);
+  const { pageStarts } = letterSheet(congratsLetter(sampleRecap), square);
   const pages = m.stops.flatMap((stop, i) => (stop.kind === "letter" ? [i] : []));
   expect(pages.length).toBeGreaterThan(1);
   const at = (i: number) => m.timeline.stopFrames[i] ?? 0;
   for (const [k, i] of pages.slice(0, -1).entries()) {
-    // The rest loop plays these frames over and over: nothing of the next page may be in them.
     for (let frame = at(i); frame < at(i) + m.timeline.holdFrames; frame++) {
       const beat = letterBeat(m, frame);
-      expect({ frame, page: beat.sheet?.stop.page, enter: beat.sheet?.enter }).toEqual({
+      expect({ frame, scroll: beat.sheet?.scroll, enter: beat.sheet?.enter }).toEqual({
         frame,
-        page: k + 1,
+        scroll: pageStarts[k],
         enter: 1,
       });
     }
-    // The turn is a move of its own, so a tap plays it and a tap back plays it in reverse.
+    // The roll is a move of its own, so a slide is taken still on each page.
     const next = pages[k + 1] ?? 0;
     expect(m.timeline.moveFrames[next]).toBeGreaterThan(10);
     const middle = letterBeat(m, at(next) - Math.round((m.timeline.moveFrames[next] ?? 0) / 2));
-    expect(middle.sheet?.stop.page).toBe(k + 2);
-    expect(middle.sheet?.enter ?? 0).toBeGreaterThan(0);
-    expect(middle.sheet?.enter ?? 1).toBeLessThan(1);
+    expect(middle.sheet?.scroll ?? 0).toBeGreaterThan(pageStarts[k] ?? 0);
+    expect(middle.sheet?.scroll ?? 99).toBeLessThan(pageStarts[k + 1] ?? 0);
   }
 });
 
@@ -370,4 +403,58 @@ test("Cell rides into the closing stop, then hops off to stand by the trophy bef
       expect(body(frame)[2] ?? 0).toBeGreaterThan(perch[2] - 0.2);
     }
   }
+});
+
+test("the stop's spotlight eases in with Cell's turn and is off halfway to the next stop", () => {
+  const m = buildRide(sampleRecap, f, "video", 30);
+  const i = m.stops.findIndex((stop) => stop.kind === "busiest");
+  const rest = m.timeline.stopFrames[i] ?? 0;
+  expect(rideFrame(m, sampleRecap, rest, f, 30).spot).toBe(1);
+  const halfway = rest - Math.round((m.timeline.moveFrames[i] ?? 0) / 2);
+  expect(rideFrame(m, sampleRecap, halfway, f, 30).spot).toBe(0);
+  const coming = rideFrame(m, sampleRecap, rest - 5, f, 30).spot;
+  expect(coming).toBeGreaterThan(0);
+  expect(coming).toBeLessThan(1);
+});
+
+test("the web story reads the letter on one stop, scrolled where the reader puts it", () => {
+  const m = buildRide(sampleRecap, f, "interactive", 30);
+  const letters = m.stops.flatMap((stop, i) => (stop.kind === "letter" ? [i] : []));
+  expect(letters).toHaveLength(1);
+  const rest = m.timeline.stopFrames[letters[0] ?? 0] ?? 0;
+  const max = letterScrollMax(congratsLetter(sampleRecap), f);
+  expect(max).toBeGreaterThan(0);
+  expect(letterBeat(m, rest).sheet?.scroll).toBe(0);
+  expect(letterBeat(m, rest, 2.5).sheet?.scroll).toBe(2.5);
+  // Held at the top and at the foot: the sheet never runs off its own ends.
+  expect(letterBeat(m, rest, -4).sheet?.scroll).toBe(0);
+  expect(letterBeat(m, rest, max + 10).sheet?.scroll).toBe(max);
+  // A video ignores the reader: it rolls on its own.
+  const video = buildRide(sampleRecap, f, "video", 30);
+  const first = video.stops.findIndex((stop) => stop.kind === "letter");
+  const at = video.timeline.stopFrames[first] ?? 0;
+  expect(letterBeat(video, at, 3).sheet?.scroll).toBe(0);
+});
+
+test("at the overview only the year's total is printed: the small signs' words have faded (#331)", () => {
+  const m = buildRide(sampleRecap, f, "video", 30);
+  const i = m.stops.findIndex((stop) => stop.kind === "city");
+  const { objects } = rideFrame(m, sampleRecap, m.timeline.stopFrames[i] ?? 0, f, 30);
+  const loud = objects.flatMap((s) =>
+    s.kind === "box" ? (s.texts ?? []).filter((t) => (t.alpha ?? 1) > 0.05).map((t) => t.text) : [],
+  );
+  expect(loud).toContain("contributions");
+  // The billboard's words, on its front and its back, and nothing else.
+  expect(new Set(loud)).toEqual(new Set(["This year you", "made", "1,284", "contributions"]));
+});
+
+test("the next station's words are whole again once the train has come down to it (#331)", () => {
+  const m = buildRide(sampleRecap, f, "video", 30);
+  const i = m.stops.findIndex((stop) => stop.kind === "city");
+  const { objects } = rideFrame(m, sampleRecap, m.timeline.stopFrames[i + 1] ?? 0, f, 30);
+  const whole = objects.filter(
+    (s) =>
+      s.kind === "box" && s.tag === "board" && (s.texts ?? []).every((t) => (t.alpha ?? 1) === 1),
+  );
+  expect(whole.length).toBeGreaterThan(0);
 });

@@ -2,6 +2,7 @@ import { formatCount } from "../../../theme";
 import { cityModel } from "../../scenes/city.model";
 import { BILLBOARD, billboardAt, railEnd } from "../track";
 import { board, type Station, wrap } from "./kit";
+import { SIGNS } from "./signs";
 
 /** How tall a row of the billboard's words is. */
 const ROW = 5.4;
@@ -38,5 +39,7 @@ export const city: Station = ({ data, city: year, overview, layout }) => {
     ],
     "along",
     3.5 * k,
+    "board",
+    SIGNS.city,
   );
 };

@@ -1,4 +1,4 @@
-import { layoutForSize, type RecapData } from "@wyg/schema";
+import type { RecapData } from "@wyg/schema";
 import { useMemo } from "react";
 import { AbsoluteFill, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { languageIcon } from "../../languages";
@@ -12,9 +12,10 @@ import { videoSounds } from "../sound";
 import type { WorldMode } from "../timeline";
 import { WorldSfx } from "../WorldSfx";
 import { backdrop } from "./backdrop";
+import { spotlight } from "./light";
 import { buildRide, letterBeat, rideFrame } from "./model";
 import { SKY } from "./palette";
-import { scenePrims } from "./prims";
+import { sceneLayers } from "./prims";
 import { RideCanvas } from "./RideCanvas";
 import { archetypeFigures } from "./stations/archetype";
 
@@ -35,6 +36,11 @@ export type RideStoryProps = {
    * where you are; stills (slides, PDF pages, the landing's frames) leave it out (#197).
    */
   progress?: boolean;
+  /**
+   * How far the reader has scrolled the letter, in lines from its top. Only the web player sets it;
+   * a video rolls the sheet on its own and ignores it.
+   */
+  letterScroll?: number;
 };
 
 /**
@@ -51,6 +57,7 @@ export function RideStory({
   letter = true,
   idle = 0,
   progress = true,
+  letterScroll = 0,
 }: RideStoryProps) {
   const { width, height, fps } = useVideoConfig();
   const frame = useCurrentFrame();
@@ -59,7 +66,7 @@ export function RideStory({
     () => buildRide(data, size, mode, fps, { letter }),
     [data, size, mode, fps, letter],
   );
-  const { cam, roll, fog, ground, objects } = rideFrame(model, data, frame, size, fps, idle);
+  const { cam, roll, fog, ground, objects, spot } = rideFrame(model, data, frame, size, fps, idle);
   // Every picture the scene draws: the languages' logos and the archetype's figure.
   const logos = useMemo(() => {
     return [
@@ -69,11 +76,11 @@ export function RideStory({
       ...archetypeFigures(data),
     ].map((file) => staticFile(file));
   }, [data]);
-  const { sheet } = letterBeat(model, frame);
+  const { sheet } = letterBeat(model, frame, letterScroll);
   const layers = [
     backdrop(cam, size, model.city, frame + idle),
-    scenePrims(ground, cam, size, fog),
-    scenePrims(objects, cam, size, fog),
+    ...sceneLayers(ground, objects, cam, size, fog),
+    spotlight(size, spot),
   ];
 
   return (
@@ -87,18 +94,10 @@ export function RideStory({
         logos={logos}
         roll={roll}
       />
-      {/* The letter: today's sheet of paper over the scene, a page to a stop. */}
+      {/* The letter: one sheet of paper over the scene, scrolled or rolled up. */}
       {sheet && (
         <AbsoluteFill style={{ opacity: sheet.opacity }}>
-          <Letter
-            data={data}
-            stop={sheet.stop}
-            city={model.city}
-            size={size}
-            layout={layoutForSize(width, height)}
-            enter={sheet.enter}
-            frame={frame}
-          />
+          <Letter data={data} size={size} enter={sheet.enter} scroll={sheet.scroll} />
         </AbsoluteFill>
       )}
       <Chrome

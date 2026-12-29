@@ -18,6 +18,7 @@ import { seesawModel } from "../../scenes/seesaw.model";
 import { countText, skyModel } from "../../scenes/sky.model";
 import type { StopKind } from "../../stops";
 import type { Box, Solid } from "../prims";
+import type { Shape } from "../shapes";
 import { rideStops } from "../stops";
 import { archetype, archetypeFigures } from "./archetype";
 import { firstWeeks } from "./firstDay";
@@ -45,8 +46,12 @@ function build(
 }
 const boxes = (solids: Solid[], tag: string) =>
   solids.filter((s): s is Box => s.kind === "box" && s.tag === tag);
+const shapes = (solids: Solid[], tag: string) =>
+  solids.filter((s): s is Shape => s.kind === "shape" && s.tag === tag);
 const printed = (solids: Solid[]) =>
   solids.flatMap((s) => (s.kind === "box" ? (s.texts ?? []).map((t) => t.text) : []));
+/** What the solids say, each line once, in order: a board prints every row on both its faces. */
+const said = (solids: Solid[]) => [...new Set(printed(solids))].join(" ");
 
 test("the stations built so far exist", () => {
   expect(Object.keys(STATIONS).sort()).toEqual([
@@ -224,7 +229,7 @@ test("projects: every stack's label and exact commits are printed at rest, and c
     expect(rest).toContain(clip(stack.label, 14));
     expect(rest).toContain(commitsText(stack.commits));
   }
-  expect(rest).toContain(model.title);
+  expect(said(build("projects", sampleRecap))).toContain(model.title);
   const figure = commitsText(model.stacks[0]?.commits ?? 0);
   expect(printed(build("projects", sampleRecap, 0.3))).not.toContain(figure);
 });
@@ -308,6 +313,27 @@ test("city's billboard is lowered in as the overview settles, not put there all 
   expect(build("city", sampleRecap, 1, 10, 0.3)).toEqual([]);
   expect(foot(0.6)).toBeGreaterThan(foot(1) + 10);
   expect(foot(0.95)).toBeGreaterThan(foot(1));
+});
+
+test("city's total stands as a monument: on a solid plinth over a broad step, not on posts (#331)", () => {
+  const solids = build("city", sampleRecap, 1, 10, 1);
+  const [face] = boxes(solids, "board");
+  if (!face) throw new Error("the billboard is drawn");
+  const wide = Math.max(face.size[0], face.size[1]);
+  const plinth = boxes(solids, "board-post");
+  expect(plinth).toHaveLength(1);
+  expect(Math.max(plinth[0]?.size[0] ?? 0, plinth[0]?.size[1] ?? 0)).toBeGreaterThanOrEqual(wide);
+  const step = boxes(solids, "sign-dress");
+  expect(step.length).toBeGreaterThan(0);
+  expect(Math.max(...step.map((b) => Math.max(b.size[0], b.size[1])))).toBeGreaterThan(wide);
+});
+
+test("the versus sign stands high on its fulcrum, so the seesaw under it shows", () => {
+  const solids = build("versus", sampleRecap);
+  const [face] = boxes(solids, "board");
+  if (!face) throw new Error("the sign is drawn");
+  const base = Math.min(...boxes(solids, "sign-dress").map((b) => b.at[2]));
+  expect(face.at[2] - base).toBeGreaterThanOrEqual(0.6);
 });
 
 test("a town lays no avenue of its own: the land's avenue runs through it", () => {
@@ -463,7 +489,7 @@ test("first-day: a year with no contributions has a wall of empty days, no flag 
   expect(firstDayModel(emptyRecap)).toBeNull();
   expect(boxes(all, "flag")).toHaveLength(0);
   expect(firstWeeks(emptyRecap).every((cell) => cell.state === "empty")).toBe(true);
-  expect(printed(all).join(" ")).toContain("A blank graph: no contributions this year");
+  expect(said(all)).toContain("A blank graph: no contributions this year");
 });
 
 test("the stations' fittings: a siding and couplings, a yard, a stepped fulcrum and spare weights", () => {
@@ -497,7 +523,7 @@ const withPrivate = (privateCount: RecapData["contributions"]["privateCount"]): 
 test("private: the vault carries the count, the sign the model's phrase, and nothing is named", () => {
   const all = build("private", sampleRecap);
   expect(printed(boxes(all, "vault"))).toContain("210");
-  expect(printed(all).join(" ")).toContain("private contributions, counted");
+  expect(said(all)).toContain("private contributions, counted");
   const text = printed(all).join(" ");
   for (const repo of sampleRecap.repositories.top) {
     for (const part of repo.nameWithOwner.split("/")) expect(text).not.toContain(part);
@@ -535,10 +561,10 @@ test("private: an estimated count says about", () => {
 test("private: none and unavailable print their own words and no figure, never a zero", () => {
   const none = printed(build("private", withPrivate({ status: "ok", value: 0, estimated: false })));
   expect(none.join(" ")).toContain("Nothing private this year");
-  const unread = printed(
+  const unread = said(
     build("private", withPrivate({ status: "unavailable", reason: "not granted" })),
   );
-  expect(unread.join(" ")).toContain("Private contributions couldn't be read");
+  expect(unread).toContain("Private contributions couldn't be read");
   for (const text of [...none, ...unread]) expect(text).not.toMatch(/\d/);
 });
 
@@ -590,9 +616,9 @@ test("busiest: one contribution is said in the singular", () => {
 
 test("busiest: the tower goes up on the way in, the count rises with it and never reads zero", () => {
   const model = busiestModel(sampleRecap);
-  expect(boxes(build("busiest", sampleRecap, 0), "record-tower")).toHaveLength(0);
-  const half = boxes(build("busiest", sampleRecap, 0.5), "record-tower").length;
-  expect(half).toBeLessThan(boxes(build("busiest", sampleRecap, 1), "record-tower").length);
+  expect(shapes(build("busiest", sampleRecap, 0), "record-tower")).toHaveLength(0);
+  const half = shapes(build("busiest", sampleRecap, 0.5), "record-tower").length;
+  expect(half).toBeLessThan(shapes(build("busiest", sampleRecap, 1), "record-tower").length);
   for (const progress of [0.1, 0.5, 0.9]) {
     const base = printed(boxes(build("busiest", sampleRecap, progress), "record-base"));
     expect(base).not.toContain("0");
@@ -605,11 +631,17 @@ test("busiest: the plate on the tower turns about the tower, and is back after 6
   expect(plate(10)?.yaw).not.toBe(plate(25)?.yaw);
   expect(plate(70)?.yaw).toBeCloseTo(plate(10)?.yaw ?? 0);
   // It stands over the tower's top tier: same middle on the ground, and above it.
-  const tiers = boxes(build("busiest", sampleRecap, 1, 10), "record-tower");
-  const highest = tiers.reduce((a, b) => (b.size[0] > 0.5 && b.at[2] > a.at[2] ? b : a));
+  const tower = shapes(build("busiest", sampleRecap, 1, 10), "record-tower");
+  const top = Math.max(...tower.flatMap((s) => s.faces.flat().map((p) => p[2])));
   const medal = plate(10);
   if (!medal) throw new Error("no plate");
-  expect(medal.at[2]).toBeGreaterThan(highest.at[2] + highest.size[2]);
+  expect(medal.at[2]).toBeGreaterThanOrEqual(top - 1e-9);
+  // Round the tower's own middle on the ground.
+  const middle = (medal.pivot ?? [0, 0]) as [number, number];
+  const feet = tower.flatMap((s) => s.faces.flat());
+  const cx = (Math.min(...feet.map((p) => p[0])) + Math.max(...feet.map((p) => p[0]))) / 2;
+  const cy = (Math.min(...feet.map((p) => p[1])) + Math.max(...feet.map((p) => p[1]))) / 2;
+  expect(Math.hypot(middle[0] - cx, middle[1] - cy)).toBeLessThan(0.05);
   expect(printed([medal])).toContain("#1");
 });
 
@@ -685,30 +717,53 @@ test("community: the observatory carries the stars, the sign says what they are 
   expect(text).toContain(`${countText(model.forks.value, false)} ${model.forks.label}`);
 });
 
-test("community: the dome is stepped and slit, and a telescope stands beside the hall", () => {
+test("community: a white dome on a drum, slit on the side the telescope looks out of", () => {
   const all = build("community", sampleRecap);
-  const dome = boxes(all, "dome");
-  expect(dome).toHaveLength(5);
-  // Each step is narrower than the one under it, and carries the slit.
-  dome.forEach((step, i) => {
-    if (i > 0) expect(step.size[0]).toBeLessThan(dome[i - 1]?.size[0] ?? 0);
-    expect((step.decals ?? []).some((d) => d.fill === "#0d1117")).toBe(true);
-  });
-  expect(boxes(all, "telescope")).toHaveLength(2);
-  expect(printed(boxes(all, "telescope"))).toEqual([]);
+  const dome = shapes(all, "dome");
+  const [shell, slit] = dome.slice(2);
+  if (!shell || !slit) throw new Error("no dome");
+  // A pale shell and a dark slit that runs up it.
+  expect(shell.tone.top > slit.tone.top).toBe(true);
+  expect(slit.faces.length).toBeGreaterThan(4);
+  const heights = slit.faces.flat().map((p) => p[2]);
+  expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(1);
+  // The slit faces the telescope: its middle and the barrel's lie on the same side of the dome.
+  const mean = (pts: number[][]) =>
+    [0, 1].map((k) => pts.reduce((sum, p) => sum + (p[k] ?? 0), 0) / pts.length);
+  const centre = mean(shell.faces.flat().concat(slit.faces.flat()));
+  const gap = mean(slit.faces.flat());
+  const barrel = mean(shapes(all, "telescope").flatMap((s) => s.faces.flat()));
+  const dot =
+    ((gap[0] ?? 0) - (centre[0] ?? 0)) * ((barrel[0] ?? 0) - (centre[0] ?? 0)) +
+    ((gap[1] ?? 0) - (centre[1] ?? 0)) * ((barrel[1] ?? 0) - (centre[1] ?? 0));
+  expect(dot).toBeGreaterThan(0);
+  // The telescope comes out of the dome and points up, higher than the dome's top.
+  const scope = shapes(all, "telescope");
+  expect(scope.length).toBeGreaterThan(0);
+  const domeTop = Math.max(...dome.flatMap((s) => s.faces.flat().map((p) => p[2])));
+  expect(Math.max(...scope.flatMap((s) => s.faces.flat().map((p) => p[2])))).toBeGreaterThan(
+    domeTop,
+  );
+  expect(boxes(all, "telescope")).toHaveLength(0);
 });
 
-test("community: one small star per star earned, up to a sky that still reads", () => {
-  expect(boxes(build("community", sampleRecap), "star")).toHaveLength(28);
+test("community: one small star per star earned, up to a sky that still reads, over the dome", () => {
+  const all = build("community", sampleRecap);
+  expect(shapes(all, "star")).toHaveLength(28);
+  // Up the telescope's line of sight: every star is over the dome it looks out of.
+  const domeTop = Math.max(...shapes(all, "dome").flatMap((s) => s.faces.flat().map((p) => p[2])));
+  for (const star of shapes(all, "star")) {
+    expect(Math.min(...star.faces.flat().map((p) => p[2]))).toBeGreaterThan(domeTop);
+  }
   const few = withCommunity({ starsGained: { status: "ok", value: 5, estimated: false } });
-  expect(boxes(build("community", few), "star")).toHaveLength(5);
+  expect(shapes(build("community", few), "star")).toHaveLength(5);
 });
 
 test("community: no stars is said in words, with no figure on the observatory and no small stars", () => {
   const none = withCommunity({ starsGained: { status: "ok", value: 0, estimated: false } });
   const all = build("community", none);
   expect(printed(boxes(all, "observatory"))).toEqual([]);
-  expect(boxes(all, "star")).toHaveLength(0);
+  expect(shapes(all, "star")).toHaveLength(0);
   expect(printed(all).join(" ")).toContain("No stars this year");
 });
 
@@ -987,10 +1042,8 @@ test("versus: each weight carries its year and its exact value, the sign the cha
       formatCount(model.current.value),
     ]),
   );
-  const sign = printed(all).join(" ");
-  expect(printed(all)).toContain("Contributions, year over year");
-  // One row each, so the sign stays lower than the beam.
-  expect(printed(all)).toContain(model.span);
+  const sign = said(all);
+  expect(sign).toContain("Contributions, year over year");
   expect(sign).toContain(model.change);
   for (const piece of model.span.split(" ")) expect(sign).toContain(piece);
 });

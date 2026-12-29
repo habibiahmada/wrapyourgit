@@ -2,8 +2,10 @@ import { ARCHETYPE_LABELS } from "../../../copy";
 import { formatCount } from "../../../theme";
 import { closingModel } from "../../scenes/closing.model";
 import { GREENS, LIT, TONE, toneOf } from "../palette";
+import { spot } from "../place";
 import type { FaceText, Solid } from "../prims";
 import type { V3 } from "../project";
+import { frustum } from "../shapes";
 import type { RideStop } from "../stops";
 import { at, heading } from "../track";
 import { board, PLAZA_TOP, part, type Station } from "./kit";
@@ -189,14 +191,20 @@ export const closing: Station = ({ data, stop, c, yaw, frame, build }) => {
     const z = PLAZA_TOP + (STEPS[1]?.tall ?? 1.85) + drop(0.4);
     const cup = (dx: number, dz: number, size: V3, tone = GOLD) =>
       put(dx, PODIUM_DY, z + dz, size, tone, { lit: true, tag: "trophy" });
+    const stand = spot(pc, pyaw, 0, PODIUM_DY, z);
+    const ring = (dz: number, r: number, top: number, h: number, tone = GOLD, sides = 16) =>
+      frustum([stand[0], stand[1], stand[2] + dz], { sides, r, top, h }, tone, {
+        lit: true,
+        tag: "trophy",
+      });
     out.push(
-      cup(0, 0, [1.1, 1.1, 0.24], TONE.ink),
-      cup(0, 0.24, [0.8, 0.8, 0.14]),
-      cup(0, 0.38, [0.26, 0.26, 0.42]),
-      cup(0, 0.8, [0.6, 0.6, 0.22]),
-      cup(0, 1.02, [0.82, 0.82, 0.3]),
-      cup(0, 1.32, [1.02, 1.02, 0.36]),
-      cup(0, 1.68, [1.16, 1.16, 0.1], GOLD_LIGHT),
+      ring(0, 0.58, 0.52, 0.24, TONE.ink, 8),
+      ring(0.24, 0.42, 0.2, 0.14),
+      ring(0.38, 0.11, 0.11, 0.42),
+      ring(0.8, 0.2, 0.2, 0.1),
+      // The bowl widens as it rises, under a pale rim.
+      ring(0.9, 0.24, 0.6, 0.8),
+      ring(1.7, 0.64, 0.62, 0.08, GOLD_LIGHT),
     );
     for (const side of [-1, 1]) {
       out.push(
