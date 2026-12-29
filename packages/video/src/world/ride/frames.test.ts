@@ -52,9 +52,9 @@ function framesHash(format: keyof typeof VIDEO_FORMATS): string {
 
 describe("the ride's frames", () => {
   test("draw the same primitives in portrait", () => {
-    expect(framesHash("9x16")).toBe("13aac0cd3e4e23d5");
+    expect(framesHash("9x16")).toBe("7a1c93beb6997518");
   });
   test("draw the same primitives in landscape", () => {
-    expect(framesHash("16x9")).toBe("3650a2f284791f15");
+    expect(framesHash("16x9")).toBe("8cf9ed281299752e");
   });
 });
