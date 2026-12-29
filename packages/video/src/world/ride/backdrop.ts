@@ -135,32 +135,40 @@ const REACH = 27;
 /** How thick the island is at its edge. */
 const THICK = 2.4;
 
+/** How far toward the island's edge a point `d` from the rail lies: 0 beside it, 1 at the reach. */
+const edgeOf = (d: number) => Math.max(0, Math.min(1, (d - PLOT) / (REACH - PLOT)));
+
 /**
  * The plots of land the year stands on: every one whose middle is within reach of the rail, with
- * how far toward the edge it lies, 0 beside the rail to 1 at the reach.
+ * how far toward the edge it lies; and the same for every plot corner, keyed `i,j` at
+ * (i * PLOT, j * PLOT), so a plot can be graded across from one corner to another.
  */
-function plots(weeks: number): Map<string, number> {
+function plots(weeks: number): { plots: Map<string, number>; corners: Map<string, number> } {
   const kept = lands.get(weeks);
   if (kept) return kept;
   const found = new Map<string, number>();
-  const span = Math.ceil(REACH / PLOT);
+  const corners = new Map<string, number>();
+  const span = Math.ceil(REACH / PLOT) + 1;
   for (let s = -6; s <= railEnd(weeks) + 6; s += 3) {
     const [x, y] = at(s, 0);
     const ci = Math.floor(x / PLOT);
     const cj = Math.floor(y / PLOT);
     for (let i = ci - span; i <= ci + span; i++) {
       for (let j = cj - span; j <= cj + span; j++) {
+        const key = `${i},${j}`;
+        const corner = edgeOf(Math.hypot(i * PLOT - x, j * PLOT - y));
+        corners.set(key, Math.min(corners.get(key) ?? 1, corner));
         const d = Math.hypot((i + 0.5) * PLOT - x, (j + 0.5) * PLOT - y);
         if (d > REACH) continue;
-        const key = `${i},${j}`;
-        found.set(key, Math.min(found.get(key) ?? 1, Math.max(0, (d - PLOT) / (REACH - PLOT))));
+        found.set(key, Math.min(found.get(key) ?? 1, edgeOf(d)));
       }
     }
   }
-  lands.set(weeks, found);
-  return found;
+  const out = { plots: found, corners };
+  lands.set(weeks, out);
+  return out;
 }
-const lands = new Map<number, Map<string, number>>();
+const lands = new Map<number, { plots: Map<string, number>; corners: Map<string, number> }>();
 
 /** The camera height over which the checker is gone: from up there it read as a game board (#331). */
 const CHECKER_GONE = 24;
@@ -183,7 +191,7 @@ export function landTone(edge: number, parity: 0 | 1, height: number): string {
 function island(cam: RideCamera, frame: Frame, city: City): Prim[] {
   const lens = projector(cam, frame);
   const weeks = Math.max(...city.plots.map((plot) => plot.col)) + 1;
-  const land = plots(weeks);
+  const { plots: land, corners } = plots(weeks);
   const sides: Prim[] = [];
   const tops: Prim[] = [];
   /** A polygon of world points, cut where it passes behind the lens, as a primitive. */
@@ -212,6 +220,7 @@ function island(cam: RideCamera, frame: Frame, city: City): Prim[] {
     const y0 = j * PLOT;
     const x1 = x0 + PLOT;
     const y1 = y0 + PLOT;
+    const parity = (((i + j) % 2) + 2) % 2 === 0 ? 0 : 1;
     const top = poly(
       [
         [x0, y0, -0.02],
@@ -219,9 +228,36 @@ function island(cam: RideCamera, frame: Frame, city: City): Prim[] {
         [x1, y1, -0.02],
         [x0, y1, -0.02],
       ],
-      landTone(edge, (((i + j) % 2) + 2) % 2 === 0 ? 0 : 1, cam.pos[2]),
+      landTone(edge, parity, cam.pos[2]),
     );
-    if (top) tops.push(top);
+    if (top?.kind === "poly") {
+      // Graded across from its innermost corner to its outermost, so the land darkens toward
+      // the edge smoothly instead of in a step at every plot (#331).
+      const ends = (
+        [
+          [x0, y0, `${i},${j}`],
+          [x1, y0, `${i + 1},${j}`],
+          [x1, y1, `${i + 1},${j + 1}`],
+          [x0, y1, `${i},${j + 1}`],
+        ] as const
+      ).map(([x, y, k]) => ({ p: [x, y, -0.02] as V3, e: corners.get(k) ?? 1 }));
+      const inner = ends.reduce((a, b) => (b.e < a.e ? b : a));
+      const outer = ends.reduce((a, b) => (b.e > a.e ? b : a));
+      const a = lens.toCamera(inner.p);
+      const b = lens.toCamera(outer.p);
+      if (outer.e - inner.e > 0.04 && a[2] >= NEAR && b[2] >= NEAR) {
+        top.wash = {
+          from: lens.toScreen(a),
+          to: lens.toScreen(b),
+          stops: [
+            [0, landTone(inner.e, parity, cam.pos[2])],
+            [1, landTone(outer.e, parity, cam.pos[2])],
+          ],
+          blend: "source-over",
+        };
+      }
+      tops.push(top);
+    }
     // A side wherever the next plot over is not land, with a lit line along its top.
     const edges: [string, V3, V3][] = [
       [`${i - 1},${j}`, [x0, y0, 0], [x0, y1, 0]],
