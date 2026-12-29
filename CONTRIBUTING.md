@@ -64,7 +64,7 @@ Every change, however small, goes through an issue, a branch and a pull request 
    gh pr merge <number> --merge --delete-branch
    ```
 
-7. **Promote** `dev` to `main` when the maintainer says so: one pull request from `dev` with a Conventional title (for example `chore: promote dev to main`) and no closing keyword, merged with a merge commit once CI is green. Dependabot's pull requests target `dev` as well.
+7. **Promote** `dev` to `main` when the maintainer says so: one pull request from `dev` with a Conventional title (for example `chore: promote dev to main`) and a `Closes #N` line for each issue it brings in (GitHub closes issues only from pull requests into `main`), merged with a merge commit once CI is green. Dependabot's pull requests target `dev` as well.
 
 Commits, pull requests, issues and reviews are written in English.
 
