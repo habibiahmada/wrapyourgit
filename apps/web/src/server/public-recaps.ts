@@ -227,13 +227,7 @@ export async function loadPublicRecapWith(
 }
 
 export type RefreshResult =
-  | "refreshed"
-  | "fresh"
-  | "renamed"
-  | "hidden"
-  | "skipped"
-  | "busy"
-  | "error";
+  "refreshed" | "fresh" | "renamed" | "hidden" | "skipped" | "busy" | "error";
 
 /** Refreshes one signed-in account's stored public recap, for the nightly job. */
 export function refreshPublicRecap(account: {

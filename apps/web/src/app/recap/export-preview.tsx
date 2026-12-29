@@ -141,9 +141,7 @@ export function FilePreview({
 }
 
 type CardLoad =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ready"; url: string; file: string };
+  { status: "loading" } | { status: "error" } | { status: "ready"; url: string; file: string };
 
 /**
  * A share card: fetched once, shown, and saved from that same file, so the preview is exactly

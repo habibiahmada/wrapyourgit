@@ -20,10 +20,7 @@ export type CellPose = "wave" | "cheer" | "think" | "proud" | "sleep";
 
 /** Web art, 1200 × 900 compositions: `public/art/<id>.webp` (loop) and `<id>.png` (still); a `skin-*` also has `<id>-base.webp` (ADR-0022). */
 export type WebArtId =
-  | `cutout-cell-${CellPose}`
-  | `cutout-${ArchetypeId}`
-  | `skin-${ArchetypeId}`
-  | "hero-cast";
+  `cutout-cell-${CellPose}` | `cutout-${ArchetypeId}` | `skin-${ArchetypeId}` | "hero-cast";
 
 export const WEB_ART_IDS = [
   "hero-cast",
