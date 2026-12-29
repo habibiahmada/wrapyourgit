@@ -23,7 +23,11 @@
  * - A little EQ (EQ below) brightens the mix: it is lo-fi, with the lows about 9 dB over the mids
  *   and the highs falling off above 6 kHz, which sounds muffled on phone and laptop speakers. The
  *   maintainer chose it by ear from four loudness-matched variants (#161).
- * - Otherwise the source's level is kept; only the peak is brought to -1 dBFS.
+ * - The level is brought to TARGET_LUFS, as music usually plays (#260). The source sat near
+ *   -18 LUFS with its peaks already at -1 dBFS, so the few peaks that would go over the ceiling are
+ *   held down by a look-ahead limiter (scripts/lib/loudness.ts) instead of turning everything down.
+ *   The limiter runs on the continuous stretched track, before the loop is stitched, so both sides
+ *   of the seam went through it the same way.
  */
 
 import { createHash } from "node:crypto";
@@ -32,6 +36,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { $ } from "bun";
 import { LOOP_FPS, WORLD_TRACK } from "../packages/video/src/audio/world-track";
+import { integratedLoudness, limit } from "./lib/loudness";
 import { type EqBand, equalize } from "./lib/sfx-dsp";
 
 const SOURCE = {
@@ -44,7 +49,11 @@ const CROSSFADE = 0.3;
 const TAIL = 1;
 const SAMPLE_RATE = 44_100;
 const SAMPLES_PER_FRAME = SAMPLE_RATE / LOOP_FPS; // 1470, a whole number
-const PEAK = 10 ** (-1 / 20);
+/** Where the limiter holds the peaks: under -1 dBFS with room for the AAC encoder's overshoot. */
+const CEILING = 10 ** (-1.5 / 20);
+/** Integrated loudness of the written file, and how far off it may be. */
+const TARGET_LUFS = -14;
+const LUFS_TOLERANCE = 0.5;
 /** Less boom, a touch of presence, more air. */
 const EQ: readonly EqBand[] = [
   { kind: "lowshelf", hz: 160, db: -4 },
@@ -124,6 +133,22 @@ function resample(input: Float32Array): Float32Array {
 const brightened = source.map((channel) => EQ.reduce((x, band) => equalize(x, band), channel));
 const stretched = brightened.map(resample) as [Float32Array, Float32Array];
 
+// Bring the track to the target loudness. The limiter takes a little off the loudness it was given,
+// so the gain is corrected and the limiter run again until the two agree.
+let level = TARGET_LUFS - integratedLoudness(stretched, SAMPLE_RATE);
+let leveled = stretched;
+for (let pass = 0; pass < 4; pass++) {
+  const gain = 10 ** (level / 20);
+  leveled = limit(
+    stretched.map((channel) => channel.map((s) => s * gain)),
+    CEILING,
+    SAMPLE_RATE,
+  ) as [Float32Array, Float32Array];
+  const off = TARGET_LUFS - integratedLoudness(leveled, SAMPLE_RATE);
+  if (Math.abs(off) < 0.05) break;
+  level += off;
+}
+
 // Pad the start so the loop end falls on a frame; the loop start is then one too.
 const endFrame = Math.ceil(SOURCE_LOOP.end * scale * LOOP_FPS);
 const startFrame = endFrame - loopFrames;
@@ -135,7 +160,7 @@ const fade = Math.round(CROSSFADE * SAMPLE_RATE);
 const total = loopEnd + tail;
 
 const at = (channel: Float32Array, i: number) => (i >= pad ? (channel[i - pad] ?? 0) : 0);
-const output = stretched.map((channel) => {
+const output = leveled.map((channel) => {
   const out = new Float32Array(total);
   for (let i = 0; i < loopEnd - fade; i++) out[i] = at(channel, i);
   // Equal-power crossfade from the run-up to the loop end into the run-up to the loop start.
@@ -155,7 +180,8 @@ const output = stretched.map((channel) => {
 
 let peak = 0;
 for (const channel of output) for (const s of channel) peak = Math.max(peak, Math.abs(s));
-const gain = PEAK / peak;
+// The crossfade can sum a little over the limiter's ceiling; only then is the whole file lowered.
+const gain = Math.min(1, CEILING / peak);
 
 // --- Encode -------------------------------------------------------------------------------------
 const wav = new DataView(new ArrayBuffer(44 + total * 4));
@@ -189,7 +215,9 @@ await ffmpeg("-i", prepared, "-c:a", "aac", "-b:a", "160k", "-f", "mp4", out);
 // --- Checks on the decoded file, as a browser would hear it -------------------------------------
 const decodedWav = join(workDir, "decoded.wav");
 await ffmpeg("-i", out, "-c:a", "pcm_s16le", "-f", "wav", decodedWav);
-const [decoded] = await readStereo(decodedWav);
+const decodedBoth = await readStereo(decodedWav);
+const [decoded] = decodedBoth;
+const loudness = integratedLoudness(decodedBoth, SAMPLE_RATE);
 const [encoded] = await readStereo(prepared);
 await rm(workDir, { recursive: true });
 
@@ -240,6 +268,7 @@ console.log(`Stretch ${((scale - 1) * 100).toFixed(4)} %, start padded by ${pad}
 console.log(`Loop frames ${startFrame}-${endFrame} (${loopFrames}), file ${seconds}s`);
 console.log(`Decoded ${(decoded.length / SAMPLE_RATE).toFixed(4)}s, encoder offset ${lag} samples`);
 console.log(`Peak ${db(decodedPeak).toFixed(2)} dBFS, clipped samples ${clipped}`);
+console.log(`Loudness ${loudness.toFixed(2)} LUFS (target ${TARGET_LUFS})`);
 console.log(
   `Seam: last 50 ms ${seamLevels.before.toFixed(2)} dB, first 50 ms ${seamLevels.after.toFixed(2)} dB, ` +
     `jump ${seamJump.toFixed(5)} vs neighbours up to ${neighbours.toFixed(5)}`,
@@ -252,6 +281,8 @@ const failures = [
   lag !== 0 && `encoder offset is ${lag} samples`,
   db(decodedPeak) > -0.5 && "peak above -0.5 dBFS",
   clipped > 0 && "clipped samples",
+  Math.abs(loudness - TARGET_LUFS) > LUFS_TOLERANCE &&
+    `loudness ${loudness.toFixed(2)} LUFS is off the ${TARGET_LUFS} LUFS target`,
   Math.abs(seamLevels.before - seamLevels.after) > 3 && "seam levels differ by more than 3 dB",
   seamJump > neighbours && "click at the seam",
   Math.abs(decoded.length / SAMPLE_RATE - seconds) > 0.05 && "decoded length is off",

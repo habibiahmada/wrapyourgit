@@ -12,7 +12,8 @@ import { VIDEO_FPS } from "@wyg/schema";
  * into what precedes the loop start, so the jump back joins without a seam.
  */
 export const WORLD_TRACK = {
-  file: "audio/world-traveling-v1.m4a",
+  /** v2 is v1 brought to -14 LUFS (#260); a new name, so no cache keeps serving the quiet one. */
+  file: "audio/world-traveling-v2.m4a",
   /** Length of the file. Past the loop end it holds a copy of the loop's first second. */
   seconds: 180,
   /** Loop region, in frames at LOOP_FPS: 1:46.4 to 2:59.0, the source's bars 38 to 64. */

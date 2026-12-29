@@ -282,7 +282,9 @@ export function WorldPlayer(props: WorldPlayerProps) {
         // The wheels stop when the train does: the sound lasts as long as the move.
         const seconds = Math.abs(move.endFrame - move.startFrame) / VIDEO_FPS;
         if (sounds.travel) sfx.play(sounds.travel, reduced ? FADE_MS / 500 : seconds);
-        if (!music.isPlaying()) music.play();
+        // Not only when nothing plays: a track the browser held back is queued but suspended, and
+        // play() is what resumes it (a screen reader's press is a click with no pointerdown).
+        music.play();
 
         const finish = () => {
           if (sounds.arrival) sfx.play(sounds.arrival);
@@ -344,6 +346,25 @@ export function WorldPlayer(props: WorldPlayerProps) {
   }, [stops, timeline, commit, stopLoop]);
 
   useEffect(() => stopLoop, [stopLoop]);
+
+  // Every opening starts at the first stop, with the soundtrack (issue #260). Next keeps a route
+  // the reader left alive in <Activity> (cacheComponents): coming back from the dashboard reveals
+  // this same player, refs and all, and only its effects run again. Forgetting the stop when the
+  // story is hidden makes the size effect above, run again on reveal, rest on the first stop.
+  useEffect(() => {
+    // Plays at once where the browser allows sound before a press (the reader just pressed
+    // something to get here); elsewhere the context waits, suspended, for their first press or key.
+    music.play();
+    const wake = () => music.play();
+    window.addEventListener("pointerdown", wake);
+    window.addEventListener("keydown", wake);
+    return () => {
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", wake);
+      state.current = initialState();
+      restedIds.current = [];
+    };
+  }, [music]);
 
   // A reader who stays on a stop is shown where to tap. Any move (a tap, an arrow key) leaves the
   // stop's rest and so takes the cue away; the closing stop has nowhere further to go.
