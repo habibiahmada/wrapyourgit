@@ -49,7 +49,7 @@ Before declaring work done: `bun run typecheck && bun test && bun run lint`.
 
 ## Git workflow (enforced)
 
-Issue → branch `<type>/<issue>-<slug>` (`gh issue develop N --name ... --base main --checkout`) → small Conventional Commits → PR with a Conventional title and `Closes #N` → self-review comment → merge commit after green CI and the maintainer's OK (`gh pr merge N --merge --delete-branch`). Never commit or push to `main`. Commits, PRs and issues are in English, in the author's own name; crediting an AI tool is allowed but recommended against. `.githooks` (installed by `bun install`) and the CI `Policy` job check this with `scripts/policy/rules.ts`. Full version: CONTRIBUTING.md "Workflow" and "Releases".
+Issue → branch `<type>/<issue>-<slug>` (`gh issue develop N --name ... --base dev --checkout`) → small Conventional Commits → PR into `dev` with a Conventional title and `Closes #N` → self-review comment → merge commit after green CI and the maintainer's OK (`gh pr merge N --merge --delete-branch`). `dev` reaches `main` through one pull request from `dev` ([ADR-0042](docs/architecture/decisions/0042-changes-reach-main-through-dev.md)); Dependabot targets `dev` too. Never commit or push to `main` or `dev`. Commits, PRs and issues are in English, in the author's own name; crediting an AI tool is allowed but recommended against. `.githooks` (installed by `bun install`) and the CI `Policy` job check this with `scripts/policy/rules.ts`. Full version: CONTRIBUTING.md "Workflow" and "Releases".
 
 ## Conventions
 
