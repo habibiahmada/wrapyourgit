@@ -4,6 +4,32 @@ All notable changes to WrapYourGit are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-29
+
+### Added
+
+- The dashboard is an editorial page instead of a stack of identical panels: a hero with the year's total, the headline numbers in two rows of tiles, the contribution calendar, a languages donut, the monthly trend with a tooltip per month, this year against last, impact, starred repositories, the archetype and a closing journey band. Each kind of data has its own form, the stats carry isometric voxel icons drawn from the landing's projection, and the illustrations are Sculta models. No metric or data changed ([#347](https://github.com/habibiahmada/wrapyourgit/issues/347)).
+- The story's letter is one sheet the reader scrolls (wheel, drag, arrow and page keys) instead of pages that slide in sideways. The MP4 rolls the same sheet up to each page, and slides and PDF show one page per image as before ([#325](https://github.com/habibiahmada/wrapyourgit/issues/325)).
+- Every station along the ride has a sign of its own (a stone tablet, an airmail envelope, a site board with hazard stripes, a station board with its clock, and more), and the month signs change colour by quarter ([#329](https://github.com/habibiahmada/wrapyourgit/issues/329)).
+
+### Changed
+
+- The ride is lit at dusk: the light follows the camera so the two visible faces of a block always differ, warm light and cool shade, cast shadows, lamps and lit windows that glow, a dusk sky, and a warm pool of light on the station while the train rests (ADR-0041) ([#323](https://github.com/habibiahmada/wrapyourgit/issues/323)).
+- The words on the ride's 3D parts read at each stop: station signs turn square to the camera, the other stops' words fade out while the train rests, and a number printed on several faces shows on the one the camera sees best ([#321](https://github.com/habibiahmada/wrapyourgit/issues/321)).
+- The ride has round and pointed shapes, not only boxes: pines, round lamp posts with lanterns, a round podium and flag pole on the first square, a drum and dome on the observatory, and a round trophy cup ([#327](https://github.com/habibiahmada/wrapyourgit/issues/327)).
+- The overview, where the camera climbs over the whole year, reads as land at night instead of a game board: the checker fades, the land darkens toward the island's edge, the small signs fade out, the town stays lit, and the total stands on a stone plinth. Portrait looks down more steeply so the year fills the frame ([#331](https://github.com/habibiahmada/wrapyourgit/issues/331)).
+- The archetypes' city blocks are Blender renders, one still each, on the landing, the dashboard, the share and README cards and the ride's archetype stop. The three.js blocks and their two-second loop are retired (ADR-0039) ([#347](https://github.com/habibiahmada/wrapyourgit/issues/347), [#349](https://github.com/habibiahmada/wrapyourgit/issues/349)).
+- The soundtrack is louder (-14 LUFS, was about -17.4) and ships as `world-traveling-v2.m4a` so caches fetch the new file ([#260](https://github.com/habibiahmada/wrapyourgit/issues/260)).
+- The landing's ride pictures and their alt texts show the ride as it looks now ([#338](https://github.com/habibiahmada/wrapyourgit/issues/338)), and the README describes the story as the train ride ([#267](https://github.com/habibiahmada/wrapyourgit/issues/267)).
+- Contributing: feature and Dependabot pull requests go to `dev`, and `dev` reaches `main` through one pull request. `dev` has the same ruleset as `main` (ADR-0042) ([#340](https://github.com/habibiahmada/wrapyourgit/issues/340)).
+- Next.js 16.4.6 to 16.5.3, Remotion 4.0.547 to 4.0.550, three 0.188.0, postgres 4.3.0, fflate 0.8.4, Biome 2.6.12 with its schema ([#269](https://github.com/habibiahmada/wrapyourgit/issues/269), [#343](https://github.com/habibiahmada/wrapyourgit/issues/343)), @types/bun 1.5.0, and the GitHub Actions `configure-aws-credentials` 6.3.3 and `setup-node` 7.2.0.
+
+### Fixed
+
+- The story's music starts as the story opens, or on the reader's first press where the browser holds sound back, and coming back from the dashboard starts the story again at its first stop ([#260](https://github.com/habibiahmada/wrapyourgit/issues/260)).
+- README images no longer depend on the JSX runtime in their route handler, which Next 16.5 cannot load there ([#347](https://github.com/habibiahmada/wrapyourgit/issues/347)).
+- The dashboard's sync button keeps its place in its row while it works ([#347](https://github.com/habibiahmada/wrapyourgit/issues/347)).
+
 ## [1.4.0] - 2026-12-02
 
 ### Added
@@ -188,7 +214,8 @@ The first release: the 2026 edition, live at [wrapyourgit.com](https://wrapyourg
 - A signed-in visitor's new public lookups count against their account instead of their address, so one session sent from many addresses no longer gets 20 lookups an hour at each and drains the shared public token (ADR-0032).
 - The last two items of the security review are closed: CI checks on Node that a tampered or truncated token never decrypts, and every session of an account can be ended at once ([#44](https://github.com/habibiahmada/wrapyourgit/issues/44)).
 
-[Unreleased]: https://github.com/habibiahmada/wrapyourgit/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/habibiahmada/wrapyourgit/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/habibiahmada/wrapyourgit/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/habibiahmada/wrapyourgit/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/habibiahmada/wrapyourgit/compare/v1.2.4...v1.3.0
 [1.2.4]: https://github.com/habibiahmada/wrapyourgit/compare/v1.2.3...v1.2.4
