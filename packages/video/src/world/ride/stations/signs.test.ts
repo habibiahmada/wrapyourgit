@@ -80,3 +80,30 @@ test("month signs take the colour of their quarter", () => {
     expect(contrast("#7ee08f", q.face)).toBeGreaterThanOrEqual(4.5);
   }
 });
+
+const dress = (style: SignStyle) =>
+  board(C, 0, 0, 0, 5, LINES, "across", 1.2, "board", style).filter(
+    (s) => (s.kind === "shape" || s.kind === "box") && s.tag === "sign-dress",
+  );
+const spread = (s: Solid) => {
+  const pts: V3[] =
+    s.kind === "shape"
+      ? s.faces.flat()
+      : s.kind === "box"
+        ? [s.at, [s.at[0] + s.size[0], s.at[1] + s.size[1], s.at[2]]]
+        : [];
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+};
+
+test("the languages clock has an hour and a minute hand, not a blank dial", () => {
+  // Post, rim, dial, and two hands.
+  expect(dress(SIGNS.languages).length).toBeGreaterThanOrEqual(5);
+});
+
+test("the versus board's fulcrum is broad enough to be seen, on a base of its own", () => {
+  const pieces = dress(SIGNS.versus);
+  expect(pieces.length).toBeGreaterThanOrEqual(2);
+  expect(Math.max(...pieces.map(spread))).toBeGreaterThanOrEqual(5 * 0.2);
+});

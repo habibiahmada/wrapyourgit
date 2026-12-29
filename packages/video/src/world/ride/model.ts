@@ -432,7 +432,10 @@ export function rideFrame(
 
   // While the train rests at a stop, only that stop's words read: the other stations' words and
   // the month signs fade out with Cell's turn to the camera, and back in as it turns away (#321).
-  const quiet = turnTo ? 1 - turn : 1;
+  // From high over the year the same words are specks too small to read, so they go quiet as
+  // the camera climbs and leave the total on its own (#331).
+  const high = 1 - clamp01(overview * 1.6);
+  const quiet = (turnTo ? 1 - turn : 1) * high;
   const own = (stop: RideStop) => !turnTo || (stop.kind === turnTo.kind && stop.s === turnTo.s);
   for (let k = 0; k < objects.length; k++) {
     const solid = objects[k];
@@ -491,7 +494,12 @@ export function rideFrame(
       };
       roll *= 1 - beat.push;
     }
-    const solids = own(stop) ? station(ctx) : station(ctx).map((solid) => faded(solid, quiet));
+    const solids =
+      stop.kind === "city"
+        ? station(ctx)
+        : own(stop)
+          ? station(ctx).map((solid) => faded(solid, high))
+          : station(ctx).map((solid) => faded(solid, quiet));
     if (build <= 0 || build >= RISE_UNTIL || stop.kind === "city") {
       objects.push(...solids);
       return;

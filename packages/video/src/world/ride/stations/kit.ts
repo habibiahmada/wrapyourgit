@@ -246,7 +246,15 @@ const CHAR = 0.6 * SIGN.row * 0.92;
 export function nameBoard(
   ctx: StationContext,
   lines: readonly BoardLine[],
-  place: { deep: number; fit?: boolean; scale?: number; wide?: number; style?: SignStyle },
+  place: {
+    deep: number;
+    fit?: boolean;
+    scale?: number;
+    wide?: number;
+    style?: SignStyle;
+    /** How high the board stands; most sit low, under the hero. */
+    lift?: number;
+  },
 ): Solid[] {
   const { c, yaw, stop } = ctx;
   // A tall hero sets the camera further back; its sign is made larger by `scale` to read the same.
@@ -300,7 +308,7 @@ export function nameBoard(
     wide * scale,
     rows,
     "across",
-    0.15,
+    place.lift ?? 0.15,
     place.fit ? "board" : "sign",
     place.style,
   );

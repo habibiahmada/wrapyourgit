@@ -46,6 +46,7 @@ export type SignStyle = {
 
 /** Not a hero: what dresses a sign is left out when the camera frames a station. */
 export const DRESS = "sign-dress";
+const HAND = toneOf("#1b1f24");
 
 /**
  * The world point `w` along a board's width from its middle, `n` out from its face toward the
@@ -59,6 +60,27 @@ export function onBoard(f: SignFrame, w: number, n: number, z: number): V3 {
 
 /** The heading the board's width runs along. */
 const widthYaw = (f: SignFrame) => (f.way === "across" ? f.yaw + Math.PI / 2 : f.yaw);
+
+/**
+ * A step `rise` high and `tread` deep all round a plinth's foot, as four boxes that meet at its
+ * sides instead of one under it: a box half buried in another is painted in the wrong order.
+ */
+function ring(f: SignFrame, tread: number, rise: number, tone: Tone): Solid[] {
+  const w = f.wide + 0.24;
+  const n = f.thick + 0.3;
+  const piece = (dw: number, dn: number, sw: number, sn: number): Solid => {
+    const [dx, dy, sx, sy] =
+      f.way === "across" ? [f.dx + dn, f.dy + dw, sn, sw] : [f.dx + dw, f.dy + dn, sw, sn];
+    return part(f.c, f.yaw, dx, dy, 0, [sx, sy, rise], tone, { tag: DRESS });
+  };
+  const long = w + tread * 2;
+  return [
+    piece(0, n / 2 + tread / 2, long, tread),
+    piece(0, -n / 2 - tread / 2, long, tread),
+    piece(w / 2 + tread / 2, 0, tread, n),
+    piece(-w / 2 - tread / 2, 0, tread, n),
+  ];
+}
 
 const head =
   (fill: string): Paint =>
@@ -195,6 +217,13 @@ export const SIGNS = {
         tube(onBoard(f, w, 0.04, z), onBoard(f, w, 0.07, z), 0.3, 16, toneOf("#f6f8fa"), {
           tag: DRESS,
         }),
+        // The hands, at ten past two: a dial with none read as a blank plate.
+        tube(onBoard(f, w, 0.09, z), onBoard(f, w + 0.1, 0.09, z + 0.14), 0.03, 6, HAND, {
+          tag: DRESS,
+        }),
+        tube(onBoard(f, w, 0.09, z), onBoard(f, w - 0.2, 0.09, z + 0.13), 0.022, 6, HAND, {
+          tag: DRESS,
+        }),
       ];
     },
   },
@@ -224,19 +253,35 @@ export const SIGNS = {
     ],
     stand: "none",
     standTone: toneOf("#30363d"),
-    dress: (f) => [
-      gable(
-        onBoard(f, 0, 0, 0),
-        {
-          w: f.thick + 0.2,
-          d: 0.7,
-          h: f.lift,
-          yaw: f.way === "across" ? f.yaw : f.yaw + Math.PI / 2,
-        },
-        toneOf("#6e7681"),
-        { tag: DRESS },
-      ),
-    ],
+    // A seesaw: a broad pale fulcrum on a base slab, so the board plainly rests on it.
+    dress: (f) => {
+      const d = Math.max(1.2, f.wide * 0.22);
+      const base = 0.14;
+      const along = f.way === "across";
+      return [
+        part(
+          f.c,
+          f.yaw,
+          f.dx,
+          f.dy,
+          0,
+          along ? [f.thick + 0.9, d + 0.6, base] : [d + 0.6, f.thick + 0.9, base],
+          toneOf("#484f58"),
+          { tag: DRESS },
+        ),
+        gable(
+          onBoard(f, 0, 0, base),
+          {
+            w: f.thick + 0.3,
+            d,
+            h: Math.max(0.05, f.lift - base),
+            yaw: along ? f.yaw : f.yaw + Math.PI / 2,
+          },
+          toneOf("#8b949e"),
+          { tag: DRESS },
+        ),
+      ];
+    },
   },
   /** Private work: a steel-rimmed plate with a padlock on top. */
   private: {
@@ -276,15 +321,20 @@ export const SIGNS = {
     stand: "round",
     standTone: toneOf("#2d333b"),
   },
-  /** The city's billboard: framed in green on steel legs. */
+  /**
+   * The year's total: framed in green, on a stone plinth as wide as the board, ringed by a broad
+   * step, so it stands over the town as a monument rather than a board on two legs (#331).
+   */
   city: {
     face: "#12171f",
     edge: "#0d1117",
     ink: "#ffffff",
     lead: "#c9d1d9",
     paint: frame(LIT),
-    stand: "posts",
-    standTone: toneOf("#545d68"),
+    thick: 1.2,
+    stand: "plinth",
+    standTone: toneOf("#2d333b"),
+    dress: (f) => ring(f, 1.3, 0.9, toneOf("#3b434d")),
   },
 } satisfies Record<string, SignStyle>;
 

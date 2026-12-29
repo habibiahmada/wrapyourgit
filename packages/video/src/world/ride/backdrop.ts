@@ -6,7 +6,7 @@
 import { random } from "remotion";
 import type { City } from "../city";
 import { bearingX, horizonY, skyline } from "./horizon";
-import { CLIFF, DUSK, duskAt, GROUND, HAZE, LAND, mixHex, SKY } from "./palette";
+import { CLIFF, DUSK, duskAt, GROUND, HAZE, LAND, LAND_EDGE, mixHex, RIM, SKY } from "./palette";
 import type { Prim } from "./prims";
 import { type Frame, NEAR, projector, type RideCamera, type V3 } from "./project";
 import { at, railEnd } from "./track";
@@ -135,36 +135,63 @@ const REACH = 27;
 /** How thick the island is at its edge. */
 const THICK = 2.4;
 
-/** The plots of land the year stands on: every one whose middle is within reach of the rail. */
-function plots(weeks: number): Set<string> {
+/** How far toward the island's edge a point `d` from the rail lies: 0 beside it, 1 at the reach. */
+const edgeOf = (d: number) => Math.max(0, Math.min(1, (d - PLOT) / (REACH - PLOT)));
+
+/**
+ * The plots of land the year stands on: every one whose middle is within reach of the rail, with
+ * how far toward the edge it lies; and the same for every plot corner, keyed `i,j` at
+ * (i * PLOT, j * PLOT), so a plot can be graded across from one corner to another.
+ */
+function plots(weeks: number): { plots: Map<string, number>; corners: Map<string, number> } {
   const kept = lands.get(weeks);
   if (kept) return kept;
-  const found = new Set<string>();
-  const span = Math.ceil(REACH / PLOT);
+  const found = new Map<string, number>();
+  const corners = new Map<string, number>();
+  const span = Math.ceil(REACH / PLOT) + 1;
   for (let s = -6; s <= railEnd(weeks) + 6; s += 3) {
     const [x, y] = at(s, 0);
     const ci = Math.floor(x / PLOT);
     const cj = Math.floor(y / PLOT);
     for (let i = ci - span; i <= ci + span; i++) {
       for (let j = cj - span; j <= cj + span; j++) {
-        if (Math.hypot((i + 0.5) * PLOT - x, (j + 0.5) * PLOT - y) <= REACH) found.add(`${i},${j}`);
+        const key = `${i},${j}`;
+        const corner = edgeOf(Math.hypot(i * PLOT - x, j * PLOT - y));
+        corners.set(key, Math.min(corners.get(key) ?? 1, corner));
+        const d = Math.hypot((i + 0.5) * PLOT - x, (j + 0.5) * PLOT - y);
+        if (d > REACH) continue;
+        found.set(key, Math.min(found.get(key) ?? 1, edgeOf(d)));
       }
     }
   }
-  lands.set(weeks, found);
-  return found;
+  const out = { plots: found, corners };
+  lands.set(weeks, out);
+  return out;
 }
-const lands = new Map<number, Set<string>>();
+const lands = new Map<number, { plots: Map<string, number>; corners: Map<string, number> }>();
+
+/** The camera height over which the checker is gone: from up there it read as a game board (#331). */
+const CHECKER_GONE = 24;
 
 /**
- * The land as flat primitives: its sides first, then its plots in a checker of two tones, so a
+ * A plot's colour: a checker of two tones on the ride, so the ground reads as ground, fading to
+ * one tone as the camera climbs, and darker toward the island's edge (`edge` 0 to 1).
+ */
+export function landTone(edge: number, parity: 0 | 1, height: number): string {
+  const checker = Math.max(0, Math.min(1, 1 - (height - 4) / (CHECKER_GONE - 4)));
+  const flat = mixHex(LAND[parity], mixHex(LAND[0], LAND[1], 0.5), 1 - checker);
+  return mixHex(flat, LAND_EDGE, Math.min(1, edge) ** 1.3 * 0.92);
+}
+
+/**
+ * The land as flat primitives: its sides first, then its plots (landTone), so a
  * far side is covered by the plots in front of it. A plot is cut at the lens instead of dropped:
  * the camera rides low over the one it is on.
  */
 function island(cam: RideCamera, frame: Frame, city: City): Prim[] {
   const lens = projector(cam, frame);
   const weeks = Math.max(...city.plots.map((plot) => plot.col)) + 1;
-  const land = plots(weeks);
+  const { plots: land, corners } = plots(weeks);
   const sides: Prim[] = [];
   const tops: Prim[] = [];
   /** A polygon of world points, cut where it passes behind the lens, as a primitive. */
@@ -187,12 +214,13 @@ function island(cam: RideCamera, frame: Frame, city: City): Prim[] {
     if (Math.max(...ys) < 0 || Math.min(...ys) > frame.height) return null;
     return { kind: "poly", pts, fill, stroke: null, depth: 0 };
   };
-  for (const key of land) {
+  for (const [key, edge] of land) {
     const [i = 0, j = 0] = key.split(",").map(Number);
     const x0 = i * PLOT;
     const y0 = j * PLOT;
     const x1 = x0 + PLOT;
     const y1 = y0 + PLOT;
+    const parity = (((i + j) % 2) + 2) % 2 === 0 ? 0 : 1;
     const top = poly(
       [
         [x0, y0, -0.02],
@@ -200,9 +228,36 @@ function island(cam: RideCamera, frame: Frame, city: City): Prim[] {
         [x1, y1, -0.02],
         [x0, y1, -0.02],
       ],
-      LAND[(((i + j) % 2) + 2) % 2] ?? LAND[0],
+      landTone(edge, parity, cam.pos[2]),
     );
-    if (top) tops.push(top);
+    if (top?.kind === "poly") {
+      // Graded across from its innermost corner to its outermost, so the land darkens toward
+      // the edge smoothly instead of in a step at every plot (#331).
+      const ends = (
+        [
+          [x0, y0, `${i},${j}`],
+          [x1, y0, `${i + 1},${j}`],
+          [x1, y1, `${i + 1},${j + 1}`],
+          [x0, y1, `${i},${j + 1}`],
+        ] as const
+      ).map(([x, y, k]) => ({ p: [x, y, -0.02] as V3, e: corners.get(k) ?? 1 }));
+      const inner = ends.reduce((a, b) => (b.e < a.e ? b : a));
+      const outer = ends.reduce((a, b) => (b.e > a.e ? b : a));
+      const a = lens.toCamera(inner.p);
+      const b = lens.toCamera(outer.p);
+      if (outer.e - inner.e > 0.04 && a[2] >= NEAR && b[2] >= NEAR) {
+        top.wash = {
+          from: lens.toScreen(a),
+          to: lens.toScreen(b),
+          stops: [
+            [0, landTone(inner.e, parity, cam.pos[2])],
+            [1, landTone(outer.e, parity, cam.pos[2])],
+          ],
+          blend: "source-over",
+        };
+      }
+      tops.push(top);
+    }
     // A side wherever the next plot over is not land, with a lit line along its top.
     const edges: [string, V3, V3][] = [
       [`${i - 1},${j}`, [x0, y0, 0], [x0, y1, 0]],
@@ -228,7 +283,7 @@ function island(cam: RideCamera, frame: Frame, city: City): Prim[] {
           [b[0], b[1], -0.2],
           [a[0], a[1], -0.2],
         ],
-        "#26a641",
+        RIM,
       );
       if (wall) sides.push(wall);
       if (rim) sides.push(rim);

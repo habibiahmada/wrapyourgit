@@ -147,6 +147,27 @@ test("the city shot holds the whole rail in every format", () => {
   }
 });
 
+test("a tall frame looks down on the overview more steeply, so the year fills its height (#331)", () => {
+  const i = stopOf("city");
+  const end = (stops.at(-1)?.s ?? 0) + 4;
+  const pitch = (format: { width: number; height: number }) => {
+    const cam = restCamera(stops[i] as RideStop, stops, format);
+    const run = Math.hypot(cam.pos[0] - cam.look[0], cam.pos[1] - cam.look[1]);
+    return Math.atan2(cam.pos[2] - cam.look[2], run);
+  };
+  expect(pitch(VIDEO_FORMATS["9x16"])).toBeGreaterThan(pitch(VIDEO_FORMATS["16x9"]) + 0.12);
+  const tall = VIDEO_FORMATS["9x16"];
+  const cam = restCamera(stops[i] as RideStop, stops, tall);
+  const ys: number[] = [];
+  for (let s = 0; s <= end; s += 4) {
+    for (const side of [11, -11]) {
+      const p = projectPoint(at(s, side), cam, tall);
+      if (p) ys.push(p[1]);
+    }
+  }
+  expect((Math.max(...ys) - Math.min(...ys)) / tall.height).toBeGreaterThan(0.45);
+});
+
 test("the same frame gives the same camera", () => {
   expect(rideCamera(333, stops, t, landscape)).toEqual(rideCamera(333, stops, t, landscape));
 });

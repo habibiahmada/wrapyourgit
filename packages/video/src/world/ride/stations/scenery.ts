@@ -232,6 +232,12 @@ export function building(
     // Dark glass cannot be told from its wall from high over the year, and the lit panes go
     // out a few at a time as the camera climbs: no window is there one frame and gone the next.
     if (far < NEAR) decals.push({ on: "all", rect: [0.08, v0, 0.92, v1], fill: GLASS });
+    // From high over the year a floor's lit panes read as one strip of light: they give way to
+    // it a few at a time as the camera climbs, so the town is still lit from up there (#331).
+    if (random(`${seed}-${floor}-strip`) < lit * far) {
+      const from = 0.1 + random(`${seed}-${floor}-from`) * 0.3;
+      decals.push({ on: "all", rect: [from, v0, from + 0.3 + lit * 0.3, v1], fill: WARM });
+    }
     for (let k = 0; k < cols; k++) {
       const roll = random(`${seed}-${floor}-${k}`);
       if (roll > lit * (1 - far)) continue;

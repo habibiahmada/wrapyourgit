@@ -435,3 +435,26 @@ test("the web story reads the letter on one stop, scrolled where the reader puts
   const at = video.timeline.stopFrames[first] ?? 0;
   expect(letterBeat(video, at, 3).sheet?.scroll).toBe(0);
 });
+
+test("at the overview only the year's total is printed: the small signs' words have faded (#331)", () => {
+  const m = buildRide(sampleRecap, f, "video", 30);
+  const i = m.stops.findIndex((stop) => stop.kind === "city");
+  const { objects } = rideFrame(m, sampleRecap, m.timeline.stopFrames[i] ?? 0, f, 30);
+  const loud = objects.flatMap((s) =>
+    s.kind === "box" ? (s.texts ?? []).filter((t) => (t.alpha ?? 1) > 0.05).map((t) => t.text) : [],
+  );
+  expect(loud).toContain("contributions");
+  // The billboard's words, on its front and its back, and nothing else.
+  expect(new Set(loud)).toEqual(new Set(["This year you", "made", "1,284", "contributions"]));
+});
+
+test("the next station's words are whole again once the train has come down to it (#331)", () => {
+  const m = buildRide(sampleRecap, f, "video", 30);
+  const i = m.stops.findIndex((stop) => stop.kind === "city");
+  const { objects } = rideFrame(m, sampleRecap, m.timeline.stopFrames[i + 1] ?? 0, f, 30);
+  const whole = objects.filter(
+    (s) =>
+      s.kind === "box" && s.tag === "board" && (s.texts ?? []).every((t) => (t.alpha ?? 1) === 1),
+  );
+  expect(whole.length).toBeGreaterThan(0);
+});
