@@ -14,6 +14,7 @@ import {
   type Station,
   towardRestCamera,
 } from "./kit";
+import { SIGNS } from "./signs";
 
 /** Long enough for "about 12.9k" at a size that reads. */
 const HALL = { long: 6.4, deep: 2.8, tall: 2.2 };
@@ -92,7 +93,7 @@ export const community: Station = (ctx) => {
           tall: 0.4,
         },
       ],
-      { deep: PLAZA.deep, fit: true, scale: 1.25 },
+      { deep: PLAZA.deep, fit: true, scale: 1.25, style: SIGNS.community },
     ),
   );
   const landed = easeOut(build / 0.4);

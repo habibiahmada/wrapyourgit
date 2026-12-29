@@ -6,6 +6,7 @@ import { inkOn, LIT, mixHex, TONE, toneOf } from "../palette";
 import type { Decal, FaceText, Solid } from "../prims";
 import { PLAZA } from "../track";
 import { clip, NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
+import { SIGNS } from "./signs";
 
 const PLINTH = 0.22;
 const GAP = 0.3;
@@ -61,7 +62,7 @@ export const languages: Station = (ctx) => {
       ...nameBoard(
         ctx,
         [model.title, { text: model.caption, tall: 0.34, fill: "#c9d1d9", weight: 700 }],
-        { deep: PLAZA.deep },
+        { deep: PLAZA.deep, style: SIGNS.languages },
       ),
     );
     return out;
@@ -213,7 +214,7 @@ export const languages: Station = (ctx) => {
     ...nameBoard(
       ctx,
       [model.title, { text: model.otherNote ?? "", tall: 0.36, fill: "#c9d1d9", weight: 700 }],
-      { deep },
+      { deep, style: SIGNS.languages },
     ),
   );
   return out;

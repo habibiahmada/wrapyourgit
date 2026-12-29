@@ -7,11 +7,12 @@ import { random } from "remotion";
 import { heatLevels } from "../../heat";
 import type { City } from "../city";
 import type { Gate } from "./gates.model";
-import { heat, LIT, mixHex, TONE, toneOf } from "./palette";
+import { heat, mixHex, TONE, toneOf } from "./palette";
 import { part, railBox } from "./place";
 import type { FaceText, Solid } from "./prims";
-import { pine } from "./shapes";
+import { frustum, gem, pine } from "./shapes";
 import { building } from "./stations/scenery";
+import { quarterOf } from "./stations/signs";
 import type { RideStop } from "./stops";
 import {
   at,
@@ -184,14 +185,19 @@ export function land(
       (stop) => stop.side === kept && s > stop.s - SIGN_ZONE[0] && s < stop.s + SIGN_ZONE[1],
     );
     const lateral = (beside ? -kept : kept) * SIGN_LATERAL;
+    // Coloured by the quarter it opens: the signs along the year change as the year does.
+    const quarter = quarterOf(gate.month);
     for (const dy of [-0.8, 0.8]) {
       objects.push(
-        railBox(s, lateral + dy, 0, [0.14, 0.14, 0.6], TONE.dark, {
+        frustum(at(s, lateral + dy), { sides: 8, r: 0.08, top: 0.06, h: 0.6 }, TONE.dark, {
           tag: "gate-post",
-          edge: false,
         }),
       );
     }
+    const [mx, my] = at(s, lateral);
+    objects.push(
+      gem([mx, my, 0.6 + 1.25 + 0.22], 0.18, toneOf(quarter.mark), { tag: "gate-mark" }),
+    );
     const texts: FaceText[] = (["front", "back"] as const).flatMap((on): FaceText[] =>
       gate.line
         ? [
@@ -202,12 +208,20 @@ export function land(
         : [{ on, rect: [0.08, 0.2, 0.92, 0.8], text: gate.name, fill: "#ffffff" }],
     );
     objects.push(
-      railBox(s, lateral, 0.6, [0.12, 2.4, 1.25], TONE.ink, {
-        lit: true,
-        tag: "gate-sign",
-        texts,
-        decals: [{ on: "all", rect: [0, 0, 1, 0.07], fill: LIT }],
-      }),
+      railBox(
+        s,
+        lateral,
+        0.6,
+        [0.12, 2.4, 1.25],
+        // Printed flat, as a station's sign is, so its words read the same on either face.
+        { top: quarter.face, left: quarter.face, right: quarter.face },
+        {
+          lit: true,
+          tag: "gate-sign",
+          texts,
+          decals: [{ on: "all", rect: [0, 0, 1, 0.07], fill: quarter.mark }],
+        },
+      ),
     );
   }
 
