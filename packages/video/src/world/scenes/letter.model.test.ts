@@ -5,7 +5,13 @@ import { sampleRecap } from "../../fixtures/sample-recap";
 import { congratsLetter, type Letter } from "../../letter";
 import { buildRide } from "../ride/model";
 import { labelWidth } from "./fit";
-import { letterGeometry, paginateLetter, paginateLetterLines } from "./letter.model";
+import {
+  letterGeometry,
+  letterScrollMax,
+  letterSheet,
+  paginateLetter,
+  paginateLetterLines,
+} from "./letter.model";
 
 const words = (texts: string[]) => texts.join(" ").split(/\s+/).filter(Boolean);
 const letterWords = (letter: Letter) =>
@@ -102,4 +108,37 @@ test("the ride: one letter stop per page, numbered 1..N", () => {
   }
   // At least one format really paginates, so the test above isn't trivially one page.
   expect(paginateLetter(sample, VIDEO_FORMATS["1x1"]).length).toBeGreaterThan(1);
+});
+
+for (const [formatId, format] of Object.entries(VIDEO_FORMATS)) {
+  for (const [name, letter] of Object.entries(letters)) {
+    test(`letterSheet ${formatId} ${name}: one run of lines that each page is a window on`, () => {
+      const { linesPerPage } = letterGeometry(format);
+      const { lines, pageStarts } = letterSheet(letter, format);
+      const pages = paginateLetterLines(letter, format);
+      expect(pageStarts).toHaveLength(pages.length);
+      expect(pageStarts[0]).toBe(0);
+      pages.forEach((page, k) => {
+        const start = pageStarts[k] ?? -1;
+        if (k > 0) expect(start).toBeGreaterThan(pageStarts[k - 1] ?? 0);
+        // The page is what a window of the sheet shows from its start, so a slide cut there
+        // reads as the page did.
+        expect(lines.slice(start, start + page.length)).toEqual(page);
+        expect(page.length).toBeLessThanOrEqual(linesPerPage);
+      });
+      // Paragraphs are apart on the sheet, never at its ends.
+      expect(lines[0]?.kind).not.toBe("gap");
+      expect(lines.at(-1)?.kind).not.toBe("gap");
+      expect(words(lines.map((line) => line.text))).toEqual(letterWords(letter));
+    });
+  }
+}
+
+test("letterScrollMax: how far the sheet scrolls, in lines, and none when it fits", () => {
+  const format = VIDEO_FORMATS["16x9"];
+  const { linesPerPage } = letterGeometry(format);
+  const { lines } = letterSheet(long, format);
+  expect(letterScrollMax(long, format)).toBe(lines.length - linesPerPage);
+  const short: Letter = { greeting: "Hi", paragraphs: ["Well done."], signOff: "Cell" };
+  expect(letterScrollMax(short, format)).toBe(0);
 });

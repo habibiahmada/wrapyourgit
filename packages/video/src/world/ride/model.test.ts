@@ -3,7 +3,7 @@ import { VIDEO_FORMATS } from "@wyg/schema";
 import { busyRecap, emptyRecap, provisionalRecap } from "../../fixtures/edge-recaps";
 import { sampleRecap } from "../../fixtures/sample-recap";
 import { congratsLetter } from "../../letter";
-import { paginateLetter } from "../scenes/letter.model";
+import { letterScrollMax, letterSheet, paginateLetter } from "../scenes/letter.model";
 import { buildRide, HERO_TAGS, letterBeat, rideClock, rideDuration, rideFrame } from "./model";
 import { type Box, PRIM_BUDGET, type Solid, sceneLayers } from "./prims";
 import { closingPerch } from "./stations/closing";
@@ -271,21 +271,31 @@ test("the letter: the train stops, the camera comes in to the desk, the envelope
   // Every page is whole on its own frame, the envelope open and the camera at the desk: a slide
   // of the stop is the page. The camera is the same for every page, and not the station's shot.
   const desk = rideFrame(m, sampleRecap, at(first), f, 30).cam;
-  for (const i of pages) {
-    const whole = { push: 1, open: 1, sheet: { stop: m.stops[i] as never, enter: 1, opacity: 1 } };
+  const { pageStarts } = letterSheet(congratsLetter(sampleRecap), f);
+  for (const [k, i] of pages.entries()) {
+    const scroll = pageStarts[k] ?? -1;
+    const whole = { push: 1, open: 1, sheet: { enter: 1, opacity: 1, scroll } };
     expect(letterBeat(m, at(i))).toEqual(whole);
     expect(letterBeat(m, at(i) + 20)).toEqual(whole);
     expect(rideFrame(m, sampleRecap, at(i), f, 30).cam).toEqual(desk);
   }
   expect(rideFrame(m, sampleRecap, arrives + 4, f, 30).cam).not.toEqual(desk);
   expect(desk.pos[2]).toBeLessThan(rideFrame(m, sampleRecap, arrives + 4, f, 30).cam.pos[2]);
-  // A later page slides in over the move to it, after the hold of the one before, never faded.
+  // The sheet rolls up to the next page over the move to it, after the hold of the one before:
+  // never faded, never slid aside, and never back.
   if (pages.length > 1) {
     const turn = letterBeat(m, at(pages[1] ?? 0) - 5);
-    expect(turn.sheet?.stop.page).toBe(2);
     expect(turn.sheet?.opacity).toBe(1);
-    expect(turn.sheet?.enter ?? 1).toBeLessThan(1);
+    expect(turn.sheet?.enter).toBe(1);
+    expect(turn.sheet?.scroll ?? 0).toBeGreaterThan(pageStarts[0] ?? 0);
+    expect(turn.sheet?.scroll ?? 99).toBeLessThan(pageStarts[1] ?? 0);
     expect(turn.push).toBe(1);
+    let before = -1;
+    for (let frame = at(pages[0] ?? 0); frame <= at(pages[1] ?? 0); frame++) {
+      const scroll = letterBeat(m, frame).sheet?.scroll ?? -1;
+      expect(scroll).toBeGreaterThanOrEqual(before);
+      before = scroll;
+    }
   }
   // When the last page is read the sheet goes, the camera comes back out to the station's shot,
   // and only then does the train leave.
@@ -343,29 +353,29 @@ test("an idle offset runs the idle motion ahead without moving anything else", (
   );
 });
 
-test("a letter page stays still through its whole rest, and the next one slides in on the move to it", () => {
-  // Square frames paginate the sample's letter, and the web holds each page for one rest loop.
-  const m = buildRide(sampleRecap, VIDEO_FORMATS["1x1"], "interactive", 30);
+test("a video's letter page stays still through its whole hold, and the sheet rolls up on the move", () => {
+  // Square frames paginate the sample's letter.
+  const square = VIDEO_FORMATS["1x1"];
+  const m = buildRide(sampleRecap, square, "video", 30);
+  const { pageStarts } = letterSheet(congratsLetter(sampleRecap), square);
   const pages = m.stops.flatMap((stop, i) => (stop.kind === "letter" ? [i] : []));
   expect(pages.length).toBeGreaterThan(1);
   const at = (i: number) => m.timeline.stopFrames[i] ?? 0;
   for (const [k, i] of pages.slice(0, -1).entries()) {
-    // The rest loop plays these frames over and over: nothing of the next page may be in them.
     for (let frame = at(i); frame < at(i) + m.timeline.holdFrames; frame++) {
       const beat = letterBeat(m, frame);
-      expect({ frame, page: beat.sheet?.stop.page, enter: beat.sheet?.enter }).toEqual({
+      expect({ frame, scroll: beat.sheet?.scroll, enter: beat.sheet?.enter }).toEqual({
         frame,
-        page: k + 1,
+        scroll: pageStarts[k],
         enter: 1,
       });
     }
-    // The turn is a move of its own, so a tap plays it and a tap back plays it in reverse.
+    // The roll is a move of its own, so a slide is taken still on each page.
     const next = pages[k + 1] ?? 0;
     expect(m.timeline.moveFrames[next]).toBeGreaterThan(10);
     const middle = letterBeat(m, at(next) - Math.round((m.timeline.moveFrames[next] ?? 0) / 2));
-    expect(middle.sheet?.stop.page).toBe(k + 2);
-    expect(middle.sheet?.enter ?? 0).toBeGreaterThan(0);
-    expect(middle.sheet?.enter ?? 1).toBeLessThan(1);
+    expect(middle.sheet?.scroll ?? 0).toBeGreaterThan(pageStarts[k] ?? 0);
+    expect(middle.sheet?.scroll ?? 99).toBeLessThan(pageStarts[k + 1] ?? 0);
   }
 });
 
@@ -405,4 +415,23 @@ test("the stop's spotlight eases in with Cell's turn and is off halfway to the n
   const coming = rideFrame(m, sampleRecap, rest - 5, f, 30).spot;
   expect(coming).toBeGreaterThan(0);
   expect(coming).toBeLessThan(1);
+});
+
+test("the web story reads the letter on one stop, scrolled where the reader puts it", () => {
+  const m = buildRide(sampleRecap, f, "interactive", 30);
+  const letters = m.stops.flatMap((stop, i) => (stop.kind === "letter" ? [i] : []));
+  expect(letters).toHaveLength(1);
+  const rest = m.timeline.stopFrames[letters[0] ?? 0] ?? 0;
+  const max = letterScrollMax(congratsLetter(sampleRecap), f);
+  expect(max).toBeGreaterThan(0);
+  expect(letterBeat(m, rest).sheet?.scroll).toBe(0);
+  expect(letterBeat(m, rest, 2.5).sheet?.scroll).toBe(2.5);
+  // Held at the top and at the foot: the sheet never runs off its own ends.
+  expect(letterBeat(m, rest, -4).sheet?.scroll).toBe(0);
+  expect(letterBeat(m, rest, max + 10).sheet?.scroll).toBe(max);
+  // A video ignores the reader: it rolls on its own.
+  const video = buildRide(sampleRecap, f, "video", 30);
+  const first = video.stops.findIndex((stop) => stop.kind === "letter");
+  const at = video.timeline.stopFrames[first] ?? 0;
+  expect(letterBeat(video, at, 3).sheet?.scroll).toBe(0);
 });

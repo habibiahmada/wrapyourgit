@@ -55,6 +55,6 @@ describe("the ride's frames", () => {
     expect(framesHash("9x16")).toBe("eff0080b11d4f827");
   });
   test("draw the same primitives in landscape", () => {
-    expect(framesHash("16x9")).toBe("6ed001c4771cb489");
+    expect(framesHash("16x9")).toBe("f6fdb52f5e94b69f");
   });
 });
