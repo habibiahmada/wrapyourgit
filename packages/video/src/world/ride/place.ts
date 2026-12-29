@@ -51,3 +51,12 @@ export function part(
     ...extra,
   };
 }
+
+/** The world point `dx` along and `dy` across a station turned by `yaw` about `c`, `z` up. */
+export function spot(c: V3, yaw: number, dx: number, dy: number, z: number): V3 {
+  return [
+    c[0] + dx * Math.cos(yaw) - dy * Math.sin(yaw),
+    c[1] + dx * Math.sin(yaw) + dy * Math.cos(yaw),
+    c[2] + z,
+  ];
+}

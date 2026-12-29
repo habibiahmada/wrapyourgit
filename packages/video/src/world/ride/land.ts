@@ -10,6 +10,7 @@ import type { Gate } from "./gates.model";
 import { heat, LIT, mixHex, TONE, toneOf } from "./palette";
 import { part, railBox } from "./place";
 import type { FaceText, Solid } from "./prims";
+import { pine } from "./shapes";
 import { building } from "./stations/scenery";
 import type { RideStop } from "./stops";
 import {
@@ -235,23 +236,7 @@ export function land(
         const c = at(s, side * (roll < 0.45 ? outer + 1.4 + roll * 3.6 : outer + 9.6 + roll * 5));
         const size = 0.8 + random(`prop-size-${k}-${side}`) * 0.5;
         if (kind < 0.5) {
-          objects.push(
-            part(c, 0, 0, 0, 0, [0.24 * size, 0.24 * size, 0.8 * size], TONE.wood, {
-              edge: false,
-              tag: "prop",
-            }),
-          );
-          objects.push(
-            part(c, 0, 0, 0, 0.8 * size, [1.2 * size, 1.2 * size, 0.85 * size], TONE.leaf, {
-              tag: "prop",
-              decals: [{ on: "top", rect: [0.12, 0.12, 0.88, 0.88], fill: TONE.leafTop.left }],
-            }),
-          );
-          objects.push(
-            part(c, 0, 0, 0, 1.65 * size, [0.75 * size, 0.75 * size, 0.6 * size], TONE.leafTop, {
-              tag: "prop",
-            }),
-          );
+          objects.push(...pine(c, size, TONE.leaf, TONE.leafTop, TONE.wood, "prop"));
         } else if (kind < 0.75) {
           objects.push(part(c, kind * 6, 0, 0, 0, [0.7, 0.5, 0.32], TONE.rock, { tag: "prop" }));
         } else {

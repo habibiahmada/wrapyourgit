@@ -1,7 +1,9 @@
 import type { RecapData } from "@wyg/schema";
 import { firstDayModel } from "../../scenes/firstDay.model";
 import { heat, LIT, TONE } from "../palette";
+import { spot } from "../place";
 import type { Decal, FaceText, Solid } from "../prims";
+import { frustum } from "../shapes";
 import { PLAZA } from "../track";
 import { NEAR_ENOUGH, nameBoard, PLAZA_TOP, part, plaza, type Station } from "./kit";
 
@@ -118,11 +120,22 @@ export const firstDay: Station = (ctx) => {
   }
 
   // The square itself, large, on a plinth in front of the wall.
+  // A round podium of two steps: the square is the one square thing on it.
+  const podium = spot(c, yaw, WALL.at, 0.2 * stop.side, PLAZA_TOP);
   out.push(
-    part(c, yaw, WALL.at, 0.2 * stop.side, PLAZA_TOP, [2.5, 2.5, 0.14], TONE.dark, {
+    frustum(podium, { sides: 20, r: 1.85, top: 1.8, h: 0.08 }, TONE.dark, {
       tag: "plinth",
-      under: 1,
+      under: 2,
     }),
+    frustum(
+      [podium[0], podium[1], podium[2] + 0.08],
+      { sides: 20, r: 1.55, top: 1.5, h: 0.06 },
+      TONE.mid,
+      {
+        tag: "plinth",
+        under: 1,
+      },
+    ),
   );
   if (!model) {
     out.push(
@@ -152,7 +165,9 @@ export const firstDay: Station = (ctx) => {
   // The flag goes up its pole over the last half of the build; its words are the model's own.
   const raised = easeOut((build - 0.5) / 0.5);
   out.push(
-    part(c, yaw, POLE, 0, PLAZA_TOP, [0.16, 0.16, 4.6], TONE.mid, { tag: "pole", edge: false }),
+    frustum(spot(c, yaw, POLE, 0, PLAZA_TOP), { sides: 8, r: 0.09, top: 0.06, h: 4.6 }, TONE.mid, {
+      tag: "pole",
+    }),
   );
   if (raised > 0) {
     const texts: FaceText[] = (["left", "right"] as const).flatMap((on): FaceText[] => [

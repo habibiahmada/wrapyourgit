@@ -9,6 +9,7 @@
 import { type Light, lightFor, litShare } from "./light";
 import { LAMP_LIGHT, mixHex, SHADOW, SHADOW_ALPHA, TONE, type Tone } from "./palette";
 import { type Frame, NEAR, projector, type RideCamera, type V3 } from "./project";
+import type { Shape } from "./shapes";
 
 /** `front` is the box's +x face, `back` its -x, `left` its +y, `right` its -y. */
 export type FaceName = "top" | "front" | "back" | "left" | "right";
@@ -91,7 +92,7 @@ export type Picture = {
    */
   spread?: number;
 };
-export type Solid = Box | Ball | Picture;
+export type Solid = Box | Ball | Picture | Shape;
 export type Fog = { color: string; near: number; far: number };
 
 type Matrix = [number, number, number, number, number, number];
@@ -178,6 +179,8 @@ const LAMP_GLOW = 1.1;
 /** A lit window's glow, as a share of the window's size; none below this many pixels across. */
 const WINDOW_GLOW = 1;
 const LEAST_GLOW_PX = 7;
+/** A shape whose reach is less than this many pixels on screen is drawn as one outline. */
+const WHOLE_BELOW_PX = 16;
 /**
  * At most this many glows in a layer, the biggest kept: a far view of the city has hundreds of lit
  * windows, each too small to light anything, and each glow is a gradient to paint.
@@ -359,6 +362,11 @@ export function scenePrims(
         href: solid.href,
         depth: c[2],
       });
+      continue;
+    }
+
+    if (solid.kind === "shape") {
+      paintShape(solid, cam, frame, lens, light, fogged, prims, shadows);
       continue;
     }
 
@@ -681,6 +689,112 @@ export function scenePrims(
 }
 
 type Lens = ReturnType<typeof projector>;
+
+/**
+ * A convex shape's faces, lit like a box's: an upright face by how it turns to the light, a top
+ * in its top tone, a slope between the two by how steep it is. Its shadow is the hull of every
+ * corner dropped to its foot and moved along the light by its height. SPIKE.
+ */
+function paintShape(
+  solid: Shape,
+  cam: RideCamera,
+  frame: Frame,
+  lens: Lens,
+  light: Light,
+  fogged: (color: string, depth: number, lit: boolean | undefined) => string,
+  prims: Prim[],
+  shadows: [number, number][][],
+): void {
+  const all = solid.faces.flat();
+  if (all.length === 0) return;
+  const centre: V3 = [0, 1, 2].map(
+    (k) => all.reduce((sum, p) => sum + (p[k] ?? 0), 0) / all.length,
+  ) as V3;
+  const reach = Math.max(
+    ...all.map((p) => Math.hypot(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2])),
+  );
+  const middle = lens.toCamera(centre);
+  if (middle[2] < -reach) return;
+  if (middle[2] > reach) {
+    const [mx, my] = lens.toScreen(middle);
+    const spread = (reach * lens.focal) / (middle[2] - reach);
+    if (mx < -spread || mx > frame.width + spread || my < -spread || my > frame.height + spread) {
+      return;
+    }
+  }
+  const base = Math.min(...all.map((p) => p[2]));
+  const tall = Math.max(...all.map((p) => p[2])) - base;
+  if (!solid.under && tall > 0.04) {
+    const pts = all.flatMap((p): V3[] => [
+      [p[0], p[1], base],
+      [p[0] + light.run[0] * (p[2] - base), p[1] + light.run[1] * (p[2] - base), base],
+    ]);
+    const seen = pts.map(lens.toCamera);
+    if (!seen.some((c) => c[2] < NEAR)) shadows.push(hull(seen.map(lens.toScreen)));
+  }
+  if (solid.tone === TONE.lamp) {
+    const glow = lampGlow([centre[0], centre[1], base + tall], lens);
+    if (glow) prims.push(glow);
+  }
+  // Small on screen, its faces could not be told apart: one outline in a tone between its top and
+  // its sides, which keeps a far wood of pines inside the frame's budget.
+  if (middle[2] > reach && (reach * lens.focal) / middle[2] < WHOLE_BELOW_PX) {
+    const corners = all.map(lens.toCamera);
+    if (corners.some((c) => c[2] < NEAR)) return;
+    const colour = fogged(
+      mixHex(mixHex(solid.tone.right, solid.tone.left, 0.5), solid.tone.top, 0.35),
+      middle[2],
+      solid.lit,
+    );
+    prims.push({
+      kind: "poly",
+      pts: hull(corners.map(lens.toScreen)),
+      fill: colour,
+      stroke: colour,
+      depth: middle[2] + (solid.under ?? 0) * UNDER,
+    });
+    return;
+  }
+  for (const face of solid.faces) {
+    // Newell's normal: right for any flat polygon, whichever corners are given.
+    const n: V3 = [0, 0, 0];
+    for (let k = 0; k < face.length; k++) {
+      const a = face[k] as V3;
+      const b = face[(k + 1) % face.length] as V3;
+      n[0] += (a[1] - b[1]) * (a[2] + b[2]);
+      n[1] += (a[2] - b[2]) * (a[0] + b[0]);
+      n[2] += (a[0] - b[0]) * (a[1] + b[1]);
+    }
+    const len = Math.hypot(n[0], n[1], n[2]) || 1;
+    const normal: V3 = [n[0] / len, n[1] / len, n[2] / len];
+    const mid: V3 = [0, 1, 2].map(
+      (k) => face.reduce((sum, p) => sum + (p[k] ?? 0), 0) / face.length,
+    ) as V3;
+    const toward =
+      normal[0] * (cam.pos[0] - mid[0]) +
+      normal[1] * (cam.pos[1] - mid[1]) +
+      normal[2] * (cam.pos[2] - mid[2]);
+    if (toward <= 0) continue;
+    const corners = face.map(lens.toCamera);
+    if (corners.some((c) => c[2] < NEAR)) continue;
+    const flat = Math.hypot(normal[0], normal[1]) || 1;
+    const side = mixHex(
+      solid.tone.right,
+      solid.tone.left,
+      litShare([normal[0] / flat, normal[1] / flat, 0], light),
+    );
+    const lit = mixHex(side, solid.tone.top, Math.max(0, normal[2]));
+    const seen = lens.toCamera(mid)[2];
+    const colour = fogged(lit, seen, solid.lit);
+    prims.push({
+      kind: "poly",
+      pts: corners.map(lens.toScreen),
+      fill: colour,
+      stroke: solid.edge ? mixHex(colour, "#ffffff", EDGE_LIGHT) : colour,
+      depth: seen + (solid.under ?? 0) * UNDER,
+    });
+  }
+}
 
 /**
  * A box's shadow on the level its foot stands on: the hull of its footprint and that footprint
