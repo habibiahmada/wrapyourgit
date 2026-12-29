@@ -18,7 +18,11 @@ function highShelf(fs: number): Coefficients {
   const vb = vh ** 0.4996667741545416;
   const a0 = 1 + K / q + K * K;
   return {
-    b: [(vh + (vb * K) / q + K * K) / a0, (2 * (K * K - vh)) / a0, (vh - (vb * K) / q + K * K) / a0],
+    b: [
+      (vh + (vb * K) / q + K * K) / a0,
+      (2 * (K * K - vh)) / a0,
+      (vh - (vb * K) / q + K * K) / a0,
+    ],
     a: [1, (2 * (K * K - 1)) / a0, (1 - K / q + K * K) / a0],
   };
 }
