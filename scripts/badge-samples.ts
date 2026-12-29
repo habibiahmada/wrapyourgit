@@ -7,19 +7,11 @@
  *   bun scripts/badge-samples.ts
  */
 import { join, resolve } from "node:path";
-import { badgeSvg, cardOptions, cardSvg, snakeSvg } from "../apps/web/src/badge/badge";
-import { sampleRecap } from "../packages/video/src/fixtures/sample-recap";
+import { landingSamples } from "../apps/web/src/badge/samples";
 
 const out = join(resolve(import.meta.dir, ".."), "apps/web/public/landing");
 
-const files: Record<string, string> = {
-  "readme-badge.svg": badgeSvg(sampleRecap, ["contributions", "streak", "language"]),
-  "readme-card.svg": cardSvg(sampleRecap, cardOptions({})),
-  "readme-card-compact.svg": cardSvg(sampleRecap, cardOptions({ layout: "compact" })),
-  "readme-snake.svg": snakeSvg(sampleRecap),
-};
-
-for (const [name, svg] of Object.entries(files)) {
+for (const [name, svg] of Object.entries(landingSamples())) {
   await Bun.write(join(out, name), svg);
   console.log(`${name}: ${Math.round(svg.length / 1024)} KB`);
 }

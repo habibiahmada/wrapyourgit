@@ -2,14 +2,14 @@
  * Bakes every animation of Cell (ADR-0013): one LOOP_SECONDS loop per composition in Root.tsx.
  *
  *   bun scripts/render-art.ts                      # everything
- *   bun scripts/render-art.ts skin-builder head-cell
+ *   bun scripts/render-art.ts iso-letter head-cell
  *
  * Web art and the letterhead head go to packages/video/public/art as `<id>.webp` (looping
  * animated WebP for the pages) and `<id>.png` (one frame at the motion's peak, for reduced motion,
- * Open Graph, the story world and its letter). A city block (`skin-*`, `iso-*`) is two layers:
+ * Open Graph, the story world and its letter). A landing diorama (`iso-*`) is two layers:
  * `<id>-base.webp` is a still of what stands still and `<id>.webp` loops only what moves over it.
- * An archetype's `skin-*` also gets every whole frame of its loop as `<id>/NN.webp`, which the
- * story ride plays on its canvas. Each page file also gets an AVIF copy, which the pages ask for
+ * The archetypes' city blocks (`skin-*`) are Blender stills from scripts/render-archetypes.ts
+ * (ADR-0039), not baked here. Each page file also gets an AVIF copy, which the pages ask for
  * first (`<id>.avif`, `<id>-base.avif`, `<id>-still.avif`; scripts/lib/avif.ts). The web app gets
  * a copy of the folder before dev and build (scripts/sync-web-public.ts).
  *
@@ -45,8 +45,6 @@ const wanted = process.argv.slice(2);
 const ALL_IDS: string[] = [...ART_IDS, ...DIORAMA_IDS];
 const ids = wanted.length > 0 ? ALL_IDS.filter((id) => wanted.includes(id)) : ALL_IDS;
 const frames = Array.from({ length: LOOP_FRAMES }, (_, i) => i);
-/** Width of a single frame of an archetype's loop: the ride shows it up to about 800 px wide. */
-const FRAME_WIDTH = 900;
 
 /** The motion an art id shows, to pick its still frame. */
 function motionOf(id: string): ChibiMotion {
@@ -55,16 +53,16 @@ function motionOf(id: string): ChibiMotion {
   if (id === "iso-letter") return "think";
   if (id === "iso-privacy" || id === "iso-closing") return "proud";
   if (id.startsWith("cutout-cell-")) return CELL_POSES[id.slice(12) as CellPose].motion;
-  return archetypeRole(id.replace(/^(cutout|skin)-/, "") as ArchetypeId).motion;
+  return archetypeRole(id.replace(/^cutout-/, "") as ArchetypeId).motion;
 }
 
 /**
- * A city block (`skin-*`, `iso-*`) ships to the pages in two layers (ADR-0022): a still of what
+ * A landing diorama (`iso-*`) ships to the pages in two layers (ADR-0022): a still of what
  * stands still and a loop of only what moves. A loop of the whole picture weighed about a megabyte
  * each, because an animated WebP writes the whole changed rectangle again on every frame and the
  * movers are spread over all of it; the still part costs its bytes once this way.
  */
-const layered = (id: string) => id.startsWith("skin-") || id.startsWith("iso-");
+const layered = (id: string) => id.startsWith("iso-");
 /** The still layer is cheap, so it is wider than the loop: sharp on a dense screen. */
 const BASE_WIDTH = 960;
 
@@ -90,10 +88,9 @@ async function still(from: string, width: number, quality: number, to: string) {
 for (const id of ids) {
   const work = await mkdtemp(join(tmpdir(), "wyg-art-"));
   const two = layered(id);
-  const skin = id.startsWith("skin-");
   const peak = peakFrame(motionOf(id));
-  // The whole picture: every frame when the loop ships whole or the ride plays it, else its still.
-  const whole = await renderCompositionFrames(`art-${id}`, !two || skin ? frames : [peak]);
+  // The whole picture: every frame when the loop ships whole, else its still.
+  const whole = await renderCompositionFrames(`art-${id}`, two ? [peak] : frames);
   // What the page loops: the whole picture, or only its movers over nothing.
   const loop = two ? await renderCompositionFrames(`art-${id}`, frames, { pass: "movers" }) : whole;
   const loopDir = await dump(work, "loop", loop);
@@ -116,22 +113,6 @@ for (const id of ids) {
     await still(join(baseDir, "00.png"), BASE_WIDTH, 82, join(artDir, `${id}-base.webp`));
     if (Bun.which("ffmpeg")) {
       await avifStill(join(baseDir, "00.png"), join(artDir, `${id}-base.avif`), BASE_WIDTH);
-    }
-  }
-  // The story ride plays an archetype's loop frame by frame on its canvas, which draws single
-  // images: every frame of a `skin-*`, whole, also goes to `art/<id>/NN.webp`.
-  if (skin) {
-    const wholeDir = await dump(work, "whole", whole);
-    const framesDir = join(artDir, id);
-    await rm(framesDir, { recursive: true, force: true });
-    await mkdir(framesDir, { recursive: true });
-    for (const frame of [...whole.keys()].sort((a, b) => a - b)) {
-      await still(
-        join(wholeDir, `${name(frame)}.png`),
-        FRAME_WIDTH,
-        84,
-        join(framesDir, `${name(frame)}.webp`),
-      );
     }
   }
   const stillPng = whole.get(peak);

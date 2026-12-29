@@ -4,7 +4,7 @@
  * from scripts/render-art.ts; run this for files baked before that, or after editing one by hand.
  *
  *   bun scripts/art-avif.ts                 # every file
- *   bun scripts/art-avif.ts skin-builder    # the files of one id
+ *   bun scripts/art-avif.ts iso-letter      # the files of one id
  *
  * `<id>.webp` becomes `<id>.avif` (looping when the WebP loops), `<id>-base.webp` becomes
  * `<id>-base.avif`, and the reduced-motion still `<id>.png` becomes `<id>-still.avif`.
