@@ -24,6 +24,7 @@ describe("branches", () => {
 
   test("main, unknown types and free-form names fail", () => {
     expect(checkBranch("main").problems).toHaveLength(1);
+    expect(checkBranch("dev").problems).toHaveLength(1);
     expect(checkBranch("feature/42-x").problems).toHaveLength(1);
     expect(checkBranch("feat/weekday").problems).toHaveLength(1);
     expect(checkBranch("my-branch").problems).toHaveLength(1);
@@ -96,6 +97,15 @@ describe("pull requests", () => {
 
   test("a free-form title fails", () => {
     expect(checkPullRequest({ ...good, title: "Weekday scene" }).problems).toHaveLength(1);
+  });
+
+  test("dev is promoted to main by a pull request with a Conventional title and no issue", () => {
+    expect(
+      checkPullRequest({ branch: "dev", title: "chore: promote dev to main", body: "" }).problems,
+    ).toEqual([]);
+    expect(
+      checkPullRequest({ branch: "dev", title: "Promote dev", body: "" }).problems,
+    ).toHaveLength(1);
   });
 
   test("trivial branches need no issue; dependabot is exempt", () => {

@@ -11,20 +11,20 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
-    "@remotion/player": "4.0.549",
-    "@remotion/web-renderer": "4.0.549",
+    "@remotion/player": "4.0.550",
+    "@remotion/web-renderer": "4.0.550",
     "@wyg/analytics": "workspace:*",
     "@wyg/github": "workspace:*",
     "@wyg/schema": "workspace:*",
     "@wyg/video": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "fflate": "^0.8.4",
-    "next": "16.5.1",
+    "next": "16.5.3",
     "pdf-lib": "^1.17.1",
     "postgres": "^4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "remotion": "4.0.549",
+    "remotion": "4.0.550",
     "server-only": "^0.0.1"
   },
   "devDependencies": {

@@ -45,24 +45,26 @@ These come from [AGENTS.md](AGENTS.md), which is the short version of how the co
 
 ## Workflow
 
-Every change, however small, goes through an issue, a branch and a pull request. Nothing is committed or pushed to `main` directly. The rules are checked by git hooks on your machine and by the `Policy` job in CI ([ADR-0014](docs/architecture/decisions/0014-contribution-workflow-enforcement.md)).
+Every change, however small, goes through an issue, a branch and a pull request into `dev`; `dev` reaches `main` through its own pull request ([ADR-0042](docs/architecture/decisions/0042-changes-reach-main-through-dev.md)). Nothing is committed or pushed to `main` or `dev` directly. The rules are checked by git hooks on your machine and by the `Policy` job in CI ([ADR-0014](docs/architecture/decisions/0014-contribution-workflow-enforcement.md)).
 
 1. **Issue.** Open or pick one that states the problem and what "done" looks like (a checklist). Assign yourself and use the existing labels (`bug`, `enhancement`, `documentation`, ...); new labels need the maintainer's OK. A trivial change (a typo, one line of docs) may skip the issue.
-2. **Branch** from `main`, named `<type>/<issue>-<slug>`, ideally straight from the issue:
+2. **Branch** from `dev`, named `<type>/<issue>-<slug>`, ideally straight from the issue:
 
    ```bash
-   gh issue develop 42 --name feat/42-weekday-scene --base main --checkout
+   gh issue develop 42 --name feat/42-weekday-scene --base dev --checkout
    ```
 
    Types follow Conventional Commits: `feat`, `fix`, `docs`, `refactor`, `chore`, `test`, `perf`, `ci`, `build`, `revert`, `style`. A trivial change without an issue uses `docs/<slug>` or `chore/<slug>`.
 3. **Commits** are small, one logical change each, with a [Conventional Commit](https://www.conventionalcommits.org) subject of at most 100 characters: `feat(video): add the weekday scene`, `fix(analytics): count UTC days`. The body says _why_.
-4. **Pull request** with a Conventional Commit title, what changed, how to test it, and `Closes #<issue>` for the issue in the branch name. Update the docs in the same area (metrics, ADRs, DESIGN.md, CHANGELOG.md).
+4. **Pull request** into `dev` with a Conventional Commit title, what changed, how to test it, and `Closes #<issue>` for the issue in the branch name. Update the docs in the same area (metrics, ADRs, DESIGN.md, CHANGELOG.md).
 5. **Review.** The author leaves a review comment on their own pull request with what they tested and anything worth knowing. Pull requests from others are approved or sent back by the maintainer.
 6. **Merge** once CI is green (`Policy`, `Lint, typecheck, test`, `Build web`) and the maintainer agrees, with a **merge commit** (squash and rebase are turned off) and the branch deleted:
 
    ```bash
    gh pr merge <number> --merge --delete-branch
    ```
+
+7. **Promote** `dev` to `main` when the maintainer says so: one pull request from `dev` with a Conventional title (for example `chore: promote dev to main`) and a `Closes #N` line for each issue it brings in (GitHub closes issues only from pull requests into `main`), merged with a merge commit once CI is green. Dependabot's pull requests target `dev` as well.
 
 Commits, pull requests, issues and reviews are written in English.
 
@@ -72,9 +74,9 @@ Commits and pull requests are in your own name, from your own account: no shared
 
 ### What enforces this
 
-- **Git hooks** in `.githooks`, switched on by `bun install` (`core.hooksPath`): `pre-commit` refuses commits on `main`, `commit-msg` checks the subject, `pre-push` refuses pushes to `main` and badly named branches. Run a check by hand with `bun run policy branch` or `bun run policy commit-msg <file>`.
+- **Git hooks** in `.githooks`, switched on by `bun install` (`core.hooksPath`): `pre-commit` refuses commits on `main` and `dev`, `commit-msg` checks the subject, `pre-push` refuses pushes to `main`, `dev` and badly named branches. Run a check by hand with `bun run policy branch` or `bun run policy commit-msg <file>`.
 - **CI `Policy` job:** on pull requests it checks the branch name, the title, the closing keyword and every commit; on `main` it fails for anything that is not a pull request's merge commit.
-- **Repository settings** ([`scripts/github-settings.ts`](scripts/github-settings.ts)): merge commits only, branches deleted on merge. With the repository public, the same script applies the rulesets in [`.github/rulesets`](.github/rulesets): `main` accepts changes only through a pull request with all three checks green and every conversation resolved, can't be force-pushed or deleted, and release tags (`v*`) can't be moved or deleted.
+- **Repository settings** ([`scripts/github-settings.ts`](scripts/github-settings.ts)): merge commits only, branches deleted on merge. With the repository public, the same script applies the rulesets in [`.github/rulesets`](.github/rulesets): `main` accepts changes only through a pull request with all three checks green and every conversation resolved, can't be force-pushed or deleted, `dev` has the same guard (non-strict checks), and release tags (`v*`) can't be moved or deleted.
 
 All rules live in one tested module, [`scripts/policy/rules.ts`](scripts/policy/rules.ts).
 

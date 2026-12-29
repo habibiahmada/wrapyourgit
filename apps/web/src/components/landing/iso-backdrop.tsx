@@ -29,13 +29,7 @@ function towerWindows(tall: number, cols = 2): Pane[] {
 }
 
 export type IsoClusterKind =
-  | "calendar"
-  | "languages"
-  | "compare"
-  | "video"
-  | "act-city"
-  | "act-craft"
-  | "act-finale";
+  "calendar" | "languages" | "compare" | "video" | "act-city" | "act-craft" | "act-finale";
 
 /**
  * Detailed isometric dioramas rendered as server-side SVG in the 2:1 projection (`iso.ts`).

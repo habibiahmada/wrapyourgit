@@ -31,6 +31,11 @@ const ISSUE_BRANCH = new RegExp(`^${TYPE}/(\\d+)-[a-z0-9]+(?:-[a-z0-9]+)*$`);
 const TRIVIAL_BRANCH = /^(?:docs|chore)\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Branches GitHub tools create on their own. */
 const BOT_BRANCH = /^dependabot\//;
+/**
+ * Work and Dependabot merge into dev, and dev into main (ADR-0042). Like main, it takes changes
+ * only through pull requests, but its own pull request to main carries no issue.
+ */
+const INTEGRATION_BRANCH = "dev";
 
 /** Messages git writes itself: a merge from main into a branch, a revert, fixups for a rebase. */
 const GENERATED =
@@ -52,8 +57,8 @@ export function branchIssue(branch: string): number | null {
 
 export function checkBranch(branch: string): Verdict {
   const out = verdict();
-  if (branch === "main" || branch === "master") {
-    out.problems.push("Work happens on a branch, never on main.");
+  if (branch === "main" || branch === "master" || branch === INTEGRATION_BRANCH) {
+    out.problems.push(`Work happens on a branch, never on ${branch}.`);
   } else if (
     !ISSUE_BRANCH.test(branch) &&
     !TRIVIAL_BRANCH.test(branch) &&
@@ -97,8 +102,7 @@ export function checkCommitMessage(message: string): Verdict {
 export function checkPullRequest(pr: { branch: string; title: string; body: string }): Verdict {
   const out = verdict();
   if (BOT_BRANCH.test(pr.branch)) return out;
-  const branch = checkBranch(pr.branch);
-  out.problems.push(...branch.problems);
+  if (pr.branch !== INTEGRATION_BRANCH) out.problems.push(...checkBranch(pr.branch).problems);
   const title = checkSubject(pr.title);
   out.problems.push(...title.problems.map((problem) => `PR title: ${problem}`));
   const issue = branchIssue(pr.branch);
