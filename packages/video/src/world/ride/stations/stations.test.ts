@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { withoutPrivateNames } from "@wyg/analytics";
-import { NOT_SHARED_PUBLICLY, type RecapData } from "@wyg/schema";
+import { archetypeIdSchema, NOT_SHARED_PUBLICLY, type RecapData } from "@wyg/schema";
 import { busyRecap, emptyRecap } from "../../../fixtures/edge-recaps";
 import { sampleRecap } from "../../../fixtures/sample-recap";
 import { formatCount } from "../../../theme";
@@ -927,8 +929,8 @@ test("archetype: the picture is the station: Cell in costume with what floats ro
   expect(figures).toHaveLength(1);
   const figure = figures[0];
   if (figure?.kind !== "picture") throw new Error("no figure");
-  // The first frame of the landing page's loop for this archetype.
-  expect(figure.href).toContain(`art/skin-${model.id}/00.webp`);
+  // The archetype's Blender still, the same file the pages show (ADR-0039).
+  expect(figure.href).toContain(`art/skin-${model.id}.webp`);
   // It stands on the stage. Apart from its title board, which the next test places, nothing
   // rises anywhere near it: it reaches twice as high as any other box.
   const stage = boxes(all, "stage")[0];
@@ -944,21 +946,35 @@ test("archetype: the picture is the station: Cell in costume with what floats ro
   expect(figure.spread).toBeGreaterThan((stage?.size[0] ?? 0) / 2);
 });
 
-test("archetype: the figure moves: its loop plays through every frame and repeats every 60", () => {
+test("archetype: the figure is one still, the same in every frame", () => {
   const href = (frame: number) => {
     const figure = build("archetype", sampleRecap, 1, frame).find((s) => s.kind === "picture");
     return figure?.kind === "picture" ? figure.href : "";
   };
   const seen = new Set(Array.from({ length: 60 }, (_, frame) => href(frame)));
-  expect(seen.size).toBe(30);
-  expect(href(60)).toBe(href(0));
-  expect(href(1)).toBe(href(0));
-  expect(href(2)).not.toBe(href(0));
-  // The canvas loads exactly the files the station can draw.
+  expect(seen.size).toBe(1);
+  // The canvas loads exactly the file the station draws.
   const listed = archetypeFigures(sampleRecap);
-  expect(listed).toHaveLength(30);
-  for (const one of seen) expect(listed.some((file) => one.endsWith(file))).toBe(true);
+  expect(listed).toHaveLength(1);
+  expect(href(0).endsWith(listed[0] ?? "-")).toBe(true);
   expect(archetypeFigures(emptyRecap)).toEqual(["art/cutout-cell-think.png"]);
+});
+
+test("archetype: every picture the stop asks for is in the public folder", () => {
+  // The art and the ride change in different commits; a renamed or removed file would otherwise
+  // only show as an empty stage when the story plays.
+  const publicDir = resolve(import.meta.dir, "../../../../public");
+  const recaps = [
+    emptyRecap,
+    ...archetypeIdSchema.options.map(
+      (id): RecapData => ({ ...sampleRecap, identity: { ...sampleRecap.identity, archetype: id } }),
+    ),
+  ];
+  for (const recap of recaps) {
+    for (const file of archetypeFigures(recap)) {
+      expect([file, existsSync(join(publicDir, file))]).toEqual([file, true]);
+    }
+  }
 });
 
 test("archetype: the title board stands behind the picture, never between it and the rail", () => {
