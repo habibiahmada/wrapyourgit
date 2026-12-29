@@ -328,6 +328,14 @@ test("city's total stands as a monument: on a solid plinth over a broad step, no
   expect(Math.max(...step.map((b) => Math.max(b.size[0], b.size[1])))).toBeGreaterThan(wide);
 });
 
+test("the versus sign stands high on its fulcrum, so the seesaw under it shows", () => {
+  const solids = build("versus", sampleRecap);
+  const [face] = boxes(solids, "board");
+  if (!face) throw new Error("the sign is drawn");
+  const base = Math.min(...boxes(solids, "sign-dress").map((b) => b.at[2]));
+  expect(face.at[2] - base).toBeGreaterThanOrEqual(0.6);
+});
+
 test("a town lays no avenue of its own: the land's avenue runs through it", () => {
   const roads = boxes(build("busiest", sampleRecap), "scenery").filter(
     (b) => b.size[0] > 10 && Math.abs(b.size[1] - 1.5) < 0.01 && b.size[2] < 0.05,
