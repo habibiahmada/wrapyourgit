@@ -15,12 +15,14 @@ type Engine = {
 };
 
 export type Music = {
-  /** Starts from the top (call from a click or key handler: autoplay rules). */
+  /**
+   * Starts from the top, or resumes a start the browser held back: outside a press or key the
+   * context may stay suspended until play() is called again from one. Safe to call repeatedly.
+   */
   play(): void;
   /** Ramps to silence over `ms`, then stops. Returns a cancel that restores full volume. */
   fadeOut(ms?: number): () => void;
   setMuted(muted: boolean): void;
-  isPlaying(): boolean;
 };
 
 /**
@@ -132,10 +134,6 @@ export function useMusic(
         muted.current = next;
         const e = engine.current;
         if (e) e.mute.gain.setValueAtTime(next ? 0 : 1, e.context.currentTime);
-      },
-      isPlaying() {
-        const e = engine.current;
-        return Boolean(e && (e.source || e.pending));
       },
     }),
     [ensure, stop, loop.start, loop.end],
