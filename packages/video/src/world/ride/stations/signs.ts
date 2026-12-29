@@ -46,6 +46,7 @@ export type SignStyle = {
 
 /** Not a hero: what dresses a sign is left out when the camera frames a station. */
 export const DRESS = "sign-dress";
+const HAND = toneOf("#1b1f24");
 
 /**
  * The world point `w` along a board's width from its middle, `n` out from its face toward the
@@ -216,6 +217,13 @@ export const SIGNS = {
         tube(onBoard(f, w, 0.04, z), onBoard(f, w, 0.07, z), 0.3, 16, toneOf("#f6f8fa"), {
           tag: DRESS,
         }),
+        // The hands, at ten past two: a dial with none read as a blank plate.
+        tube(onBoard(f, w, 0.09, z), onBoard(f, w + 0.1, 0.09, z + 0.14), 0.03, 6, HAND, {
+          tag: DRESS,
+        }),
+        tube(onBoard(f, w, 0.09, z), onBoard(f, w - 0.2, 0.09, z + 0.13), 0.022, 6, HAND, {
+          tag: DRESS,
+        }),
       ];
     },
   },
@@ -245,19 +253,35 @@ export const SIGNS = {
     ],
     stand: "none",
     standTone: toneOf("#30363d"),
-    dress: (f) => [
-      gable(
-        onBoard(f, 0, 0, 0),
-        {
-          w: f.thick + 0.2,
-          d: 0.7,
-          h: f.lift,
-          yaw: f.way === "across" ? f.yaw : f.yaw + Math.PI / 2,
-        },
-        toneOf("#6e7681"),
-        { tag: DRESS },
-      ),
-    ],
+    // A seesaw: a broad pale fulcrum on a base slab, so the board plainly rests on it.
+    dress: (f) => {
+      const d = Math.max(1.2, f.wide * 0.22);
+      const base = 0.14;
+      const along = f.way === "across";
+      return [
+        part(
+          f.c,
+          f.yaw,
+          f.dx,
+          f.dy,
+          0,
+          along ? [f.thick + 0.9, d + 0.6, base] : [d + 0.6, f.thick + 0.9, base],
+          toneOf("#484f58"),
+          { tag: DRESS },
+        ),
+        gable(
+          onBoard(f, 0, 0, base),
+          {
+            w: f.thick + 0.3,
+            d,
+            h: Math.max(0.05, f.lift - base),
+            yaw: along ? f.yaw : f.yaw + Math.PI / 2,
+          },
+          toneOf("#8b949e"),
+          { tag: DRESS },
+        ),
+      ];
+    },
   },
   /** Private work: a steel-rimmed plate with a padlock on top. */
   private: {
