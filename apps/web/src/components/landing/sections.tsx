@@ -31,9 +31,11 @@ const STORY_ACTS = [
   {
     act: "Act 01",
     title: "Arrival & the whole year",
-    summary: "Your first day, the private work you did, the whole year from above, then your busiest day.",
+    summary:
+      "Your first day, the private work you did, the whole year from above, then your busiest day.",
     image: ACT_IMAGES[0],
-    imageAlt: "Act 01 scene: the rail winding past every station, seen from above, with 1,284 contributions on a billboard",
+    imageAlt:
+      "Act 01 scene: the rail winding past every station, seen from above, with 1,284 contributions on a billboard",
     stops: STOPS.slice(0, 5),
   },
   {
@@ -49,7 +51,8 @@ const STORY_ACTS = [
     title: "Identity, comparison & letter",
     summary: "Your archetype, this year against last, and a letter from Cell.",
     image: ACT_IMAGES[2],
-    imageAlt: "Act 03 scene: the Builder's city block, Cell in a hard hat beside a crane, by the rail",
+    imageAlt:
+      "Act 03 scene: the Builder's city block, Cell in a hard hat beside a crane, by the rail",
     stops: STOPS.slice(10, 14),
   },
 ] as const;
