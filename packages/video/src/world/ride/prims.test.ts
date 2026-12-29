@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { LAMP_LIGHT, TONE } from "./palette";
 import { type Box, fitText, type Prim, scenePrims } from "./prims";
 import { projectPoint, type RideCamera } from "./project";
 
@@ -9,11 +10,84 @@ const frame = { width: 400, height: 400 };
 const clear = { color: "#000000", near: 100, far: 200 };
 const polys = (prims: Prim[]) => prims.filter((p) => p.kind === "poly");
 
-test("only the faces toward the camera are drawn, each in its tone", () => {
+test("only the faces toward the camera are drawn: the top in its tone, the others by the light", () => {
   const fills = polys(scenePrims([box], cam, frame, clear)).map((p) =>
     p.kind === "poly" ? p.fill : null,
   );
-  expect(fills.sort()).toEqual(["#111111", "#222222", "#222222"]);
+  expect(fills).toHaveLength(3);
+  expect(fills.filter((fill) => fill === "#111111")).toHaveLength(1);
+});
+
+const red = (hex: string | null) => Number.parseInt((hex ?? "#000000").slice(1, 3), 16);
+/** The upright faces drawn, left to right on the screen. */
+const uprights = (prims: Prim[], top: string) =>
+  prims
+    .filter((p): p is Extract<Prim, { kind: "poly" }> => p.kind === "poly" && p.fill !== top)
+    .map((p) => ({ p, x: p.pts.reduce((sum, [x]) => sum + x, 0) / p.pts.length }))
+    .sort((a, b) => a.x - b.x)
+    .map(({ p }) => p);
+
+test("the two upright faces the camera sees differ: the one toward the light is lighter", () => {
+  // Seen from the side the old fixed tones lit, where both faces used to share one colour.
+  const lit: Box = { ...box, tone: { top: "#ffffff", left: "#c0c0c0", right: "#000000" } };
+  const [left, right] = uprights(scenePrims([lit], cam, frame, clear), "#ffffff");
+  expect(red(left?.fill ?? null)).toBeGreaterThan(red(right?.fill ?? null) + 64);
+});
+
+test("an upright face darkens toward its foot, painted over its own polygon", () => {
+  const prims = scenePrims([box], cam, frame, clear);
+  const [face] = uprights(prims, "#111111");
+  if (!face?.wash) throw new Error("the face carries a wash");
+  // From the foot (lower on screen) up, dark to clear.
+  expect(face.wash.from[1]).toBeGreaterThan(face.wash.to[1]);
+  expect(face.wash.stops[0]?.[1]).toMatch(/rgba\(.*,0\.[1-9]\d*\)$/);
+  expect(face.wash.stops.at(-1)?.[1]).toMatch(/,0\)$/);
+  // No primitive of its own: the face, the face's twin and the top are all there is.
+  expect(prims).toHaveLength(4);
+});
+
+test("a standing box casts one shadow, painted over the floor it stands on and under itself", () => {
+  const floor: Box = {
+    kind: "box",
+    at: [-3, -3, 0],
+    size: [7, 7, 0.1],
+    tone: { top: "#0a0a0a", left: "#0b0b0b", right: "#0c0c0c" },
+  };
+  const stand: Box = { ...box, at: [0, 0, 0.1] };
+  const prims = scenePrims([floor, stand], cam, frame, clear);
+  const shadows = prims.filter((p) => p.kind === "shadow");
+  expect(shadows).toHaveLength(1);
+  const shadow = shadows[0];
+  if (shadow?.kind !== "shadow") throw new Error("a shadow");
+  // The floor casts none.
+  expect(shadow.paths).toHaveLength(1);
+  const at = prims.indexOf(shadow);
+  const floorTop = prims.findIndex((p) => p.kind === "poly" && p.fill === "#0a0a0a");
+  const standTop = prims.findIndex((p) => p.kind === "poly" && p.fill === "#111111");
+  expect(floorTop).toBeLessThan(at);
+  expect(standTop).toBeGreaterThan(at);
+});
+
+test("every shadow of a layer is one shape, so where two overlap it is no darker", () => {
+  const prims = scenePrims([box, { ...box, at: [1.2, -0.2, 0] }], cam, frame, clear);
+  const shadows = prims.filter((p) => p.kind === "shadow");
+  expect(shadows).toHaveLength(1);
+  expect(shadows[0]?.kind === "shadow" && shadows[0].paths).toHaveLength(2);
+});
+
+test("a lamp and a lit window glow; a plain box does not", () => {
+  const lamp: Box = { ...box, tone: TONE.lamp };
+  const windowed: Box = {
+    ...box,
+    at: [3, -3, 0],
+    size: [1, 1, 2],
+    decals: [{ on: "all", rect: [0.2, 0.3, 0.8, 0.7], fill: LAMP_LIGHT }],
+  };
+  const glows = (solid: Box) =>
+    scenePrims([solid], cam, frame, clear).filter((p) => p.kind === "glow");
+  expect(glows(lamp).length).toBeGreaterThan(0);
+  expect(glows(windowed).length).toBeGreaterThan(0);
+  expect(glows(box)).toHaveLength(0);
 });
 
 test("a box behind the camera draws nothing", () => {
@@ -59,7 +133,9 @@ test("fog mixes toward its colour with depth, and lit skips it", () => {
   const lit = polys(scenePrims([{ ...box, lit: true }], cam, frame, thick)).map((p) =>
     p.kind === "poly" ? p.fill : null,
   );
-  expect(lit.sort()).toEqual(["#111111", "#222222", "#222222"]);
+  expect(lit).toHaveLength(3);
+  expect(lit).toContain("#111111");
+  expect(lit).not.toContain("#000000");
 });
 
 test("an outline box has strokes and no fills", () => {
@@ -224,19 +300,27 @@ test("a flipped text is turned half round in its rect, for reading from the othe
 test("a slab marked as lying under others is painted before what stands on it", () => {
   // A wide floor, and a block on its far half: the floor's middle is nearer the camera than the
   // block, so by depth alone the floor's top would be painted over the block's foot.
-  const floor: Box = { kind: "box", at: [-4, -4, 0], size: [8, 8, 0.2], tone, under: 1 };
+  // Each upright face is lit between its tone's sides; one colour for both keeps the fills known.
+  const floor: Box = {
+    kind: "box",
+    at: [-4, -4, 0],
+    size: [8, 8, 0.4],
+    tone: { top: "#111111", left: "#222222", right: "#222222" },
+    under: 1,
+  };
   const block: Box = {
     kind: "box",
-    at: [2, -3.5, 0.2],
+    at: [2, -3.5, 0.4],
     size: [1, 1, 2],
-    tone: { top: "#aaaaaa", left: "#bbbbbb", right: "#cccccc" },
+    tone: { top: "#aaaaaa", left: "#bbbbbb", right: "#bbbbbb" },
   };
   const fills = polys(scenePrims([block, floor], cam, frame, clear)).map((p) =>
     p.kind === "poly" ? p.fill : null,
   );
   expect(fills.indexOf("#111111")).toBeLessThan(fills.indexOf("#bbbbbb"));
   expect(fills.lastIndexOf("#222222")).toBeLessThan(fills.indexOf("#aaaaaa"));
-  // Without the mark the floor's top comes after the block's side.
+  // Without the mark the floor's top comes after the block's side (it is too thick to count as a
+  // floor on its own).
   const plain = polys(scenePrims([block, { ...floor, under: undefined }], cam, frame, clear)).map(
     (p) => (p.kind === "poly" ? p.fill : null),
   );
@@ -304,4 +388,40 @@ test("a picture stands square to the screen, as wide as its distance makes it, o
   const far = scenePrims([{ ...picture, c: [20, -11, -14] }], cam, frame, clear)[0];
   if (far?.kind !== "image") throw new Error("a picture is drawn as an image");
   expect(far.matrix[0]).toBeLessThan(a);
+});
+
+test("a far crowd of lit windows keeps only its biggest glows", () => {
+  const windows: Box[] = Array.from({ length: 400 }, (_, k) => ({
+    ...box,
+    at: [(k % 20) * 1.5, -Math.floor(k / 20) * 1.5, 0],
+    size: [1, 1, 3],
+    decals: [{ on: "all", rect: [0.1, 0.1, 0.9, 0.9], fill: LAMP_LIGHT }],
+  }));
+  const near: RideCamera = { pos: [-8, 8, 10], look: [10, -10, 0], fov: 60 };
+  const glows = scenePrims(windows, near, { width: 1920, height: 1080 }, clear).filter(
+    (p) => p.kind === "glow",
+  );
+  expect(glows.length).toBe(160);
+});
+
+test("a full frame leaves off its smallest glows, and nothing else", () => {
+  const lamps: Box[] = Array.from({ length: 6 }, (_, k) => ({
+    ...box,
+    at: [k * 2, -k * 2, 0],
+    tone: TONE.lamp,
+  }));
+  const all = scenePrims(lamps, cam, frame, clear);
+  const glows = all.filter((p) => p.kind === "glow");
+  const others = all.length - glows.length;
+  const tight = scenePrims(lamps, cam, frame, clear, others + 2);
+  expect(tight).toHaveLength(others + 2);
+  const kept = tight.filter((p) => p.kind === "glow").map((p) => (p.kind === "glow" ? p.r : 0));
+  const biggest = glows.map((p) => (p.kind === "glow" ? p.r : 0)).sort((a, b) => b - a);
+  expect(kept.sort((a, b) => b - a)).toEqual(biggest.slice(0, 2));
+});
+
+test("a face too small on screen to show its wash is painted flat", () => {
+  const far: RideCamera = { pos: [-60, 50, 70], look: [0.5, 0.5, 0.5], fov: 40 };
+  const faces = polys(scenePrims([box], far, frame, clear));
+  expect(faces.every((p) => p.kind === "poly" && !p.wash)).toBe(true);
 });

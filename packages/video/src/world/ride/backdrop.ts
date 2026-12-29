@@ -1,11 +1,12 @@
 /*
- * The sky, the far skyline and the ground, as primitives painted before the scene. Flat colours
- * only: a star's twinkle is its colour mixed toward the sky, not a see-through square.
+ * The sky, the far skyline and the ground, as primitives painted before the scene. The sky is a
+ * dusk (ADR-0041): night overhead, violet lower down and a warm glow on the horizon; everything
+ * else is flat, and a star's twinkle is its colour mixed toward the sky, not a see-through square.
  */
 import { random } from "remotion";
 import type { City } from "../city";
 import { bearingX, horizonY, skyline } from "./horizon";
-import { CLIFF, GROUND, HAZE, LAND, mixHex, SKY } from "./palette";
+import { CLIFF, DUSK, duskAt, GROUND, HAZE, LAND, mixHex, SKY } from "./palette";
 import type { Prim } from "./prims";
 import { type Frame, NEAR, projector, type RideCamera, type V3 } from "./project";
 import { at, railEnd } from "./track";
@@ -34,7 +35,29 @@ export function backdrop(cam: RideCamera, frame: Frame, city: City, frameIndex: 
   const big = Math.max(frame.width, frame.height) * 2;
   // Twinkles repeat within 60 frames, so a station's rest loop ends where it began.
   const loop = ((frameIndex % 60) + 60) % 60;
-  const out: Prim[] = [rect(-big, -big * 4, big * 3, big * 4 + hy, SKY)];
+  // The dusk runs down the frame's own height above the horizon; above that it is night.
+  const top = hy - frame.height * 1.2;
+  const skyAt = (y: number) => duskAt((y - top) / (hy - top));
+  const sky = rect(-big, -big * 4, big * 3, big * 4 + hy, SKY);
+  if (sky.kind === "poly") {
+    sky.wash = { from: [0, top], to: [0, hy], stops: DUSK, blend: "source-over" };
+  }
+  const out: Prim[] = [
+    sky,
+    {
+      kind: "glow",
+      x: frame.width / 2,
+      y: hy,
+      r: Math.max(frame.width, frame.height) * 0.7,
+      squash: 0.35,
+      stops: [
+        [0, "rgba(255,150,110,0.24)"],
+        [1, "rgba(255,150,110,0)"],
+      ],
+      blend: "lighter",
+      depth: 0,
+    },
+  ];
   for (let k = 0; k < STARS; k++) {
     const x = bearingX(random(`star-bearing-${k}`) * Math.PI * 2, cam, frame);
     if (x === null) continue;
@@ -42,7 +65,7 @@ export function backdrop(cam: RideCamera, frame: Frame, city: City, frameIndex: 
     const size = k % 5 === 0 ? 5 : 3;
     const period = [10, 12, 15, 20, 30][k % 5] ?? 30;
     const bright = 0.5 + 0.5 * Math.abs(Math.sin((loop / period) * Math.PI + k));
-    out.push(rect(x, y, size, size, mixHex(SKY, k % 7 === 0 ? "#7ee08f" : "#c9d1d9", bright)));
+    out.push(rect(x, y, size, size, mixHex(skyAt(y), k % 7 === 0 ? "#7ee08f" : "#c9d1d9", bright)));
   }
   const moonX = bearingX(MOON_BEARING, cam, frame);
   if (moonX !== null) {
@@ -57,13 +80,13 @@ export function backdrop(cam: RideCamera, frame: Frame, city: City, frameIndex: 
       opacity: 1,
       depth: 0,
     });
-    // The sky's colour over most of the disc leaves a crescent.
+    // The dusk's colour at that height over most of the disc leaves a crescent.
     out.push({
       kind: "circle",
       x: moonX + moonR * 0.42,
       y: moonY - moonR * 0.2,
       r: moonR * 0.82,
-      fill: SKY,
+      fill: skyAt(moonY),
       opacity: 1,
       depth: 0,
     });
@@ -73,7 +96,7 @@ export function backdrop(cam: RideCamera, frame: Frame, city: City, frameIndex: 
     if (x === null) return;
     const wide = focal * 0.042;
     const tall = focal * tower.height;
-    out.push(rect(x - wide / 2, hy - tall, wide, tall + 2, k % 3 === 0 ? "#1b2f25" : "#16261e"));
+    out.push(rect(x - wide / 2, hy - tall, wide, tall + 2, k % 3 === 0 ? "#231d44" : "#1d183a"));
   });
   out.push(rect(-big, hy, big * 3, big * 4, GROUND));
   out.push(rect(-big, hy, big * 3, Math.max(2, focal * 0.012), HAZE));
@@ -97,7 +120,7 @@ export function backdrop(cam: RideCamera, frame: Frame, city: City, frameIndex: 
     const y = hy + Math.tan(lift) * focal;
     const w = focal * (0.1 + random(`cloud-wide-${k}`) * 0.08);
     const h = w * 0.2;
-    const tone = lift < 0 ? "#1b2a47" : "#111b30";
+    const tone = lift < 0 ? "#2c2452" : "#1d1939";
     out.push(rect(x - w / 2, y, w, h, tone));
     out.push(rect(x - w * 0.3, y - h * 0.8, w * 0.5, h, tone));
     out.push(rect(x - w * 0.05, y - h * 1.5, w * 0.28, h * 0.9, tone));

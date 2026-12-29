@@ -2,8 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { VIDEO_FORMATS, VIDEO_FPS } from "@wyg/schema";
 import { sampleRecap } from "../../fixtures/sample-recap";
 import { backdrop } from "./backdrop";
+import { spotlight } from "./light";
 import { buildRide, rideFrame } from "./model";
-import { scenePrims } from "./prims";
+import { sceneLayers } from "./prims";
 
 /**
  * The exact primitives of a spread of frames, as one hash. Work done to make a frame cheaper
@@ -26,13 +27,21 @@ function framesHash(format: keyof typeof VIDEO_FORMATS): string {
   );
   const hasher = new Bun.CryptoHasher("sha256");
   for (const f of frames) {
-    const { cam, fog, ground, objects } = rideFrame(model, sampleRecap, f, size, VIDEO_FPS, 0);
+    const { cam, fog, ground, objects, spot } = rideFrame(
+      model,
+      sampleRecap,
+      f,
+      size,
+      VIDEO_FPS,
+      0,
+    );
+    // The layers RideStory paints, in its order.
     hasher.update(
       JSON.stringify(
         [
           backdrop(cam, size, model.city, f),
-          scenePrims(ground, cam, size, fog),
-          scenePrims(objects, cam, size, fog),
+          ...sceneLayers(ground, objects, cam, size, fog),
+          spotlight(size, spot),
         ],
         rounded,
       ),
@@ -43,9 +52,9 @@ function framesHash(format: keyof typeof VIDEO_FORMATS): string {
 
 describe("the ride's frames", () => {
   test("draw the same primitives in portrait", () => {
-    expect(framesHash("9x16")).toBe("9b90a0deafb34bd7");
+    expect(framesHash("9x16")).toBe("eff0080b11d4f827");
   });
   test("draw the same primitives in landscape", () => {
-    expect(framesHash("16x9")).toBe("1c06959931582c67");
+    expect(framesHash("16x9")).toBe("6ed001c4771cb489");
   });
 });

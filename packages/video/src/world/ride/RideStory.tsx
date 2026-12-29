@@ -12,9 +12,10 @@ import { videoSounds } from "../sound";
 import type { WorldMode } from "../timeline";
 import { WorldSfx } from "../WorldSfx";
 import { backdrop } from "./backdrop";
+import { spotlight } from "./light";
 import { buildRide, letterBeat, rideFrame } from "./model";
 import { SKY } from "./palette";
-import { scenePrims } from "./prims";
+import { sceneLayers } from "./prims";
 import { RideCanvas } from "./RideCanvas";
 import { archetypeFigures } from "./stations/archetype";
 
@@ -59,7 +60,7 @@ export function RideStory({
     () => buildRide(data, size, mode, fps, { letter }),
     [data, size, mode, fps, letter],
   );
-  const { cam, roll, fog, ground, objects } = rideFrame(model, data, frame, size, fps, idle);
+  const { cam, roll, fog, ground, objects, spot } = rideFrame(model, data, frame, size, fps, idle);
   // Every picture the scene draws: the languages' logos and the archetype's figure.
   const logos = useMemo(() => {
     return [
@@ -72,8 +73,8 @@ export function RideStory({
   const { sheet } = letterBeat(model, frame);
   const layers = [
     backdrop(cam, size, model.city, frame + idle),
-    scenePrims(ground, cam, size, fog),
-    scenePrims(objects, cam, size, fog),
+    ...sceneLayers(ground, objects, cam, size, fog),
+    spotlight(size, spot),
   ];
 
   return (
